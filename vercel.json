@@ -104,6 +104,16 @@
       "source": "/lvdt/",
       "destination": "/src/modules/transducers/lvdt/index.html",
       "permanent": false
+    },
+    {
+      "source": "/thermistor",
+      "destination": "/src/modules/transducers/thermistor/index.html",
+      "permanent": false
+    },
+    {
+      "source": "/thermistor/",
+      "destination": "/src/modules/transducers/thermistor/index.html",
+      "permanent": false
     }
   ]
 }

@@ -107,12 +107,18 @@ SiliconSliders/
 │
 │       └── transducers/                 # Pillar 4: Transducers & Instrumentation
 │           ├── README.md                # Pillar 4 Guide & Transduction Scope
-│           └── lvdt/                    # 3D Cutaway LVDT Simulator
+│           ├── lvdt/                    # 3D Cutaway LVDT Simulator
+│           │   ├── index.html           # 3-Stage Interface (Theory, Sliders, Industry)
+│           │   ├── README.md            # Governing equations & tour overview
+│           │   ├── MAP.md               # File & symbol navigation map
+│           │   ├── css/style.css        # Glassmorphic HUD & 3-stage layout
+│           │   └── js/*.js              # Physics, Three.js scene, 2D plots & challenges
+│           └── thermistor/              # 3D Cutaway NTC/PTC Thermistor Simulator
 │               ├── index.html           # 3-Stage Interface (Theory, Sliders, Industry)
 │               ├── README.md            # Governing equations & tour overview
 │               ├── MAP.md               # File & symbol navigation map
 │               ├── css/style.css        # Glassmorphic HUD & 3-stage layout
-│               └── js/*.js              # Physics, Three.js scene, 2D plots & challenges
+│               └── js/*.js              # Electro-thermal physics, Three.js scene, 2D plots & challenges
 │
 ├── cmos_inverter_CAD/                   # Backward-compatibility alias
 └── CMOS_NAND/                           # Backward-compatibility alias
@@ -146,6 +152,7 @@ Quick URLs:
 - **CMOS NAND2:** `http://localhost:3000/nand`
 - **Thermal Oxidation:** `http://localhost:3000/oxidation`
 - **LVDT Transducer:** `http://localhost:3000/lvdt`
+- **Thermistor Transducer:** `http://localhost:3000/thermistor`
 
 ---
 

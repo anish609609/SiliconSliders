@@ -203,6 +203,9 @@ const server = http.createServer(async (req, res) => {
   } else if (pathname === '/lvdt' || pathname === '/lvdt/') {
     res.writeHead(302, { Location: '/src/modules/transducers/lvdt/index.html' });
     return res.end();
+  } else if (pathname === '/thermistor' || pathname === '/thermistor/') {
+    res.writeHead(302, { Location: '/src/modules/transducers/thermistor/index.html' });
+    return res.end();
   }
 
   // Sanitize path to prevent directory traversal
@@ -248,5 +251,6 @@ server.listen(PORT, () => {
   console.log(`  CMOS NAND2:       http://localhost:${PORT}/nand`);
   console.log(`  Thermal Oxidation http://localhost:${PORT}/oxidation`);
   console.log(`  LVDT Transducer:  http://localhost:${PORT}/lvdt`);
+  console.log(`  Thermistor:       http://localhost:${PORT}/thermistor`);
   console.log('======================================================\n');
 });

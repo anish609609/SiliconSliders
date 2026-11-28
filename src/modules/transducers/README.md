@@ -11,6 +11,7 @@ While semiconductor devices and MEMS operate at the micrometer-to-nanometer scal
 | Transducer Module | Status | Physical Principle | Links |
 | :--- | :---: | :--- | :--- |
 | **LVDT (Linear Variable Differential Transformer)** | `Active` | Differential Mutual Inductance · Series-Opposition Secondaries · $180^\circ$ Phase Flip | [Launch Simulator](lvdt/index.html) · [Module Spec](lvdt/README.md) |
+| **Thermistor (NTC Oxide / PTC $\text{BaTiO}_3$)** | `Active` | Thermal Carrier Excitation ($\beta$) · Curie Switching ($T_c$) · Divider & Self-Heating | [Launch Simulator](thermistor/index.html) · [Module Spec](thermistor/README.md) |
 | **RVDT (Rotary Variable Differential Transformer)** | `Roadmap` | Angular Differential Reluctance · $\pm 40^\circ$ Linear Stroke | *Roadmap* |
 | **Strain Gauge Wheatstone Bridge** | `Roadmap` | Piezoresistive Gauge Factor ($G_f$) · Quarter/Half/Full Bridge | *Roadmap* |
 | **Variable Reluctance & Eddy-Current Proximity** | `Roadmap` | Magnetic Circuit Reluctance · High-Frequency Skin Effect | *Roadmap* |

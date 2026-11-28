@@ -1,0 +1,627 @@
+<!DOCTYPE html>
+<html lang="en" data-theme="dark">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover" />
+  <title>Thermistor 3D Simulator — SiliconSliders</title>
+
+  <!-- Instant Theme Initialization (mirrors SiliconSliders time-of-day + storage sync) -->
+  <script>
+    (function () {
+      try {
+        var t = localStorage.getItem('siliconsliders-theme') ||
+                localStorage.getItem('silicon_sliders_theme') ||
+                localStorage.getItem('cmos_viewer_theme') ||
+                localStorage.getItem('cmos_nand_viewer_theme');
+        if (t !== 'light' && t !== 'dark') {
+          var hr = new Date().getHours();
+          t = (hr >= 6 && hr < 18) ? 'light' : 'dark';
+        }
+        document.documentElement.setAttribute('data-theme', t);
+      } catch (_) {}
+    })();
+  </script>
+
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+  <link href="https://fonts.googleapis.com/css2?family=IBM+Plex+Mono:wght@400;500;600;700&family=Inter:wght@400;500;600;700&display=swap" rel="stylesheet" />
+
+  <link rel="stylesheet" href="../../../shared/css/design-tokens.css" />
+  <link rel="stylesheet" href="css/style.css" />
+
+  <!-- Three.js r128 + OrbitControls (Zero-Build CDN globals) -->
+  <script src="https://cdnjs.cloudflare.com/ajax/libs/three.js/r128/three.min.js"></script>
+  <script src="https://cdn.jsdelivr.net/npm/three@0.128.0/examples/js/controls/OrbitControls.js"></script>
+</head>
+<body class="th-shell">
+
+  <!-- TOP 3-STAGE NAVIGATION BAR (Theory | Sliders | Industry) -->
+  <header class="th-header">
+    <div class="header-left">
+      <a href="../../../../index.html" class="back-btn" title="Return to SiliconSliders Hub">← Silicon Sliders</a>
+      <div class="header-divider" aria-hidden="true"></div>
+      <div class="module-title-wrap">
+        <span class="module-title">Thermistor Transducer</span>
+      </div>
+    </div>
+
+    <nav class="stage-tabs" id="tab-bar" aria-label="3-Stage Learning Workspace">
+      <button type="button" class="stage-tab-btn" data-tab="theory">Theory</button>
+      <button type="button" class="stage-tab-btn active" data-tab="sliders">Sliders</button>
+      <button type="button" class="stage-tab-btn" data-tab="industry">Industry</button>
+    </nav>
+
+    <div class="header-right">
+      <span id="zone-badge" class="zone-badge zone-linear">QUASI-LINEAR BAND</span>
+      <button type="button" id="btn-tour" class="hdr-btn hdr-btn-tour" title="Start 5-step Guided 3D Tour">▶ Guided Tour</button>
+      <button type="button" id="btn-reset" class="hdr-btn" title="Reset Parameters &amp; Camera">Reset</button>
+      <button type="button" id="btn-theme-toggle" class="hdr-btn theme-btn" aria-label="Toggle Light / Dark Mode" title="Toggle Light / Dark Mode">
+        <svg id="theme-icon-sun" width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" style="display:inline-block;">
+          <circle cx="12" cy="12" r="5"></circle>
+          <line x1="12" y1="1" x2="12" y2="3"></line>
+          <line x1="12" y1="21" x2="12" y2="23"></line>
+          <line x1="4.22" y1="4.22" x2="5.64" y2="5.64"></line>
+          <line x1="18.36" y1="18.36" x2="19.78" y2="19.78"></line>
+          <line x1="1" y1="12" x2="3" y2="12"></line>
+          <line x1="21" y1="12" x2="23" y2="12"></line>
+          <line x1="4.22" y1="19.78" x2="5.64" y2="18.36"></line>
+          <line x1="18.36" y1="5.64" x2="19.78" y2="4.22"></line>
+        </svg>
+        <svg id="theme-icon-moon" width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" style="display:none;">
+          <path d="M21 12.79A9 9 0 1 1 11.21 3 7 7 0 0 0 21 12.79z"></path>
+        </svg>
+      </button>
+    </div>
+  </header>
+
+  <!-- STAGE 2: SLIDERS (DEFAULT / HERO VIEW) -->
+  <section id="view-sliders" class="tab-view active">
+    <div class="sliders-stage">
+
+      <!-- Full-Viewport 3D Canvas -->
+      <div id="viewport-wrap" class="viewport-wrap">
+        <div id="canvas-host" class="canvas-host"></div>
+
+        <!-- Floating Part Callout on 3D Mesh Click/Highlight -->
+        <div id="part-callout" class="part-callout" role="status">
+          <div class="callout-top">
+            <span id="callout-tag" class="callout-tag">COMPONENT</span>
+            <button type="button" id="callout-close" class="mini-action-btn" aria-label="Clear selection">✕</button>
+          </div>
+          <div id="callout-name" class="callout-name">Part Name</div>
+          <p id="callout-desc" class="callout-desc"></p>
+        </div>
+
+        <!-- Guided Step-by-Step Tour Banner -->
+        <div id="tour-banner" class="tour-banner">
+          <div class="tour-top">
+            <span id="tour-step-badge" class="tour-badge">STEP 1 / 5</span>
+            <button type="button" id="tour-exit" class="mini-action-btn">Exit Tour</button>
+          </div>
+          <div id="tour-title" class="tour-title">Tour Step Title</div>
+          <p id="tour-subtitle" class="tour-sub"></p>
+          <div class="tour-actions">
+            <button type="button" id="tour-prev" class="mini-action-btn">← Prev</button>
+            <button type="button" id="tour-next" class="mini-action-btn">Next →</button>
+          </div>
+        </div>
+      </div>
+
+      <!-- Collapsed Drawer Re-open Buttons -->
+      <button type="button" id="drawer-toggle-left" class="drawer-toggle-btn toggle-left" style="display:none;">☰ Controls</button>
+      <button type="button" id="drawer-toggle-right" class="drawer-toggle-btn toggle-right" style="display:none;">Plots &amp; Telemetry</button>
+
+      <!-- LEFT FLOATING GLASSMORPHIC DRAWER: Controls & Layer Inspector -->
+      <aside id="hud-left" class="hud-drawer hud-left" aria-label="Thermistor Controls">
+        <div class="hud-section-head">
+          <span class="hud-title">Transducer Controls</span>
+          <button type="button" id="collapse-left" class="hud-collapse-icon" title="Collapse Controls Drawer">Hide</button>
+        </div>
+
+        <!-- Thermistor Type Toggle -->
+        <div class="param-card" style="--param-accent: var(--accent-cyan);">
+          <div class="param-row">
+            <span class="param-label-wrap">
+              <span class="param-label">Thermistor Type</span>
+              <button type="button" class="info-icon-btn" data-info-key="type" title="Thermistor Type info" aria-label="Thermistor Type info">
+                <svg width="10" height="10" viewBox="0 0 14 14" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round"><line x1="7" y1="6.2" x2="7" y2="11"/><circle cx="7" cy="3.2" r="1.1" fill="currentColor" stroke="none"/></svg>
+              </button>
+            </span>
+          </div>
+          <div class="seg-pair" id="seg-type">
+            <button type="button" class="seg-opt active" data-type="ntc">NTC (Oxide)</button>
+            <button type="button" class="seg-opt" data-type="ptc">PTC (BaTiO₃)</button>
+          </div>
+        </div>
+
+        <!-- Ambient Temperature T_amb -->
+        <div class="param-card" style="--param-accent: var(--accent-gold);">
+          <div class="param-row">
+            <span class="param-label-wrap">
+              <span class="param-label">Ambient Temp (<i>T</i><sub>amb</sub>)</span>
+              <button type="button" class="info-icon-btn" data-info-key="temp" title="Ambient Temperature info" aria-label="Ambient Temperature info">
+                <svg width="10" height="10" viewBox="0 0 14 14" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round"><line x1="7" y1="6.2" x2="7" y2="11"/><circle cx="7" cy="3.2" r="1.1" fill="currentColor" stroke="none"/></svg>
+              </button>
+            </span>
+            <div style="display:flex;align-items:center;gap:6px;">
+              <button type="button" id="btn-temp-25" class="mini-action-btn" title="Snap to 25.0°C Nominal">25°C</button>
+              <span id="val-temp" class="param-val">+25.0 °C</span>
+            </div>
+          </div>
+          <input id="slider-temp" type="range" min="-40" max="150" step="0.5" value="25" class="th-slider" />
+          <div class="param-ticks">
+            <span>−40°C</span>
+            <span>25°C</span>
+            <span>85°C</span>
+            <span>+150°C</span>
+          </div>
+        </div>
+
+        <!-- Nominal Resistance R25 -->
+        <div class="param-card" style="--param-accent: var(--accent-emerald);">
+          <div class="param-row">
+            <span class="param-label-wrap">
+              <span class="param-label">Nominal Resistance (<i>R</i><sub>25</sub>)</span>
+              <button type="button" class="info-icon-btn" data-info-key="r25" title="Nominal Resistance R25 info" aria-label="Nominal Resistance R25 info">
+                <svg width="10" height="10" viewBox="0 0 14 14" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round"><line x1="7" y1="6.2" x2="7" y2="11"/><circle cx="7" cy="3.2" r="1.1" fill="currentColor" stroke="none"/></svg>
+              </button>
+            </span>
+          </div>
+          <div class="seg-triple" id="seg-r25">
+            <button type="button" class="seg-opt" data-r25="1000">1 kΩ</button>
+            <button type="button" class="seg-opt active" data-r25="10000">10 kΩ</button>
+            <button type="button" class="seg-opt" data-r25="100000">100 kΩ</button>
+          </div>
+        </div>
+
+        <!-- Dynamic Material Parameter Slider (Beta for NTC, Curie Tc for PTC) -->
+        <div id="material-param-card" class="param-card" style="--param-accent: var(--accent-cyan);">
+          <div class="param-row">
+            <span class="param-label-wrap">
+              <span id="material-param-label" class="param-label">Beta Constant (&beta;)</span>
+              <button type="button" id="btn-material-info" class="info-icon-btn" data-info-key="beta" title="Material parameter info" aria-label="Material parameter info">
+                <svg width="10" height="10" viewBox="0 0 14 14" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round"><line x1="7" y1="6.2" x2="7" y2="11"/><circle cx="7" cy="3.2" r="1.1" fill="currentColor" stroke="none"/></svg>
+              </button>
+            </span>
+            <span id="val-material" class="param-val">3950 K</span>
+          </div>
+          <input id="slider-material" type="range" min="2500" max="5000" step="25" value="3950" class="th-slider" />
+          <div id="material-ticks" class="param-ticks">
+            <span>2500 K</span>
+            <span>3750 K</span>
+            <span>5000 K</span>
+          </div>
+        </div>
+
+        <!-- Voltage Divider Setup: Vcc + R_fixed -->
+        <div class="param-card" style="--param-accent: var(--accent-purple);">
+          <div class="param-row">
+            <span class="param-label-wrap">
+              <span class="param-label">Supply Voltage (<i>V</i><sub>cc</sub>)</span>
+              <button type="button" class="info-icon-btn" data-info-key="vcc" title="Divider Supply Voltage info" aria-label="Divider Supply Voltage info">
+                <svg width="10" height="10" viewBox="0 0 14 14" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round"><line x1="7" y1="6.2" x2="7" y2="11"/><circle cx="7" cy="3.2" r="1.1" fill="currentColor" stroke="none"/></svg>
+              </button>
+            </span>
+          </div>
+          <div class="seg-pair" id="seg-vcc">
+            <button type="button" class="seg-opt" data-vcc="3.3">3.3 V</button>
+            <button type="button" class="seg-opt active" data-vcc="5.0">5.0 V</button>
+          </div>
+        </div>
+
+        <div class="param-card" style="--param-accent: var(--accent-emerald);">
+          <div class="param-row">
+            <span class="param-label-wrap">
+              <span class="param-label">Series Resistor (<i>R</i><sub>fixed</sub>)</span>
+              <button type="button" class="info-icon-btn" data-info-key="rfixed" title="Series Divider Resistor info" aria-label="Series Divider Resistor info">
+                <svg width="10" height="10" viewBox="0 0 14 14" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round"><line x1="7" y1="6.2" x2="7" y2="11"/><circle cx="7" cy="3.2" r="1.1" fill="currentColor" stroke="none"/></svg>
+              </button>
+            </span>
+            <div style="display:flex;align-items:center;gap:6px;">
+              <button type="button" id="btn-match-r25" class="mini-action-btn" title="Match R_fixed to R25">Match R₂₅</button>
+              <span id="val-rfixed" class="param-val">10.0 kΩ</span>
+            </div>
+          </div>
+          <input id="slider-rfixed" type="range" min="0" max="1000" step="1" value="500" class="th-slider" />
+          <div class="param-ticks">
+            <span>100 Ω</span>
+            <span>1 kΩ</span>
+            <span>10 kΩ</span>
+            <span>100 kΩ</span>
+            <span>1 MΩ</span>
+          </div>
+        </div>
+
+        <!-- Exploded CAD View -->
+        <div class="param-card" style="--param-accent: var(--accent-purple);">
+          <div class="param-row">
+            <span class="param-label-wrap">
+              <span class="param-label">Exploded CAD View</span>
+              <button type="button" class="info-icon-btn" data-info-key="explode" title="Exploded CAD View info" aria-label="Exploded CAD View info">
+                <svg width="10" height="10" viewBox="0 0 14 14" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round"><line x1="7" y1="6.2" x2="7" y2="11"/><circle cx="7" cy="3.2" r="1.1" fill="currentColor" stroke="none"/></svg>
+              </button>
+            </span>
+            <span id="val-explode" class="param-val">0%</span>
+          </div>
+          <input id="slider-explode" type="range" min="0" max="100" step="1" value="0" class="th-slider" />
+        </div>
+
+        <!-- Bead View & Flow Toggle -->
+        <div class="param-card" style="--param-accent: var(--accent-cyan);">
+          <div class="param-row">
+            <span class="param-label-wrap">
+              <span class="param-label">Bead Encapsulation View</span>
+              <button type="button" class="info-icon-btn" data-info-key="housing" title="Cutaway vs Enclosed View info" aria-label="Cutaway vs Enclosed View info">
+                <svg width="10" height="10" viewBox="0 0 14 14" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round"><line x1="7" y1="6.2" x2="7" y2="11"/><circle cx="7" cy="3.2" r="1.1" fill="currentColor" stroke="none"/></svg>
+              </button>
+            </span>
+          </div>
+          <div class="seg-pair" id="seg-housing-view">
+            <button type="button" class="seg-opt active" data-housing="cutaway">Cutaway</button>
+            <button type="button" class="seg-opt" data-housing="enclosed">Enclosed</button>
+          </div>
+          <div class="toggle-row" style="--param-accent: var(--accent-gold);">
+            <label class="switch-pill">
+              <input type="checkbox" id="toggle-flow" checked />
+              <span>Animated Current / Heat Flow</span>
+            </label>
+            <button type="button" class="info-icon-btn" data-info-key="flow" title="Animated Current and Heat Flow info" aria-label="Animated Current and Heat Flow info">
+              <svg width="10" height="10" viewBox="0 0 14 14" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round"><line x1="7" y1="6.2" x2="7" y2="11"/><circle cx="7" cy="3.2" r="1.1" fill="currentColor" stroke="none"/></svg>
+            </button>
+          </div>
+        </div>
+
+        <!-- Layer Highlight Selector with Eye & Info icons -->
+        <div class="param-card">
+          <div class="param-row">
+            <span class="param-label">3D CAD Layer Highlight</span>
+            <button type="button" id="btn-clear-layer" class="mini-action-btn">Clear</button>
+          </div>
+          <div class="layer-list" id="layer-btn-grid">
+            <div class="layer-row" data-layer="coating" style="--layer-color: #7dd3fc;">
+              <button type="button" class="layer-select-btn" data-action="select"><span class="layer-dot"></span>Glass / Epoxy Bead</button>
+              <button type="button" class="layer-icon-btn" data-action="visibility" title="Toggle Glass Bead visibility" aria-label="Toggle Glass Bead visibility"></button>
+              <button type="button" class="layer-icon-btn" data-action="info" title="Glass Bead details" aria-label="Glass Bead details"></button>
+            </div>
+            <div class="layer-row" data-layer="core" style="--layer-color: #2dd4bf;">
+              <button type="button" class="layer-select-btn" data-action="select"><span class="layer-dot"></span>Ceramic Core</button>
+              <button type="button" class="layer-icon-btn" data-action="visibility" title="Toggle Ceramic Core visibility" aria-label="Toggle Ceramic Core visibility"></button>
+              <button type="button" class="layer-icon-btn" data-action="info" title="Ceramic Core details" aria-label="Ceramic Core details"></button>
+            </div>
+            <div class="layer-row" data-layer="electrodes" style="--layer-color: #e2e8f0;">
+              <button type="button" class="layer-select-btn" data-action="select"><span class="layer-dot"></span>Metallized Electrodes</button>
+              <button type="button" class="layer-icon-btn" data-action="visibility" title="Toggle Electrodes visibility" aria-label="Toggle Electrodes visibility"></button>
+              <button type="button" class="layer-icon-btn" data-action="info" title="Electrodes details" aria-label="Electrodes details"></button>
+            </div>
+            <div class="layer-row" data-layer="leads" style="--layer-color: #f59e0b;">
+              <button type="button" class="layer-select-btn" data-action="select"><span class="layer-dot"></span>Dumet Leads</button>
+              <button type="button" class="layer-icon-btn" data-action="visibility" title="Toggle Dumet Leads visibility" aria-label="Toggle Dumet Leads visibility"></button>
+              <button type="button" class="layer-icon-btn" data-action="info" title="Dumet Leads details" aria-label="Dumet Leads details"></button>
+            </div>
+            <div class="layer-row" data-layer="heat" style="--layer-color: #ef4444;">
+              <button type="button" class="layer-select-btn" data-action="select"><span class="layer-dot"></span>Thermal Field</button>
+              <button type="button" class="layer-icon-btn" data-action="visibility" title="Toggle Thermal Field visibility" aria-label="Toggle Thermal Field visibility"></button>
+              <button type="button" class="layer-icon-btn" data-action="info" title="Thermal Field details" aria-label="Thermal Field details"></button>
+            </div>
+          </div>
+        </div>
+
+        <button type="button" id="btn-start-tour-left" class="hdr-btn hdr-btn-tour" style="justify-content:center;">▶ Launch Guided 3D Tour</button>
+      </aside>
+
+      <!-- RIGHT FLOATING GLASSMORPHIC DRAWER: Live Telemetry & 2D Plots -->
+      <aside id="hud-right" class="hud-drawer hud-right" aria-label="Thermistor Telemetry and Plots">
+        <div class="hud-section-head">
+          <span class="hud-title">Live Telemetry &amp; Plots</span>
+          <button type="button" id="collapse-right" class="hud-collapse-icon" title="Collapse Plots Drawer">Hide</button>
+        </div>
+
+        <!-- 6 Live Telemetry Cards -->
+        <div class="kpi-grid">
+          <div class="kpi-cell">
+            <span class="kpi-lbl">Resistance (<i>R</i><sub>T</sub>)</span>
+            <span id="kpi-rt" class="kpi-num" style="color:var(--accent-cyan);">10.0 kΩ</span>
+          </div>
+          <div class="kpi-cell">
+            <span class="kpi-lbl">Divider (<i>V</i><sub>out</sub>)</span>
+            <span id="kpi-vout" class="kpi-num" style="color:var(--accent-purple);">2.50 V</span>
+          </div>
+          <div class="kpi-cell">
+            <span class="kpi-lbl">Current (<i>I</i>)</span>
+            <span id="kpi-current" class="kpi-num" style="color:var(--accent-emerald);">250 µA</span>
+          </div>
+          <div class="kpi-cell">
+            <span class="kpi-lbl">Sens. (<span class="no-upper">&alpha;</span>)</span>
+            <span id="kpi-alpha" class="kpi-num">-4.44 %/°C</span>
+          </div>
+          <div class="kpi-cell">
+            <span class="kpi-lbl">Power (<i>I</i>&sup2;<i>R</i>)</span>
+            <span id="kpi-power" class="kpi-num" style="color:var(--accent-gold);">0.63 mW</span>
+          </div>
+          <div id="kpi-selfheat-cell" class="kpi-cell">
+            <span class="kpi-lbl">Self-Heat (&Delta;<i>T</i>)</span>
+            <span id="kpi-selfheat" class="kpi-num">+0.31 °C</span>
+          </div>
+        </div>
+
+        <!-- Plot 1: Resistance vs Temperature -->
+        <div class="plot-card" style="--param-accent: var(--accent-emerald);">
+          <div class="plot-head">
+            <span class="param-label-wrap">
+              <span>RESISTANCE VS. TEMP</span>
+              <button type="button" class="info-icon-btn" data-info-key="plotRt" title="R vs T Curve guide" aria-label="R vs T Curve guide">
+                <svg width="10" height="10" viewBox="0 0 14 14" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round"><line x1="7" y1="6.2" x2="7" y2="11"/><circle cx="7" cy="3.2" r="1.1" fill="currentColor" stroke="none"/></svg>
+              </button>
+            </span>
+            <div class="seg-mini-pair" id="seg-r-scale" role="group" aria-label="Y-axis scale">
+              <button type="button" class="seg-mini-opt active" data-r-scale="log">Log</button>
+              <button type="button" class="seg-mini-opt" data-r-scale="linear">Linear</button>
+            </div>
+          </div>
+          <div class="plot-canvas-box">
+            <canvas id="canvas-rt"></canvas>
+          </div>
+        </div>
+
+        <!-- Plot 2: Voltage Divider Transfer Curve -->
+        <div class="plot-card" style="--param-accent: var(--accent-purple);">
+          <div class="plot-head">
+            <span class="param-label-wrap">
+              <span>VOLTAGE DIVIDER CURVE</span>
+              <button type="button" class="info-icon-btn" data-info-key="plotDivider" title="Voltage Divider Curve guide" aria-label="Voltage Divider Curve guide">
+                <svg width="10" height="10" viewBox="0 0 14 14" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round"><line x1="7" y1="6.2" x2="7" y2="11"/><circle cx="7" cy="3.2" r="1.1" fill="currentColor" stroke="none"/></svg>
+              </button>
+            </span>
+            <span class="plot-sub"><i>V</i><sub>out</sub> vs <i>T</i></span>
+          </div>
+          <div class="plot-canvas-box">
+            <canvas id="canvas-divider"></canvas>
+          </div>
+        </div>
+      </aside>
+
+    </div>
+  </section>
+
+  <!-- STAGE 1: THEORY TAB -->
+  <section id="view-theory" class="tab-view">
+    <div class="stage-container">
+
+      <div class="stage-hero-card">
+        <div class="stage-card-head" style="margin-bottom:8px;">
+          <h2 class="stage-card-title">Thermistor Semiconductor Physics &amp; Thermal Modeling</h2>
+          <span class="stage-pill">THERMALLY SENSITIVE RESISTOR</span>
+        </div>
+        <p style="font-size:13px;">
+          A <strong>thermistor</strong> (<em>thermally sensitive resistor</em>) is a ceramic semiconductor transducer whose electrical resistance varies strongly and predictably with temperature &mdash; either dropping exponentially via carrier excitation (<strong>NTC</strong>) or jumping sharply at a ferroelectric Curie phase transition (<strong>PTC</strong>).
+        </p>
+        <div class="jump-row">
+          <a href="#th-origin" class="jump-link">0. Origin Story</a>
+          <a href="#th-physics" class="jump-link">1. NTC vs. PTC Physics</a>
+          <a href="#th-models" class="jump-link">2. Beta &amp; Steinhart&ndash;Hart</a>
+          <a href="#th-divider" class="jump-link">3. Divider Linearization &amp; Self-Heat</a>
+        </div>
+      </div>
+
+      <!-- 0. Origin Story -->
+      <article id="th-origin" class="stage-card">
+        <div class="stage-card-head">
+          <h3 class="stage-card-title">0. The Origin Story: Faraday (1833) to Ruben (1930) &amp; Bell Labs</h3>
+          <span class="stage-pill">1833 &ndash; 1940s &middot; ORIGIN</span>
+        </div>
+        <p style="font-size:13px;">
+          Unlike pure metals whose resistivity creeps upward gradually with phonon scattering, certain semiconducting sulfides and transition-metal oxides exhibit dramatic resistance changes with small temperature shifts.
+        </p>
+        <div class="card-grid-3" style="margin-top:12px;">
+          <div class="sub-tile">
+            <h4 style="color:var(--accent-cyan);">1. Michael Faraday&rsquo;s 1833 Discovery</h4>
+            <p>In 1833, <strong>Michael Faraday</strong> observed that silver sulfide (Ag<sub>2</sub>S) conducts far better when heated &mdash; the earliest documented discovery of <strong>negative temperature coefficient (NTC)</strong> semiconductor conduction.</p>
+          </div>
+          <div class="sub-tile">
+            <h4 style="color:var(--accent-gold);">2. Samuel Ruben&rsquo;s 1930 Invention</h4>
+            <p>Early oxide samples suffered severe drift and irreproducibility until <strong>Samuel Ruben</strong> invented and patented the first commercially viable thermistor in 1930, introducing stabilized ceramic mixtures and reliable contact terminations.</p>
+          </div>
+          <div class="sub-tile">
+            <h4 style="color:var(--accent-purple);">3. Bell Labs Oxide Refinements</h4>
+            <p>During the 1940s, researchers at <strong>Bell Telephone Laboratories</strong> engineered sintered Mn&ndash;Ni&ndash;Co spinel oxides for repeater temperature compensation and pioneered doped BaTiO<sub>3</sub> PTC ceramics.</p>
+          </div>
+        </div>
+        <div class="origin-callout">
+          <strong>Why It Matters:</strong> By turning Faraday&rsquo;s 1833 laboratory curiosity into hermetically sealed oxide ceramics, Ruben and Bell Labs enabled compact, sub-millikelvin-resolution thermal sensing across electronics, medicine, and aerospace.
+        </div>
+      </article>
+
+      <!-- 1. NTC vs PTC Physics -->
+      <article id="th-physics" class="stage-card">
+        <div class="stage-card-head">
+          <h3 class="stage-card-title">1. Bandgap Carrier Excitation (NTC) vs. Curie Transition (PTC)</h3>
+          <span class="stage-pill">SOLID-STATE MECHANISMS</span>
+        </div>
+        <div class="card-grid-2">
+          <div class="sub-tile">
+            <h4 style="color:var(--accent-cyan);">NTC: Mn&ndash;Ni&ndash;Co Oxide Polaron Hopping</h4>
+            <p>In transition-metal spinel oxides, thermal energy excites localized charge carriers across an activation energy barrier &Delta;<i>E</i>, exponentially increasing carrier density <i>n</i> &prop; exp(&minus;&Delta;<i>E</i> / 2<i>k</i><sub>B</sub><i>T</i>). Resistance drops ~3&ndash;6% per &deg;C, giving sensitivity orders of magnitude larger than metal RTDs.</p>
+          </div>
+          <div class="sub-tile">
+            <h4 style="color:var(--accent-gold);">PTC: BaTiO<sub>3</sub> Grain-Boundary Curie Jump</h4>
+            <p>Donor-doped polycrystalline BaTiO<sub>3</sub> is ferroelectric below its <strong>Curie temperature (<i>T</i><sub>c</sub>)</strong>; spontaneous polarization neutralizes inter-grain potential barriers for low resistance. Above <i>T</i><sub>c</sub>, BaTiO<sub>3</sub> turns paraelectric, restoring grain-boundary Schottky barriers and jumping resistance by 10<sup>3</sup>&times;&ndash;10<sup>4</sup>&times;.</p>
+          </div>
+        </div>
+      </article>
+
+      <!-- 2. Beta vs Steinhart-Hart -->
+      <article id="th-models" class="stage-card">
+        <div class="stage-card-head">
+          <h3 class="stage-card-title">2. Beta (&beta;) Equation vs. Steinhart&ndash;Hart Calibration</h3>
+          <span class="stage-pill">ANALYTICAL MODELS</span>
+        </div>
+        <p style="font-size:13px;">
+          Over moderate spans, a single material constant <strong>&beta;</strong> (typically 2500&ndash;5000&thinsp;K) models NTC resistance accurately relative to reference temperature <i>T</i><sub>0</sub> = 298.15&thinsp;K (25&thinsp;&deg;C):
+        </p>
+        <div class="eq-box">
+          <i>R</i>(<i>T</i>) = <i>R</i><sub>25</sub> &middot; exp[&thinsp;&beta; &middot; (1/<i>T</i> &minus; 1/<i>T</i><sub>0</sub>)&thinsp;] &nbsp;&nbsp;&nbsp;|&nbsp;&nbsp;&nbsp; &alpha;(<i>T</i>) = (1/<i>R</i>)(d<i>R</i>/d<i>T</i>) = &minus;&beta; / <i>T</i><sup>2</sup>
+        </div>
+        <p style="font-size:12.5px;color:var(--text-muted);">
+          For precision metrology across wide temperature spans (&plusmn;0.01&thinsp;&deg;C), the empirical 3-coefficient <strong>Steinhart&ndash;Hart equation</strong> accounts for subtle temperature dependence of mobility and activation energy:
+        </p>
+        <div class="eq-box">
+          1 / <i>T</i> = <i>A</i> + <i>B</i> &middot; ln(<i>R</i>) + <i>C</i> &middot; [ln(<i>R</i>)]<sup>3</sup>
+        </div>
+      </article>
+
+      <!-- 3. Divider Linearization & Self-Heating -->
+      <article id="th-divider" class="stage-card">
+        <div class="stage-card-head">
+          <h3 class="stage-card-title">3. Voltage Divider Linearization &amp; Self-Heating Error</h3>
+          <span class="stage-pill">SIGNAL CONDITIONING</span>
+        </div>
+        <p style="font-size:13px;">
+          Connecting the thermistor in series with a precision pull-down resistor <i>R</i><sub>fixed</sub> converts the non-linear exponential <i>R</i>(<i>T</i>) curve into an S-shaped voltage transfer function:
+        </p>
+        <div class="eq-box">
+          <i>V</i><sub>out</sub> = <i>V</i><sub>cc</sub> &middot; <i>R</i><sub>fixed</sub> / (<i>R</i><sub>fixed</sub> + <i>R</i><sub>T</sub>) &nbsp;&nbsp;&nbsp;|&nbsp;&nbsp;&nbsp; &Delta;<i>T</i><sub>self</sub> = <i>P</i> / &delta; = <i>I</i><sup>2</sup><i>R</i><sub>T</sub> / &delta;
+        </div>
+        <p style="font-size:12.5px;color:var(--text-muted);">
+          Matching <i>R</i><sub>fixed</sub> &approx; <i>R</i>(<i>T</i><sub>target</sub>) places the inflection point right at <i>V</i><sub>cc</sub>/2 for maximum linearity. Meanwhile, bias current creates Joule heat <i>P</i> = <i>I</i><sup>2</sup><i>R</i><sub>T</sub>; dividing by the dissipation constant &delta; (~2.0&thinsp;mW/&deg;C in still air) yields the <strong>self-heating temperature error &Delta;<i>T</i><sub>self</sub></strong>.
+        </p>
+      </article>
+
+    </div>
+  </section>
+
+  <!-- STAGE 3: INDUSTRY TAB -->
+  <section id="view-industry" class="tab-view">
+    <div class="stage-container">
+
+      <div class="stage-hero-card">
+        <div class="stage-card-head" style="margin-bottom:8px;">
+          <h2 class="stage-card-title">Industrial Applications &amp; Thermal Sensor Comparison</h2>
+          <span class="stage-pill">REAL-WORLD DEPLOYMENT</span>
+        </div>
+        <p style="font-size:13px;">
+          From high-voltage EV battery packs to precision medical probes and solid-state PTC overcurrent protection, thermistors balance ultra-high sensitivity, miniature thermal mass, and low cost.
+        </p>
+      </div>
+
+      <!-- Real-World Application Presets -->
+      <article class="stage-card">
+        <div class="stage-card-head">
+          <h3 class="stage-card-title">Real-World Applications &mdash; Load Operating Presets</h3>
+          <span class="stage-pill">CLICK TO SIMULATE</span>
+        </div>
+        <div class="card-grid-2">
+          <div class="sub-tile">
+            <h4 style="color:var(--accent-cyan);">EV Battery Pack BMS Thermal Monitoring</h4>
+            <p>10&thinsp;k&Omega; NTC arrays (&beta; = 3950&thinsp;K) bonded directly to lithium-ion busbars monitor cell heating near 45&thinsp;&deg;C with a matched 10&thinsp;k&Omega; divider to prevent thermal runaway.</p>
+            <button type="button" class="run-preset-btn" data-preset="bms">Run in Sliders →</button>
+          </div>
+          <div class="sub-tile">
+            <h4 style="color:var(--accent-gold);">3D Printer Hotend / Extruder Sensing</h4>
+            <p>High-value 100&thinsp;k&Omega; glass-encapsulated NTCs (&beta; = 4250&thinsp;K) paired with a 4.7&thinsp;k&Omega; pull-down resistor maintain strong ADC resolution at elevated extrusion temperatures.</p>
+            <button type="button" class="run-preset-btn" data-preset="hotend">Run in Sliders →</button>
+          </div>
+          <div class="sub-tile">
+            <h4 style="color:var(--accent-emerald);">Medical Digital Thermometers</h4>
+            <p>Low-power 3.3&thinsp;V excitation across matched 10&thinsp;k&Omega; resistors keeps self-heating well below 0.15&thinsp;&deg;C near 37.0&thinsp;&deg;C body temperature for &plusmn;0.05&thinsp;&deg;C clinical accuracy.</p>
+            <button type="button" class="run-preset-btn" data-preset="medical">Run in Sliders →</button>
+          </div>
+          <div class="sub-tile">
+            <h4 style="color:var(--accent-red);">Inrush Limiters &amp; PTC Resettable Fuses</h4>
+            <p>Switching BaTiO<sub>3</sub> PTC elements stay low-resistance during normal operation and self-trip past <i>T</i><sub>c</sub> = 80&thinsp;&deg;C under fault current, autonomously resetting once cooled.</p>
+            <button type="button" class="run-preset-btn" data-preset="ptcfuse">Run in Sliders →</button>
+          </div>
+        </div>
+      </article>
+
+      <!-- Compact Sensor Comparison Table -->
+      <article class="stage-card">
+        <div class="stage-card-head">
+          <h3 class="stage-card-title">Thermistor vs. RTD vs. Thermocouple Comparison</h3>
+          <span class="stage-pill">SENSOR TRADE-OFFS</span>
+        </div>
+        <table class="spec-table">
+          <thead>
+            <tr>
+              <th>Metric</th>
+              <th>Thermistor (NTC / PTC)</th>
+              <th>RTD (Pt100 / Pt1000)</th>
+              <th>Thermocouple (Type K / J)</th>
+            </tr>
+          </thead>
+          <tbody>
+            <tr>
+              <td><strong>Temperature Range</strong></td>
+              <td>&minus;55&thinsp;&deg;C to +300&thinsp;&deg;C (glass)</td>
+              <td>&minus;200&thinsp;&deg;C to +850&thinsp;&deg;C</td>
+              <td>&minus;270&thinsp;&deg;C to +1800&thinsp;&deg;C</td>
+            </tr>
+            <tr>
+              <td><strong>Sensitivity</strong></td>
+              <td><strong>Very High</strong> (&minus;4%/&deg;C NTC, +35%/&deg;C PTC)</td>
+              <td>Moderate (+0.385%/&deg;C)</td>
+              <td>Low (~41&thinsp;&mu;V/&deg;C Type K)</td>
+            </tr>
+            <tr>
+              <td><strong>Linearity</strong></td>
+              <td>Exponential (linearized via divider)</td>
+              <td>Excellent (near-linear)</td>
+              <td>Non-linear (needs CJC + LUT)</td>
+            </tr>
+            <tr>
+              <td><strong>Self-Heating Risk</strong></td>
+              <td>Moderate (requires low bias current)</td>
+              <td>Low (requires precision current source)</td>
+              <td>None (self-powered Seebeck EMF)</td>
+            </tr>
+            <tr>
+              <td><strong>Cost &amp; Conditioning</strong></td>
+              <td>Lowest (1 resistor + ADC)</td>
+              <td>High (Wheatstone / constant-<i>I</i> + 3/4-wire)</td>
+              <td>Moderate (cold-junction + amp)</td>
+            </tr>
+          </tbody>
+        </table>
+      </article>
+
+      <!-- Interactive Lab Challenges -->
+      <article class="stage-card" id="interactive-challenges-card">
+        <div class="stage-card-head">
+          <div style="display:flex;align-items:center;gap:10px;flex-wrap:wrap;">
+            <h3 class="stage-card-title">Interactive Lab Challenges</h3>
+            <span id="challenge-progress" class="challenge-progress-pill">0 / 3 DONE</span>
+          </div>
+          <button type="button" id="btn-go-sliders-challenge" class="run-preset-btn" style="margin-top:0;">Adjust in Sliders →</button>
+        </div>
+        <p style="font-size:12.5px;color:var(--text-muted);margin-bottom:12px;">
+          Complete each calibration task in the <strong>Sliders</strong> tab. Progress updates live against the real-time electro-thermal solver.
+        </p>
+        <div id="challenge-list" class="challenges-grid"></div>
+      </article>
+
+    </div>
+  </section>
+
+  <!-- UNIFIED INFO POPOVER MODAL -->
+  <div id="info-popover-backdrop" class="info-popover-backdrop" role="dialog" aria-modal="true" aria-labelledby="info-popover-title">
+    <div id="info-popover-card" class="info-popover-card">
+      <div class="info-popover-head">
+        <div>
+          <span id="info-popover-badge" class="info-popover-badge">PARAMETER INFO</span>
+          <h3 id="info-popover-title" class="info-popover-title">Title</h3>
+        </div>
+        <button type="button" id="info-popover-close" class="mini-action-btn" aria-label="Close popover">✕</button>
+      </div>
+      <div id="info-popover-body" class="info-popover-body"></div>
+    </div>
+  </div>
+
+  <!-- Shared Engines & Thermistor Module Scripts (file:// + HTTP compatible) -->
+  <script src="../../../shared/viewer/js/viewer-theme.js"></script>
+  <script src="../../../shared/three/layerHighlight.js"></script>
+  <script src="js/physics.js"></script>
+  <script src="js/scene.js"></script>
+  <script src="js/plots.js"></script>
+  <script src="js/challenges.js"></script>
+  <script src="js/main.js"></script>
+</body>
+</html>
