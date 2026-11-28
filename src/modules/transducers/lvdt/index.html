@@ -109,7 +109,7 @@
 
       <!-- Collapsed Drawer Re-open Buttons -->
       <button type="button" id="drawer-toggle-left" class="drawer-toggle-btn toggle-left" style="display:none;">☰ Controls</button>
-      <button type="button" id="drawer-toggle-right" class="drawer-toggle-btn toggle-right" style="display:none;">📊 Plots &amp; Telemetry</button>
+      <button type="button" id="drawer-toggle-right" class="drawer-toggle-btn toggle-right" style="display:none;">Plots &amp; Telemetry</button>
 
       <!-- LEFT FLOATING GLASSMORPHIC DRAWER: Controls & Layer Inspector -->
       <aside id="hud-left" class="hud-drawer hud-left" aria-label="LVDT Controls">
@@ -206,9 +206,14 @@
         </div>
 
         <!-- Signal Conditioning & Model Toggles -->
-        <div class="param-card">
+        <div class="param-card" style="--param-accent: var(--accent-cyan);">
           <div class="param-row">
-            <span class="param-label">Demodulator Mode</span>
+            <span class="param-label-wrap">
+              <span class="param-label">Demodulator Mode</span>
+              <button type="button" class="info-icon-btn" data-control-info="demod" title="Demodulator Mode &amp; Residual Null info" aria-label="Demodulator Mode &amp; Residual Null info">
+                <svg width="10" height="10" viewBox="0 0 14 14" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round"><line x1="7" y1="6.2" x2="7" y2="11"/><circle cx="7" cy="3.2" r="1.1" fill="currentColor" stroke="none"/></svg>
+              </button>
+            </span>
           </div>
           <div class="seg-pair" id="seg-demod">
             <button type="button" class="seg-opt active" data-demod="raw">Raw AC</button>
@@ -312,9 +317,14 @@
         </div>
 
         <!-- Enlarged 2D Oscilloscope -->
-        <div class="plot-card">
+        <div class="plot-card" style="--param-accent: var(--accent-gold);">
           <div class="plot-head">
-            <span>AC OSCILLOSCOPE</span>
+            <span class="param-label-wrap">
+              <span>AC OSCILLOSCOPE</span>
+              <button type="button" class="info-icon-btn" data-plot-info="osc" title="AC Oscilloscope guide" aria-label="AC Oscilloscope guide">
+                <svg width="10" height="10" viewBox="0 0 14 14" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round"><line x1="7" y1="6.2" x2="7" y2="11"/><circle cx="7" cy="3.2" r="1.1" fill="currentColor" stroke="none"/></svg>
+              </button>
+            </span>
             <span class="plot-sub"><i>V</i><sub>in</sub>(<i>t</i>) vs <i>V</i><sub>out</sub>(<i>t</i>)</span>
           </div>
           <div class="plot-canvas-box">
@@ -323,9 +333,14 @@
         </div>
 
         <!-- Enlarged 2D Transfer Curve -->
-        <div class="plot-card">
+        <div class="plot-card" style="--param-accent: var(--accent-cyan);">
           <div class="plot-head">
-            <span>TRANSFER CURVE</span>
+            <span class="param-label-wrap">
+              <span>TRANSFER CURVE</span>
+              <button type="button" class="info-icon-btn" data-plot-info="transfer" title="Transfer Curve guide" aria-label="Transfer Curve guide">
+                <svg width="10" height="10" viewBox="0 0 14 14" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round"><line x1="7" y1="6.2" x2="7" y2="11"/><circle cx="7" cy="3.2" r="1.1" fill="currentColor" stroke="none"/></svg>
+              </button>
+            </span>
             <span class="plot-sub"><i>V</i><sub>out</sub> vs <i>x</i> (&plusmn;5 mm Linear)</span>
           </div>
           <div class="plot-canvas-box">

@@ -45,6 +45,75 @@
     }
   };
 
+  var PLOT_INFOS = {
+    osc: {
+      badge: 'PLOT · TIME DOMAIN',
+      title: 'AC Oscilloscope',
+      blocks: [
+        {
+          label: 'Differential Output (Vout = VS1 − VS2)',
+          color: 'var(--accent-gold)',
+          text: 'Plots <strong><i>V</i><sub>out</sub> = <i>V</i><sub>S1</sub> &minus; <i>V</i><sub>S2</sub></strong> (the differential voltage across the two series-opposing secondary coils) alongside the primary excitation reference <strong><i>V</i><sub>in</sub>(<i>t</i>)</strong>.'
+        },
+        {
+          label: 'Amplitude Scaling',
+          color: 'var(--accent-cyan)',
+          text: 'Output waveform amplitude scales proportionally with core displacement |<i>x</i>| from magnetic null (<i>x</i> = 0&thinsp;mm). At null, <i>V</i><sub>S1</sub> = <i>V</i><sub>S2</sub> and the output flattens toward zero.'
+        },
+        {
+          label: '180° Phase Flip Across Null',
+          color: 'var(--accent-emerald)',
+          text: 'When the core crosses null, differential polarity reverses and <i>V</i><sub>out</sub> flips phase by <strong>180&deg;</strong>: in-phase (<strong>0&deg;</strong>, blue) for <i>x</i> &lt; 0 versus inverted (<strong>180&deg;</strong>, green) for <i>x</i> &gt; 0. In Signed DC mode, the trace shows the steady demodulated DC level.'
+        }
+      ]
+    },
+    transfer: {
+      badge: 'PLOT · STATIC CHARACTERISTIC',
+      title: 'Transfer Curve',
+      blocks: [
+        {
+          label: 'Vout vs. Core Displacement (x)',
+          color: 'var(--accent-cyan)',
+          text: 'Plots differential output <strong><i>V</i><sub>out</sub> (= <i>V</i><sub>S1</sub> &minus; <i>V</i><sub>S2</sub>)</strong> across the full mechanical stroke <strong><i>x</i></strong> &isin; [&minus;10, +10]&thinsp;mm, with a live dot tracking the active operating point.'
+        },
+        {
+          label: '±5 mm Linear Region vs. Saturation',
+          color: 'var(--accent-emerald)',
+          text: 'Inside the shaded <strong>&plusmn;5&thinsp;mm linear operating region</strong>, <i>V</i><sub>out</sub> closely tracks the dashed ideal line. Beyond &plusmn;5&thinsp;mm, magnetic fringe leakage at the bobbin ends causes smooth <strong>non-linear roll-off / saturation</strong>.'
+        },
+        {
+          label: 'Raw AC vs. Signed DC Shape',
+          color: 'var(--accent-gold)',
+          text: 'In <strong>Raw AC</strong> mode, the RMS magnitude forms a symmetric <strong>V-shaped curve</strong> centered at <i>x</i> = 0. In <strong>Signed DC</strong> mode, phase-sensitive demodulation unfolds it into a <strong>linear signed output passing through zero</strong> (negative for <i>x</i> &lt; 0, positive for <i>x</i> &gt; 0).'
+        }
+      ]
+    }
+  };
+
+  var CONTROL_INFOS = {
+    demod: {
+      badge: 'SIGNAL CONDITIONING',
+      title: 'Demodulator Mode & Residual Null',
+      blocks: [
+        {
+          label: 'Raw AC',
+          color: 'var(--accent-cyan)',
+          text: 'Unprocessed differential AC output (<i>V</i><sub>S1</sub> &minus; <i>V</i><sub>S2</sub>); magnitude gives distance from null, while 0&deg; / 180&deg; phase indicates direction.'
+        },
+        {
+          label: 'Signed DC',
+          color: 'var(--accent-emerald)',
+          text: 'Phase-sensitive demodulated DC output that converts the 0&deg; / 180&deg; phase into a direct positive (+) or negative (&minus;) voltage for direction.'
+        },
+        {
+          label: 'Residual Null (Quadrature)',
+          color: 'var(--accent-gold)',
+          text: 'Simulates the small non-zero 90&deg;-phase-shifted voltage present at <i>x</i> = 0 in real LVDTs due to stray inter-winding capacitance and harmonics.'
+        }
+      ]
+    }
+  };
+
   var EYE_OPEN_SVG = '<svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M1 12s4-8 11-8 11 8 11 8-4 8-11 8-11-8-11-8z"></path><circle cx="12" cy="12" r="3"></circle></svg>';
   var EYE_OFF_SVG = '<svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M17.94 17.94A10.07 10.07 0 0 1 12 20c-7 0-11-8-11-8a18.45 18.45 0 0 1 5.06-5.94"></path><path d="M9.9 4.24A9.12 9.12 0 0 1 12 4c7 0 11 8 11 8a18.5 18.5 0 0 1-2.16 3.19"></path><line x1="1" y1="1" x2="23" y2="23"></line></svg>';
   var INFO_SMALL_SVG = '<svg width="11" height="11" viewBox="0 0 14 14" fill="none" stroke="currentColor" stroke-width="2.1" stroke-linecap="round"><line x1="7" y1="6.2" x2="7" y2="11"/><circle cx="7" cy="3.2" r="1.1" fill="currentColor" stroke="none"/></svg>';
@@ -327,38 +396,48 @@
     if (els.infoBackdrop) els.infoBackdrop.classList.remove('visible');
   }
 
+  function renderInfoBlocks(blocks) {
+    var html = '';
+    for (var i = 0; i < blocks.length; i++) {
+      var b = blocks[i];
+      html +=
+        '<div class="info-block">' +
+          '<span class="info-block-lbl" style="color:' + b.color + ';">' + b.label + '</span>' +
+          '<p class="info-block-text">' + b.text + '</p>' +
+        '</div>';
+    }
+    return html;
+  }
+
   function openSliderInfo(key) {
     var d = SLIDER_INFOS[key];
     if (!d) return;
-    var html =
-      '<div class="info-block">' +
-        '<span class="info-block-lbl" style="color:var(--accent-cyan);">What it is</span>' +
-        '<p class="info-block-text">' + d.whatItIs + '</p>' +
-      '</div>' +
-      '<div class="info-block">' +
-        '<span class="info-block-lbl" style="color:var(--accent-emerald);">When increased</span>' +
-        '<p class="info-block-text">' + d.whenIncreased + '</p>' +
-      '</div>' +
-      '<div class="info-block">' +
-        '<span class="info-block-lbl" style="color:var(--accent-gold);">When decreased</span>' +
-        '<p class="info-block-text">' + d.whenDecreased + '</p>' +
-      '</div>';
-    openInfoPopover(d.badge, d.title, html);
+    openInfoPopover(d.badge, d.title, renderInfoBlocks([
+      { label: 'What it is', color: 'var(--accent-cyan)', text: d.whatItIs },
+      { label: 'When increased', color: 'var(--accent-emerald)', text: d.whenIncreased },
+      { label: 'When decreased', color: 'var(--accent-gold)', text: d.whenDecreased }
+    ]));
+  }
+
+  function openPlotInfo(key) {
+    var d = PLOT_INFOS[key];
+    if (!d) return;
+    openInfoPopover(d.badge, d.title, renderInfoBlocks(d.blocks));
+  }
+
+  function openControlInfo(key) {
+    var d = CONTROL_INFOS[key];
+    if (!d) return;
+    openInfoPopover(d.badge, d.title, renderInfoBlocks(d.blocks));
   }
 
   function openLayerInfo(layerId) {
     if (!root.LVDTScene || !root.LVDTScene.PARTS_INFO[layerId]) return;
     var p = root.LVDTScene.PARTS_INFO[layerId];
-    var html =
-      '<div class="info-block">' +
-        '<span class="info-block-lbl" style="color:var(--accent-gold);">Material</span>' +
-        '<p class="info-block-text">' + p.material + '</p>' +
-      '</div>' +
-      '<div class="info-block">' +
-        '<span class="info-block-lbl" style="color:var(--accent-cyan);">Physical Role in LVDT</span>' +
-        '<p class="info-block-text">' + p.desc + '</p>' +
-      '</div>';
-    openInfoPopover('3D CAD COMPONENT · ' + p.tag, p.name, html);
+    openInfoPopover('3D CAD COMPONENT · ' + p.tag, p.name, renderInfoBlocks([
+      { label: 'Material', color: 'var(--accent-gold)', text: p.material },
+      { label: 'Physical Role in LVDT', color: 'var(--accent-cyan)', text: p.desc }
+    ]));
   }
 
   function switchTab(tabId) {
@@ -573,11 +652,23 @@
       }
     });
 
-    // Slider (i) buttons
+    // Slider, Plot & Control (i) buttons
     document.querySelectorAll('[data-slider-info]').forEach(function (btn) {
       btn.addEventListener('click', function (e) {
         e.stopPropagation();
         openSliderInfo(btn.getAttribute('data-slider-info'));
+      });
+    });
+    document.querySelectorAll('[data-plot-info]').forEach(function (btn) {
+      btn.addEventListener('click', function (e) {
+        e.stopPropagation();
+        openPlotInfo(btn.getAttribute('data-plot-info'));
+      });
+    });
+    document.querySelectorAll('[data-control-info]').forEach(function (btn) {
+      btn.addEventListener('click', function (e) {
+        e.stopPropagation();
+        openControlInfo(btn.getAttribute('data-control-info'));
       });
     });
 
@@ -691,6 +782,8 @@
     toggleLayerVisibility: toggleLayerVisibility,
     setHousingView: setHousingView,
     openSliderInfo: openSliderInfo,
+    openPlotInfo: openPlotInfo,
+    openControlInfo: openControlInfo,
     openLayerInfo: openLayerInfo,
     closeInfoPopover: closeInfoPopover,
     resetAll: resetAll,

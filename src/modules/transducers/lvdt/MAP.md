@@ -7,10 +7,10 @@
 - `index.html` -> 3-Stage header (`Theory | Sliders | Industry`), full-viewport 3D canvas, floating glassmorphic HUD drawers, `0. Origin Story` + Theory cards (HTML/Unicode math), Industry cards + relocated Interactive Lab Challenges, and unified info popover modal.
 - `css/style.css` -> Design-token integration, glassmorphic HUD drawers, enlarged 2D plot boxes, layer visibility/info rows, slider info popovers, and responsive mobile rules.
 - `js/physics.js` -> `LVDTPhysics` analytical engine (mutual inductance `VS1`/`VS2`, `tanh` saturation roll-off, frequency response `H(f)`, quadrature residual null phasor, sensitivity, linearity error, and oscilloscope/transfer-curve samplers).
-- `js/scene.js` -> `LVDTScene` Three.js r128 CAD renderer (synchronized Cutaway vs. full-360° Enclosed `viewModeGroups` across Housing, Bobbin, and P/S1/S2 coils, sliding Ni-Fe core + push-rod, asymmetric position-dependent magnetic flux loops/beads via `applySideFluxVisuals`, collision-free 100% exploded view, per-layer visibility, `SiliconLayerHighlight` raycasting, 5-step guided tour, and theme lighting).
+- `js/scene.js` -> `LVDTScene` Three.js r128 CAD renderer (synchronized Cutaway vs. full-360° Enclosed `viewModeGroups` across Housing, Bobbin, and P/S1/S2 coils, bottom-anchored internal coil lead wires via `buildCoilLeadWire` routed to a single radial bulkhead connector via `buildHousingConnector`, sliding Ni-Fe core + push-rod, asymmetric position-dependent magnetic flux loops/beads via `applySideFluxVisuals`, collision-free 100% exploded view, per-layer visibility, `SiliconLayerHighlight` raycasting, 5-step guided tour, and theme lighting).
 - `js/plots.js` -> `LVDTPlots` dual high-DPI 2D `<canvas>` renderer for the enlarged AC Oscilloscope (`Vin` vs `Vout`) and Transfer Curve (`Vout` vs `x` with `±5 mm` linear band).
 - `js/challenges.js` -> `LVDTChallenges` state machine and live pass/fail evaluator for the 3 Interactive Lab Challenges.
-- `js/main.js` -> `LVDTApp` controller wiring tab switching, slider/toggle controls, Housing View (`cutaway` | `enclosed`), layer Eye/Info actions, slider Info popovers, guided tour playback, telemetry updates, and Industry presets.
+- `js/main.js` -> `LVDTApp` controller wiring tab switching, slider/toggle controls, Housing View (`cutaway` | `enclosed`), layer Eye/Info actions, slider/plot/control Info popovers, guided tour playback, telemetry updates, and Industry presets.
 - `README.md` -> Governing equations, material constants, and guided tour overview.
 
 ## Key Symbols
@@ -19,7 +19,7 @@
 - **3D Scene (`js/scene.js`):** `LVDTScene.init`, `LVDTScene.updateState`, `LVDTScene.setExplode`, `LVDTScene.setHousingView`, `LVDTScene.setLayerVisible`, `LVDTScene.getLayerVisible`, `LVDTScene.highlightLayer`, `LVDTScene.clearHighlight`, `LVDTScene.applyTourStep`, `LVDTScene.resetCamera`, `LVDTScene.applySceneTheme`, `LVDTScene.TOUR_STEPS`, `LVDTScene.PARTS_INFO`.
 - **2D Plots (`js/plots.js`):** `LVDTPlots.init`, `LVDTPlots.render`, `LVDTPlots.renderOscilloscope`, `LVDTPlots.renderTransferCurve`, `LVDTPlots.resize`.
 - **Challenges (`js/challenges.js`):** `LVDTChallenges.CHALLENGES`, `LVDTChallenges.evaluate`, `LVDTChallenges.getProgress`.
-- **Controller (`js/main.js`):** `LVDTApp.switchTab`, `LVDTApp.applyPreset`, `LVDTApp.startTour`, `LVDTApp.stopTour`, `LVDTApp.selectLayer`, `LVDTApp.toggleLayerVisibility`, `LVDTApp.setHousingView`, `LVDTApp.openSliderInfo`, `LVDTApp.openLayerInfo`, `LVDTApp.closeInfoPopover`, `LVDTApp.resetAll`.
+- **Controller (`js/main.js`):** `LVDTApp.switchTab`, `LVDTApp.applyPreset`, `LVDTApp.startTour`, `LVDTApp.stopTour`, `LVDTApp.selectLayer`, `LVDTApp.toggleLayerVisibility`, `LVDTApp.setHousingView`, `LVDTApp.openSliderInfo`, `LVDTApp.openPlotInfo`, `LVDTApp.openControlInfo`, `LVDTApp.openLayerInfo`, `LVDTApp.closeInfoPopover`, `LVDTApp.resetAll`.
 
 ## Rules / Gotchas
 

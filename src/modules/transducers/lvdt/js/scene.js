@@ -18,6 +18,8 @@
   var CUT_ARC = CUT_END - CUT_START;
   var DRAG_THRESHOLD_PX = 6;
   var MM_TO_SCENE = 0.32;
+  var WIRE_CHAMBER_X = -4.56;
+  var CONNECTOR_ANGLE = 1.28 * Math.PI;
 
   var PARTS_INFO = {
     housing: {
@@ -274,7 +276,97 @@
     });
   }
 
-  function buildCoilBay(group, layerId, centerX, bayWidth, innerR, outerR, turns, mat, isEnclosed) {
+  function polarPoint(x, r, angle) {
+    return new THREE.Vector3(x, r * Math.sin(angle), -r * Math.cos(angle));
+  }
+
+  function buildCoilLeadWire(group, layerId, centerX, wireAngle, mat) {
+    // Anchor cleanly into the bottom outer copper winding at centerX
+    var anchorPt = polarPoint(centerX, 1.24, 1.48 * Math.PI);
+    var collarGeo = new THREE.SphereGeometry(0.056, 10, 10);
+    var collar = new THREE.Mesh(collarGeo, mat);
+    collar.position.copy(anchorPt);
+    registerLayerMesh(collar, layerId);
+    group.add(collar);
+
+    // Route radially into the annular bobbin wireway (r = 1.65, clear of 1.56 flanges & 1.78 housing)
+    // then axially along the bobbin to the single left end-bell housing connector.
+    var pts = [
+      anchorPt,
+      polarPoint(centerX, 1.48, 1.42 * Math.PI),
+      polarPoint(centerX - 0.35, 1.65, wireAngle)
+    ];
+
+    if (centerX > 1.0) {
+      pts.push(polarPoint(0.0, 1.65, wireAngle));
+    }
+    if (centerX > -1.0) {
+      pts.push(polarPoint(-1.45, 1.65, wireAngle));
+    }
+    if (centerX > -2.5) {
+      pts.push(polarPoint(-3.20, 1.65, wireAngle));
+    }
+
+    pts.push(polarPoint(-4.35, 1.65, wireAngle));
+    pts.push(polarPoint(WIRE_CHAMBER_X, 1.73, CONNECTOR_ANGLE));
+    pts.push(polarPoint(WIRE_CHAMBER_X, 1.88, CONNECTOR_ANGLE));
+
+    var curve = new THREE.CatmullRomCurve3(pts, false, 'centripetal', 0.25);
+    var wireGeo = new THREE.TubeGeometry(curve, 52, 0.032, 10, false);
+    var wireMesh = new THREE.Mesh(wireGeo, mat);
+    wireMesh.castShadow = true;
+    registerLayerMesh(wireMesh, layerId);
+    group.add(wireMesh);
+  }
+
+  function buildHousingConnector(group) {
+    var connGrp = new THREE.Group();
+    connGrp.position.set(WIRE_CHAMBER_X, 0, 0);
+    connGrp.rotation.x = CONNECTOR_ANGLE - Math.PI / 2;
+
+    // Inner bulkhead grommet seated inside housing wall (receives all 3 internal coil leads)
+    var grommet = new THREE.Mesh(
+      new THREE.CylinderGeometry(0.18, 0.21, 0.26, 20),
+      materials.housingCap
+    );
+    grommet.position.y = 1.84;
+    registerLayerMesh(grommet, 'housing');
+    connGrp.add(grommet);
+
+    // Hex mounting flange seated flush on the outer housing cylinder (r = 1.98)
+    var hexFlange = new THREE.Mesh(
+      new THREE.CylinderGeometry(0.24, 0.26, 0.14, 6),
+      materials.housingCap
+    );
+    hexFlange.position.y = 2.02;
+    hexFlange.castShadow = true;
+    registerLayerMesh(hexFlange, 'housing');
+    connGrp.add(hexFlange);
+
+    // Connector barrel
+    var barrel = new THREE.Mesh(
+      new THREE.CylinderGeometry(0.19, 0.21, 0.32, 24),
+      materials.housingEnclosed
+    );
+    barrel.position.y = 2.23;
+    barrel.castShadow = true;
+    registerLayerMesh(barrel, 'housing');
+    connGrp.add(barrel);
+
+    // Strain-relief boot collar
+    var boot = new THREE.Mesh(
+      new THREE.CylinderGeometry(0.11, 0.15, 0.18, 20),
+      materials.housingCap
+    );
+    boot.position.y = 2.47;
+    boot.castShadow = true;
+    registerLayerMesh(boot, 'housing');
+    connGrp.add(boot);
+
+    group.add(connGrp);
+  }
+
+  function buildCoilBay(group, layerId, centerX, bayWidth, innerR, outerR, turns, mat, isEnclosed, wireAngle) {
     var arcStart = isEnclosed ? 0 : CUT_START;
     var arcEnd = isEnclosed ? (Math.PI * 2) : CUT_END;
     var arcSpan = isEnclosed ? (Math.PI * 2) : CUT_ARC;
@@ -307,11 +399,7 @@
       }
     }
 
-    var pinGeo = new THREE.CylinderGeometry(0.05, 0.05, 0.85, 12);
-    var pin = new THREE.Mesh(pinGeo, mat);
-    pin.position.set(centerX, outerR + 0.38, -0.35);
-    registerLayerMesh(pin, layerId);
-    group.add(pin);
+    buildCoilLeadWire(group, layerId, centerX, wireAngle, mat);
   }
 
   function buildBobbinMeshes(group, isEnclosed) {
@@ -424,10 +512,7 @@
       housingCutawayGroup.add(cap);
     });
 
-    var turretCut = new THREE.Mesh(new THREE.CylinderGeometry(0.32, 0.36, 0.65, 20), materials.housingCap);
-    turretCut.position.set(0, 2.18, -0.65);
-    registerLayerMesh(turretCut, 'housing');
-    housingCutawayGroup.add(turretCut);
+    buildHousingConnector(housingCutawayGroup);
     housingGrp.add(housingCutawayGroup);
 
     // 1B. Enclosed 360-deg Housing Sub-Group
@@ -466,10 +551,7 @@
     registerLayerMesh(rightBushing, 'housing');
     housingEnclosedGroup.add(rightBushing);
 
-    var turretFull = new THREE.Mesh(new THREE.CylinderGeometry(0.32, 0.36, 0.65, 20), materials.housingCap);
-    turretFull.position.set(0, 2.18, -0.65);
-    registerLayerMesh(turretFull, 'housing');
-    housingEnclosedGroup.add(turretFull);
+    buildHousingConnector(housingEnclosedGroup);
 
     housingGrp.add(housingEnclosedGroup);
     viewModeGroups.push({ cut: housingCutawayGroup, enclosed: housingEnclosedGroup });
@@ -493,7 +575,7 @@
     primaryGrp.userData.basePos = new THREE.Vector3(0, 0, 0);
     primaryGrp.userData.explodeOffset = new THREE.Vector3(0, 1.9, 1.6);
     addCutawayEnclosedPair(primaryGrp, function (sub, isEnc) {
-      buildCoilBay(sub, 'primary', 0.0, 2.55, 0.93, 1.42, 11, materials.primaryCopper, isEnc);
+      buildCoilBay(sub, 'primary', 0.0, 2.55, 0.93, 1.42, 11, materials.primaryCopper, isEnc, 1.28 * Math.PI);
     });
     layerGroups.primary = primaryGrp;
     assemblyRoot.add(primaryGrp);
@@ -503,7 +585,7 @@
     sec1Grp.userData.basePos = new THREE.Vector3(0, 0, 0);
     sec1Grp.userData.explodeOffset = new THREE.Vector3(-3.2, 1.6, 1.6);
     addCutawayEnclosedPair(sec1Grp, function (sub, isEnc) {
-      buildCoilBay(sub, 'secondary1', -2.85, 2.45, 0.93, 1.42, 10, materials.sec1Copper, isEnc);
+      buildCoilBay(sub, 'secondary1', -2.85, 2.45, 0.93, 1.42, 10, materials.sec1Copper, isEnc, 1.32 * Math.PI);
     });
     layerGroups.secondary1 = sec1Grp;
     assemblyRoot.add(sec1Grp);
@@ -513,7 +595,7 @@
     sec2Grp.userData.basePos = new THREE.Vector3(0, 0, 0);
     sec2Grp.userData.explodeOffset = new THREE.Vector3(3.2, 1.6, 1.6);
     addCutawayEnclosedPair(sec2Grp, function (sub, isEnc) {
-      buildCoilBay(sub, 'secondary2', 2.85, 2.45, 0.93, 1.42, 10, materials.sec2Copper, isEnc);
+      buildCoilBay(sub, 'secondary2', 2.85, 2.45, 0.93, 1.42, 10, materials.sec2Copper, isEnc, 1.24 * Math.PI);
     });
     layerGroups.secondary2 = sec2Grp;
     assemblyRoot.add(sec2Grp);
