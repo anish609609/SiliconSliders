@@ -7,128 +7,35 @@
  *   depletion mode (0V < V_GS < V_TH,p), and enhancement mode (V_GS < 0V).
  */
 
-var currentVgs = 0.00; // Normally ON at 0.00V
-var currentVsd = 0.80; // Active bias
-var geomL = 28;        // nm (20..200)
-var geomW = 120;       // nm (40..400)
-var geomTox = 2.0;     // nm (1.2..10.0)
+var _dpmosPhysics = window.DpmosPhysics;
+var currentVgs = _dpmosPhysics.MODEL_PARAMS.defaultVgs; // Normally ON at 0.00V
+var currentVsd = _dpmosPhysics.MODEL_PARAMS.defaultVsd; // Active bias
+var geomL = _dpmosPhysics.MODEL_PARAMS.defaultL;        // nm (20..200)
+var geomW = _dpmosPhysics.MODEL_PARAMS.defaultW;        // nm (40..400)
+var geomTox = _dpmosPhysics.MODEL_PARAMS.defaultTox;    // nm (1.2..10.0)
 var lockYAxis = false;
 var lockedYMax = null;
 
-// Physical constants (SiO2 gate dielectric & hole mobility ~ 0.45 * mu_n)
-var EPS_0 = 8.854187817e-12; // F/m
-var K_OX = 3.9;
-var EPS_OX = K_OX * EPS_0;
-var MU_P = 0.0135;           // Effective low-field hole mobility (~0.45 * MU_N = 0.030)
-var E_SAT = 5.0e6;           // Critical field for velocity saturation (V/m)
-var LC_ROLLOFF_NM = 25.0;    // Characteristic SCE roll-off decay length (nm)
+// Canonical constants re-exported from DpmosPhysics (Single Source of Truth)
+var EPS_0 = _dpmosPhysics.EPS_0;
+var K_OX = _dpmosPhysics.K_OX;
+var EPS_OX = _dpmosPhysics.EPS_OX;
+var MU_P = _dpmosPhysics.MU_P;
+var E_SAT = _dpmosPhysics.E_SAT;
+var LC_ROLLOFF_NM = _dpmosPhysics.LC_ROLLOFF_NM;
+var GEOM_PRESETS = _dpmosPhysics.GEOM_PRESETS;
+window.GEOM_PRESETS = GEOM_PRESETS;
 
 function computeThresholdDetails(vsd, L_nm, tox_nm) {
-  var L = Math.max(20, Math.min(200, Number(L_nm) || 28));
-  var tox = Math.max(1.2, Math.min(10.0, Number(tox_nm) || 2.0));
-  var vsdVal = Math.max(0, Number(vsd) || 0);
-
-  // D-PMOS has positive V_TH,p (~ +0.80V baseline at tox = 2.0 nm) so V_GS = 0V is Normally ON.
-  // Thicker gate oxide weakens vertical gate depletion authority -> slightly higher V_TH0.
-  var vth0 = 0.76 + 0.02 * tox;
-
-  // Short-channel V_TH roll-off & DIBL both lower positive V_TH,p toward 0V (early turn-on),
-  // clamped >= +0.40V so V_GS = +1.20V reliably reaches full Cutoff across all supported geometries.
-  var rollOff = 0.12 * Math.exp(-L / LC_ROLLOFF_NM) * Math.sqrt(tox / 2.0);
-  var diblEta = 0.08 * Math.pow(28.0 / L, 2.0) * Math.sqrt(tox / 2.0);
-  var diblShift = diblEta * vsdVal;
-
-  var vth = Math.max(0.40, vth0 - rollOff - diblShift);
-  return {
-    vth: vth,
-    vth0: vth0,
-    rollOff: rollOff,
-    diblEta: diblEta
-  };
+  return window.DpmosPhysics.computeThresholdDetails(vsd, L_nm, tox_nm);
 }
 
 function computeDpmosPoint(vgs, vsd, L_nm, W_nm, tox_nm) {
-  var L = Math.max(20, Math.min(200, Number(L_nm) || 28));
-  var W = Math.max(40, Math.min(400, Number(W_nm) || 120));
-  var tox = Math.max(1.2, Math.min(10.0, Number(tox_nm) || 2.0));
-  var vsdVal = Math.max(0, Number(vsd) || 0);
-
-  var L_m = L * 1e-9;
-  var tox_m = tox * 1e-9;
-  var cox = EPS_OX / tox_m;
-  var wlRatio = W / L;
-  var kp = MU_P * cox * wlRatio * 1000.0; // mA/V^2 (0.45 * kn at identical W/L, tox)
-  var lambda = 0.06 * (28.0 / L);         // 1/V, scales as 1/L
-
-  var th = computeThresholdDetails(vsdVal, L, tox);
-  var vth = th.vth;
-  var vov = Math.max(0, vth - vgs);
-  var esatL = E_SAT * L_m;
-  var vsdSat = vov > 0.0001 ? (vov * esatL) / (vov + esatL) : 0.0;
-
-  var region = 'CUTOFF';
-  var isd = 0.0;
-  var deltaL_nm = 0.0;
-
-  if (vov <= 0.001) {
-    region = 'CUTOFF';
-    isd = 0.0;
-  } else if (vsdVal < vsdSat) {
-    region = 'LINEAR';
-    isd = (kp / (1.0 + vsdVal / esatL)) * (vov * vsdVal - 0.5 * vsdVal * vsdVal);
-  } else {
-    region = 'SATURATION';
-    var vsdDiff = vsdVal - vsdSat;
-    isd = 0.5 * kp * vov * vsdSat * (1.0 + lambda * vsdDiff);
-    deltaL_nm = Math.min(0.8 * L, 5.5 * Math.sqrt(Math.max(0, vsdDiff)));
-  }
-
-  var mode = 'CUTOFF';
-  if (vgs >= vth) {
-    mode = 'CUTOFF';
-  } else if (vgs > 0.02) {
-    mode = 'DEPLETION';
-  } else if (vgs >= -0.02) {
-    mode = 'ZERO BIAS';
-  } else {
-    mode = 'ENHANCE';
-  }
-
-  var leff = Math.max(0.2 * L, L - deltaL_nm);
-  var gState = (typeof window.getDeviceGeomState === 'function') ? window.getDeviceGeomState() : null;
-  var modelL = gState ? gState.gateL : 2.0;
-  var deltaL_scene = modelL * ((L - leff) / L);
-
-  return {
-    vgs: vgs,
-    vsd: vsdVal,
-    vds: -vsdVal,
-    vth: vth,
-    vov: vov,
-    vsdSat: vsdSat,
-    vdsSat: -vsdSat,
-    esatL: esatL,
-    isd: Math.max(0, isd),
-    ids: Math.max(0, isd),
-    region: region,
-    mode: mode,
-    deltaL: deltaL_scene,
-    deltaL_nm: L - leff,
-    leff: leff,
-    L: L,
-    W: W,
-    tox: tox,
-    wlRatio: wlRatio,
-    kp: kp,
-    cox: cox,
-    lambda: lambda,
-    diblEta: th.diblEta
-  };
+  return window.DpmosPhysics.computeDpmosPoint(vgs, vsd, L_nm, W_nm, tox_nm);
 }
 
 function calculateIsd(testVgs, testVsd) {
-  var pt = computeDpmosPoint(testVgs, testVsd, geomL, geomW, geomTox);
-  return { isd: pt.isd, region: pt.region };
+  return window.DpmosPhysics.calculateIsd(testVgs, testVsd, geomL, geomW, geomTox);
 }
 window.calculateIsd = calculateIsd;
 
@@ -137,9 +44,10 @@ window.getMosfetPhysicsState = function() {
 };
 
 window.setMosfetGeometry = function(L_nm, W_nm, tox_nm) {
-  if (typeof L_nm === 'number' && Number.isFinite(L_nm)) geomL = Math.max(20, Math.min(200, L_nm));
-  if (typeof W_nm === 'number' && Number.isFinite(W_nm)) geomW = Math.max(40, Math.min(400, W_nm));
-  if (typeof tox_nm === 'number' && Number.isFinite(tox_nm)) geomTox = Math.max(1.2, Math.min(10.0, tox_nm));
+  var c = window.DpmosPhysics.CLAMPS;
+  if (typeof L_nm === 'number' && Number.isFinite(L_nm)) geomL = Math.max(c.L.min, Math.min(c.L.max, L_nm));
+  if (typeof W_nm === 'number' && Number.isFinite(W_nm)) geomW = Math.max(c.W.min, Math.min(c.W.max, W_nm));
+  if (typeof tox_nm === 'number' && Number.isFinite(tox_nm)) geomTox = Math.max(c.tox.min, Math.min(c.tox.max, tox_nm));
   applyLogicState();
 };
 
@@ -253,8 +161,8 @@ function renderIsdVsdOnCanvas(canvas, isLarge) {
   var gh = h - pad.T - pad.B;
   if (gw <= 10 || gh <= 10) { ctx.restore(); return; }
 
-  var maxV = 1.8;
-  var vgsFamily = [0.4, 0.2, 0.0, -0.4, -0.8];
+  var maxV = window.DpmosPhysics.MODEL_PARAMS.graphVsdMax;
+  var vgsFamily = window.DpmosPhysics.MODEL_PARAMS.graphVgsFamily;
   var maxI = getGraphYMax(vgsFamily);
 
   function mapX(v) { return pad.L + (v / maxV) * gw; }
@@ -609,18 +517,13 @@ function applyLogicState() {
 window.applyLogicState = applyLogicState;
 
 function applyRegionPreset(preset) {
-  if (preset === 'cutoff') {
-    currentVgs = 1.20;
-    currentVsd = 0.80;
-  } else if (preset === 'depletion') {
-    currentVgs = 0.40;
-    currentVsd = 0.80;
-  } else if (preset === 'zero') {
-    currentVgs = 0.00;
-    currentVsd = 0.80;
-  } else if (preset === 'enhancement') {
-    currentVgs = -0.60;
-    currentVsd = 0.80;
+  var list = window.DpmosPhysics.PRESETS.operating;
+  for (var i = 0; i < list.length; i++) {
+    if (list[i].id === preset) {
+      currentVgs = list[i].vgs;
+      currentVsd = list[i].vsd;
+      break;
+    }
   }
   applyLogicState();
 }
@@ -736,7 +639,7 @@ function initLogicStateControls() {
       lockYAxis = !lockYAxis;
       if (lockYAxis) {
         lockedYMax = null;
-        lockedYMax = getGraphYMax([0.4, 0.2, 0.0, -0.4, -0.8]);
+        lockedYMax = getGraphYMax(window.DpmosPhysics.MODEL_PARAMS.graphVgsFamily);
       } else {
         lockedYMax = null;
       }
@@ -756,6 +659,15 @@ function initLogicStateControls() {
   }
 
   registerDpmosParamModals();
+
+  if (typeof window.SiliconPhysicsPDF !== 'undefined' &&
+      typeof window.SiliconPhysicsPDF.bindButton === 'function' &&
+      typeof window.DpmosPhysics !== 'undefined' &&
+      typeof window.DpmosPhysics.getModelSpec === 'function') {
+    window.SiliconPhysicsPDF.bindButton('#btn-pdf-download', function() {
+      return window.DpmosPhysics.getModelSpec();
+    });
+  }
 
   applyLogicState();
   requestAnimationFrame(drawIsdVsdGraph);

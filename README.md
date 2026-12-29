@@ -64,14 +64,15 @@ SiliconSliders/
 │   │   │   ├── design-tokens.css        # EDA color tokens, typography & glassmorphism
 │   │   │   └── home.css                 # Homepage responsive styles & telemetry strip
 │   │   └── js/
-│   │       └── home.js                  # Homepage interactive telemetry & navigation
+│   │   │   ├── home.js                  # Homepage interactive telemetry & navigation
+│   │   │   └── physics-pdf.js           # Shared zero-dependency PDF 1.4 Physics Spec generator
 │   │
 │   └── modules/
 │       ├── diodes/                      # Diode Family (Junction Devices)
-│       │   └── pn-diode/                # 3D PN Junction Diode CAD viewer, depletion & breakdown
-│       │       ├── index.html           # CAD viewport, 2D schematic & theory overlay
-│       │       ├── css/style.css        # EDA dark/light theme
-│       │       ├── js/*.js              # Modular 3D geometry, Poisson physics & carrier flow
+│       │   └── pn-diode/                # 3D PN Junction Diode CAD viewer, band diagram, depletion & breakdown
+│       │       ├── index.html           # CAD viewport, 3-tab graphs, 2D schematic & theory overlay (PDF spec)
+│       │       ├── css/style.css        # EDA dark/light theme, filled slider tracks & param info modal
+│       │       ├── js/*.js              # Modular 3D geometry, Poisson physics (MODEL_SPEC), band diagram & param info
 │       │       └── api/voice-assistant.js
 │       ├── transistors/                 # Pillar 1: Transistors & Base Circuits
 │       │   ├── README.md                # Pillar 1 Guide & Mead-Conway Design Rules

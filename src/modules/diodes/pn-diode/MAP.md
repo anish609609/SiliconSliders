@@ -1,16 +1,17 @@
 # PN Junction Diode Navigation Map (`src/modules/diodes/pn-diode/`)
 
-**Purpose:** Interactive 3D Planar PN Junction Diode CAD viewer with Poisson depletion physics, I-V / E(x) graphs, 2D abrupt junction cross-section, and 7-step fabrication tour.
+**Purpose:** Interactive 3D Planar PN Junction Diode CAD viewer with Poisson depletion physics (`MODEL_SPEC` single source of truth), I-V / `rho(x)` & `E(x)` / Energy Band Diagram graphs, zero-dependency auto-synced Physics Verification PDF, 2D abrupt junction cross-section, and 7-step fabrication tour.
 
 ## Files
 
-- `index.html` -> Viewport, workbench tabs, I-V modal (`#iv-modal-backdrop`), 2D junction overlay, `? Tour` onboarding (`guided-tour`), and script load order.
-- `css/style.css` -> Diode viewer layout, bias/doping slider styling, and theme overrides.
+- `index.html` -> Viewport, workbench tabs, `ⓘ` slider info buttons (`data-diode-info`), 3-tab graph card (`I-V CURVE` / `ρ(x) & E(x)` / `BAND DIAGRAM`), I-V/field/band modal (`#iv-modal-backdrop`), `THEORY` hero `Download Physics PDF` button (`#btn-pdf-download`), 2D junction overlay, `? Tour` onboarding (`guided-tour`), and script load order (`physics.js` → `../../../shared/js/physics-pdf.js` → `param-info.js`).
+- `css/style.css` -> Diode viewer layout, `--pct` cross-browser filled bias/doping slider tracks, self-contained `.diode-param-modal-*` & `.theory-pdf-btn` styles, single-line 3-tab graph header, and theme overrides.
 - `js/data.js` -> Component metadata (`COMPONENTS`), layer toggle definitions (`LAYERS_LIST`), `ARCHITECTURE_TREE`, and `LAMBDA_RULES`.
-- `js/physics.js` -> `DiodePhysics` engine (Varshni `Eg`, `Vbi`, `W`/`xp`/`xn`, `Emax`, Sze `VBR`, Shockley + breakdown current).
+- `js/physics.js` -> `DiodePhysics` Single-Source-of-Truth engine: canonical `CONSTANTS`, `CLAMPS`, `THRESHOLDS`, `MODEL_PARAMS`, `SLIDERS`, `PRESETS`, deep-cloned `MODEL_SPEC` / `getModelSpec()` (incl. `thresholds.highlights`, `presetGroups`, `meta.accentHex`, `meta.pdfFilename`, and 4 verified references), Varshni `Eg`, `Vbi`, `W`/`xp`/`xn`, `Emax`, Sze `VBR`, Shockley + breakdown current, and `C¹`-continuous `computeBandDiagram`.
+- `js/param-info.js` -> `DiodeParamInfo` self-contained parameter info modal (`ⓘ` button + frosted-blur dialog with formula, ↑/↓ effects, trade-offs, and `Dive Deep into Theory` deep-linking; independent of `src/shared/`).
 - `js/geometry.js` -> 3D wafer, N-Well, P+ Anode tub, N+ Cathode tap, conformal straddling depletion shell, space-charge ions, STI/ILD, W vias, and Metal-1.
-- `js/logic-state.js` -> Applies `VA`, `NA`, `ND`, `T` state to physics, 3D depletion/ions/breakdown glow, 2D schematic SVG, and telemetry.
-- `js/graph.js` -> High-DPI I-V and `rho(x)`/`E(x)` canvas plots plus expandable modal (`openIvModal`, `closeIvModal`) with pointer scrubbing.
+- `js/logic-state.js` -> Applies `VA`, `NA`, `ND`, `T` state to physics, preset sync (`getDiodePresets()` from `MODEL_SPEC`), `--pct` slider progress tracks (`syncSliderTrack`, `syncAllSliderTracks`), `DiodeParamInfo` registration, `SiliconPhysicsPDF.bindButton('#btn-pdf-download', ...)`, 3D depletion/ions/breakdown glow, 2D schematic SVG, and telemetry.
+- `js/graph.js` -> High-DPI 3-tab canvas plots (`I-V CURVE` with measured-width non-overlapping `BREAKDOWN`/`REVERSE`/`FORWARD` labels, `rho(x)`/`E(x)`, and `BAND DIAGRAM` with adaptive linear/log scaling, proportional `[-xp, +xn]` framing, `EFp`/`EFn`, and two-tier Zener BTBT tunneling indicator) plus expandable modal (`openIvModal`, `closeIvModal`) with dynamic readouts.
 - `js/view-2d-junction.js` -> `View2DJunction` interactive 2D cross-section with live minority/majority carriers and recombination sparks.
 - `js/flow.js` -> 3D carrier particle stream (`rebuildFlowSimulation`, `updateFlowParticles`) along planar anode-cathode path.
 - `js/build-anim.js` -> Offline 7-step `FAB_STEPS` drop-down fabrication tour (`applyFabStep`, `updateBuildAnimation`).
@@ -20,7 +21,7 @@
 - `js/dimensions.js` -> λ process-node dimension table renderer (`initDimensions`).
 - `js/view-mode.js` -> Switches 3D Layout, 2D Junction, and Schematic views (`setViewMode`, `setSubView`, `initViewMode`).
 - `js/scene.js` -> Three.js renderer, camera presets (`INITIAL_POS`, `TOUR_CLOSEUP_POS`, `TOUR_CLOSEUP_TARGET`), lights, grid, and resize/theme handlers (`applySceneTheme`, `resize`).
-- `js/render-loop.js` -> Main `requestAnimationFrame` loop (`animate`) driving controls, flow particles, and build drop animations.
+- `js/render-loop.js` -> Main `requestAnimationFrame` loop (`animate`) driving controls, flow particles, build drop animations, and throttled (~30 fps) Band Diagram redraws only when `activeGraphMode === 'band'` and Zener tunneling is active.
 - `js/theme.js` -> Theme key persistence (`setAllThemeKeys`, `getStoredTheme`, `initTheme`, `applyTheme`).
 - `js/main.js` -> Workbench drag-resize (`initWorkbenchResize`, `toggleWorkbench`), camera hint, and `resetAll`.
 - `js/voice-assistant.js` -> Browser client for Sarvam AI voice tutoring and audio playback.
@@ -29,9 +30,11 @@
 ## Key Symbols
 
 - **Geometry:** `groups`, `registerDiodeMesh` (sets `userData.layerId`), `createStraddlingDepletionGeometry`, `updateDepletionShellVertices`, `createGaussianTubGeometry`, `buildDiodeGeometry`, `buildIonMarkers`, `updateDiode3DGeometry`, `updateMaterialsTheme`, `diodeMaterials`.
-- **Physics:** `DiodePhysics.builtInPotential`, `DiodePhysics.depletionWidths`, `DiodePhysics.breakdownVoltage`, `DiodePhysics.peakElectricField`, `DiodePhysics.diodeCurrent`.
-- **State & Schematic:** `applyDiodeState`, `getDiodeState`, `setDiodeBiasVoltage`, `updateSchematicSVG`, `initLogicControls`.
-- **Graphs & 2D View:** `initGraphs`, `renderGraphs`, `renderIVCurve`, `renderFieldProfile`, `openIvModal`, `closeIvModal`, `View2DJunction`.
+- **Physics (`physics.js`):** `DiodePhysics.MODEL_SPEC`, `DiodePhysics.getModelSpec`, `DiodePhysics.Q`, `DiodePhysics.KB`, `DiodePhysics.EPS_0`, `DiodePhysics.EPS_R_SI`, `DiodePhysics.EPS_SI`, `DiodePhysics.DIODE_AREA`, `DiodePhysics.RS_FORWARD`, `DiodePhysics.RS_BREAKDOWN`, `DiodePhysics.N_IDEALITY`, `DiodePhysics.IS_REF`, `DiodePhysics.effectiveDoping`, `DiodePhysics.saturationCurrent`, `DiodePhysics.builtInPotential`, `DiodePhysics.depletionWidths`, `DiodePhysics.breakdownVoltage`, `DiodePhysics.peakElectricField`, `DiodePhysics.diodeCurrent`, `DiodePhysics.computeBandDiagram`.
+- **Shared PDF (`../../../shared/js/physics-pdf.js`):** `SiliconPhysicsPDF.bindButton`, `SiliconPhysicsPDF.download` (renders `DiodePhysics.getModelSpec()` with `#0d9488` accent and `Textbook & Literature References`).
+- **Parameter Info Modal (`param-info.js`):** `DiodeParamInfo.INFO_SVG`, `DiodeParamInfo.register`, `DiodeParamInfo.attachAll`, `DiodeParamInfo.open`, `DiodeParamInfo.close`.
+- **State & Schematic:** `applyDiodeState`, `getDiodeState`, `setDiodeBiasVoltage`, `getDiodePresets`, `syncSliderTrack`, `syncAllSliderTracks`, `updateSchematicSVG`, `initLogicControls`.
+- **Graphs & 2D View:** `initGraphs`, `renderGraphs`, `renderIVCurve`, `renderFieldProfile`, `renderBandDiagram`, `setActiveGraphMode`, `isBandTunnelingActive`, `openIvModal`, `closeIvModal`, `View2DJunction`.
 - **Flow & Tour:** `rebuildFlowSimulation`, `updateFlowParticles`, `FAB_STEPS`, `LAYER_KEYS`, `dropOffsets`, `applyFabStep`, `startBuildAnimation`, `stopBuildAnimation`.
 - **UI & Controls:** `selectComponentById`, `clearSelection`, `initExplodeAndScrub`, `setViewMode`, `setSubView`, `resetAll`.
 
@@ -41,3 +44,5 @@
 - **Z-Fighting Micro-Offsets:** `nwellMesh` sits at top `+0.002`, `pTubMesh` and `nTapMesh` sit at top `+0.004`, and `stiMesh` / `ild*` use `polygonOffset` (`-1.0` / `-1.5`) with `depthWrite: false` on translucent dielectrics.
 - **Layer Toggle Keys (`LAYERS_LIST`):** `substrate`, `nwell`, `active`, `depletion`, `ions`, `field`, `passivation`, `silicide`, `contact`, `metal` (`labels` is included in `LAYER_KEYS` for tour/toggleLabels).
 - **2D Junction Sync & Tour Cutoff:** `2d-junction` pauses/resumes `View2DJunction`; `startBuildAnimation` sets `VA = 0.0` (equilibrium), suppresses carriers via `window.isTourActive`, and restores `_savedTourVa` on exit/reset.
+- **Single-Source PDF Architecture:** All constants, clamps, thresholds, presets, equations, assumptions, limitations, and verified references live canonically inside `DiodePhysics.MODEL_SPEC` (`js/physics.js`), rendered via shared `src/shared/js/physics-pdf.js`. Updating `physics.js` automatically propagates to both simulation and the generated PDF.
+- **Module Independence:** `js/param-info.js` stays self-contained inside `src/modules/diodes/pn-diode/` (no dependency on `src/shared/js/param-info-modal.js`), and both `DiodeParamInfo` and `SiliconPhysicsPDF` are guarded in `logic-state.js` so `scripts/verify-devices.ts` passes cleanly.

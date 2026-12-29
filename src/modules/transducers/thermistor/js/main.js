@@ -9,7 +9,7 @@
 (function (root) {
   'use strict';
 
-  var PRESETS = {
+  var PRESETS = (root.ThermistorPhysics && root.ThermistorPhysics.PRESETS) ? root.ThermistorPhysics.PRESETS : {
     bms: { type: 'ntc', tAmbC: 45, r25Ohm: 10000, betaK: 3950, curieC: 80, vccV: 5.0, rFixedOhm: 10000 },
     hotend: { type: 'ntc', tAmbC: 135, r25Ohm: 100000, betaK: 4250, curieC: 80, vccV: 3.3, rFixedOhm: 4700 },
     medical: { type: 'ntc', tAmbC: 37, r25Ohm: 10000, betaK: 3950, curieC: 80, vccV: 3.3, rFixedOhm: 10000 },
@@ -979,6 +979,16 @@
     }
 
     bindEvents();
+    if (
+      root.SiliconPhysicsPDF &&
+      typeof root.SiliconPhysicsPDF.bindButton === 'function' &&
+      root.ThermistorPhysics &&
+      typeof root.ThermistorPhysics.getModelSpec === 'function'
+    ) {
+      root.SiliconPhysicsPDF.bindButton('#btn-pdf-download', function () {
+        return root.ThermistorPhysics.getModelSpec();
+      });
+    }
     recomputeSimulation();
     requestAnimationFrame(animate);
   }

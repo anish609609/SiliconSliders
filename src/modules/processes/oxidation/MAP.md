@@ -7,7 +7,7 @@
 - `index.html` -> Tailwind CDN + React 18 + ReactDOM 18 + `@babel/standalone` + Three.js r128 + OrbitControls bootstrap loading `shared/css/guided-tour.css`, `shared/js/guided-tour.js`, `thermal-color.js`, `physics.js`, `chamber-3d.js`, `canvas-wafer.js`, `charts.js`, and `js/app.js` (`type="text/babel"`).
 - `css/style.css` -> Dark/light glassmorphic panels, semantic tour/theme tokens, custom range slider tracks, and split-screen chamber layout.
 - `js/thermal-color.js` -> `OxidationThermal` shared colormap (`600–1200 °C`: `temperatureToRgb`, `temperatureToHex`, `temperatureToCss`, `getGradientCss`, `heatFraction`) used by 3D coils, 2D substrate, and `TemperatureColorBar`.
-- `js/physics.js` -> `OxidationPhysics` solving 300-step Deal-Grove + Massoud thin-oxide trajectories, CSTR `C_ox`/`C_n2` flushing, cumulative thermal budget, and wafer slip risk.
+- `js/physics.js` -> `OxidationPhysics` single-source-of-truth engine (`MODEL_SPEC`, `getModelSpec()`, zero `references`, `#0284c7` accent) solving 300-step Deal-Grove + Massoud thin-oxide trajectories, CSTR `C_ox`/`C_n2` flushing, cumulative thermal budget, and wafer slip risk.
 - `js/chamber-3d.js` -> `ThermalChamber3D` procedural Three.js furnace (translucent quartz tube, inlet/exhaust end-caps, 3-zone `T(t)` coils, quartz boat + 8 wafers, 4 continuum gas streamlines for `N2`/`Dry O2`/`Wet H2O`/`ISSG`, `OrbitControls`, and `Raycaster` wafer click-to-zoom transition).
 - `js/canvas-wafer.js` -> `WaferCanvasRenderer` rendering ambient `activeGas` tint, continuum laminar drift lines, Deal-Grove 1D oxidant concentration profile `C(x)` across `SiO2`, recipe-scaled Y-axis growth (`56%` Up / `44%` Down), and 1x–50x zoom.
 - `js/charts.js` -> `OxidationCharts` rendering synchronized top (`x_ox(t)` & `T(t)`) and bottom (`N2` & oxidant MFC) DPR canvases with hover/click seek.
@@ -18,7 +18,7 @@
 ## Key Symbols
 
 - **Thermal Colormap (`thermal-color.js`):** `OxidationThermal.T_MIN` (`600`), `OxidationThermal.T_MAX` (`1200`), `OxidationThermal.temperatureToRgb`, `OxidationThermal.temperatureToHex`, `OxidationThermal.temperatureToCss`, `OxidationThermal.getGradientCss`, `OxidationThermal.heatFraction`.
-- **Physics Constants & Trajectory (`physics.js`):** `OxidationPhysics.kB`, `OxidationPhysics.T_IDLE`, `OxidationPhysics.solveOxidationTrajectory`.
+- **Physics Constants & Trajectory (`physics.js`):** `OxidationPhysics.kB`, `OxidationPhysics.T_IDLE`, `OxidationPhysics.solveOxidationTrajectory`, `OxidationPhysics.MODEL_SPEC`, `OxidationPhysics.getModelSpec` (`#btn-pdf-download` via `SiliconPhysicsPDF.download`).
 - **Physics Helpers (`physics.js`):** `OxidationPhysics.interpolateState`, `OxidationPhysics.getChemConfig` (`'dry'`, `'wet'`, `'issg'`).
 - **3D Furnace (`chamber-3d.js`):** `ThermalChamber3D`, `init`, `buildFurnace`, `update`, `pickWaferAt`, `zoomToWafer`, `resetCamera`, `applyTheme`, `resize`, `dispose`.
 - **Wafer Canvas (`canvas-wafer.js`):** `WaferCanvasRenderer`, `initEvents`, `getWaferColor`, `getAutoScalePxPerNm`, `getVisualHeight`, `render`.

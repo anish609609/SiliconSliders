@@ -11,18 +11,14 @@
 var currentVin = 'off'; // 'off' (High-Z) or float [0.00, 1.00]
 window.currentIn = 'off';
 
-var VDD = 1.00;
-var MU_N_TO_P_RATIO = 2.00; // Realistic ~2.0x electron-to-hole mobility ratio
+var VDD = CmosInverterPhysics.VDD;
+var MU_N_TO_P_RATIO = CmosInverterPhysics.MU_N_TO_P_RATIO;
 
-var CMOS_GEOM_PRESETS = {
-  balanced: { Wp: 240, Wn: 120, L: 28 },
-  minarea:  { Wp: 120, Wn: 120, L: 28 },
-  skewed:   { Wp: 360, Wn: 120, L: 28 }
-};
+var CMOS_GEOM_PRESETS = CmosInverterPhysics.GEOM_PRESETS;
 
-var geomWp = 240; // nm [60..400]
-var geomWn = 120; // nm [60..400]
-var geomL = 28;   // nm [20..200]
+var geomWp = CmosInverterPhysics.CONSTANTS.DEFAULT_WP; // nm [60..400]
+var geomWn = CmosInverterPhysics.CONSTANTS.DEFAULT_WN; // nm [60..400]
+var geomL = CmosInverterPhysics.CONSTANTS.DEFAULT_L;   // nm [20..200]
 var activeGeomPreset = 'balanced';
 
 function getCmosGeomState() {
@@ -37,79 +33,19 @@ function getCmosGeomState() {
 }
 window.getCmosGeomState = getCmosGeomState;
 
-// Compute geometry-dependent device parameters
+// Compute geometry-dependent device parameters (delegated to CmosInverterPhysics)
 function computeDeviceParams(Wp, Wn, L) {
-  var sceRoll = 0.08 * Math.exp(-Math.max(0, L - 20.0) / 26.0);
-  var vthN = 0.36 - sceRoll; // ~0.301 V at L=28 nm, ~0.360 V at L=200 nm
-  var vthP = 0.36 - sceRoll; // |VTH,p|
-  var lam = 0.015 + 0.085 * (28.0 / Math.max(20, L)); // Channel-length modulation ~1/L
-  var eSat = 0.018; // V/nm -> E_sat * L = 0.504 V at 28 nm
-  var vCrit = eSat * L;
-
-  // Transconductance constants (mA/V^2) preserving mu_n = 2.0 * mu_p
-  var kpN = 0.36;
-  var kpP = kpN / MU_N_TO_P_RATIO; // 0.18 mA/V^2
-  var kN = kpN * (Wn / L);
-  var kP = kpP * (Wp / L);
-
-  return {
-    Wp: Wp,
-    Wn: Wn,
-    L: L,
-    vthN: vthN,
-    vthP: vthP,
-    lambda: lam,
-    vCrit: vCrit,
-    kN: kN,
-    kP: kP,
-    betaN: kN,
-    betaP: kP,
-    betaRatio: kP / Math.max(1e-9, kN)
-  };
+  return CmosInverterPhysics.computeDeviceParams(Wp, Wn, L);
 }
 
-// Smooth, strictly increasing FET I_DS(V_DS) model with velocity saturation & subthreshold tail
+// Smooth, strictly increasing FET I_DS(V_DS) model (delegated to CmosInverterPhysics)
 function evaluateFetCurrent(vgs, vth, k, vds, lam, vCrit) {
-  var vd = Math.max(0, vds);
-  var vt = 0.026;
-  var ovRaw = vgs - vth;
-  // Softplus overdrive for continuous transition from subthreshold into strong inversion
-  var arg = ovRaw / vt;
-  var vov = arg > 24 ? ovRaw : vt * Math.log(1 + Math.exp(arg));
-
-  var vdsat = (vov * vCrit) / Math.max(1e-6, vov + vCrit);
-  var veff = Math.min(vd, vdsat);
-  var driftDenom = 1.0 + veff / Math.max(1e-4, vCrit);
-  var iDrift = k * ((vov * veff - 0.5 * veff * veff) / driftDenom) * (1.0 + lam * vd);
-
-  // Subtle residual leakage floor so KCL bisection has nonzero gradient even in deep cutoff
-  var iLeak = k * 1.5e-5 * Math.exp(Math.max(-20, Math.min(2, ovRaw / 0.045))) * (1.0 - Math.exp(-vd / 0.026)) * (1.0 + lam * vd);
-  return iDrift + iLeak;
+  return CmosInverterPhysics.evaluateFetCurrent(vgs, vth, k, vds, lam, vCrit);
 }
 
-// Solve I_DS,n(vin, vout) = I_DS,p(VDD - vin, VDD - vout) via bisection
+// Solve I_DS,n(vin, vout) = I_DS,p(VDD - vin, VDD - vout) via bisection (delegated)
 function solveInverterKCL(vin, p) {
-  var vgsN = Math.max(0, Math.min(VDD, vin));
-  var vsgP = Math.max(0, Math.min(VDD, VDD - vin));
-  var lo = 0.0;
-  var hi = VDD;
-  for (var iter = 0; iter < 36; iter++) {
-    var mid = 0.5 * (lo + hi);
-    var iN = evaluateFetCurrent(vgsN, p.vthN, p.kN, mid, p.lambda, p.vCrit);
-    var iP = evaluateFetCurrent(vsgP, p.vthP, p.kP, VDD - mid, p.lambda, p.vCrit);
-    if (iN > iP) {
-      hi = mid;
-    } else {
-      lo = mid;
-    }
-  }
-  var vout = 0.5 * (lo + hi);
-  var iFinalN = evaluateFetCurrent(vgsN, p.vthN, p.kN, vout, p.lambda, p.vCrit);
-  var iFinalP = evaluateFetCurrent(vsgP, p.vthP, p.kP, VDD - vout, p.lambda, p.vCrit);
-  return {
-    vout: vout,
-    idd: 0.5 * (iFinalN + iFinalP)
-  };
+  return CmosInverterPhysics.solveInverterKCL(vin, p);
 }
 
 var _cachedCurveKey = '';
@@ -122,85 +58,13 @@ function getVtcCurveData(Wp, Wn, L) {
   var key = wP + '|' + wN + '|' + len;
   if (_cachedVtcData && _cachedCurveKey === key) return _cachedVtcData;
 
-  var params = computeDeviceParams(wP, wN, len);
-  var N = 100;
-  var pts = [];
-  var maxIdd = 0;
-
-  for (var i = 0; i <= N; i++) {
-    var v = i / N;
-    var sol = solveInverterKCL(v, params);
-    if (sol.idd > maxIdd) maxIdd = sol.idd;
-    pts.push({ vin: v, vout: sol.vout, idd: sol.idd });
-  }
-
-  // Analytical & KCL switching threshold V_M (crossing where V_OUT = V_IN)
-  var vm = 0.5;
-  for (var j = 1; j < pts.length; j++) {
-    var dPrev = pts[j - 1].vout - pts[j - 1].vin;
-    var dCurr = pts[j].vout - pts[j].vin;
-    if (dPrev >= 0 && dCurr <= 0) {
-      var frac = dPrev / Math.max(1e-9, dPrev - dCurr);
-      vm = pts[j - 1].vin + frac * (pts[j].vin - pts[j - 1].vin);
-      break;
-    }
-  }
-
-  // Compute numerical derivative dVOUT/dVIN for V_IL, V_IH, NM_L, NM_H
-  var slopes = [];
-  for (var k = 0; k <= N; k++) {
-    var k0 = Math.max(0, k - 1);
-    var k1 = Math.min(N, k + 1);
-    var dvIn = Math.max(1e-5, pts[k1].vin - pts[k0].vin);
-    slopes.push((pts[k1].vout - pts[k0].vout) / dvIn);
-  }
-
-  var vil = params.vthN;
-  var vih = VDD - params.vthP;
-  for (var lIdx = 1; lIdx < N; lIdx++) {
-    if (pts[lIdx].vin <= vm && slopes[lIdx] <= -1.0) {
-      var s0 = slopes[lIdx - 1];
-      var s1 = slopes[lIdx];
-      var tL = (s1 < s0) ? ((-1.0 - s0) / (s1 - s0)) : 0.5;
-      tL = Math.max(0, Math.min(1, tL));
-      vil = pts[lIdx - 1].vin + tL * (pts[lIdx].vin - pts[lIdx - 1].vin);
-      break;
-    }
-  }
-  for (var rIdx = N - 1; rIdx >= 1; rIdx--) {
-    if (pts[rIdx].vin >= vm && slopes[rIdx] <= -1.0) {
-      var sr0 = slopes[rIdx];
-      var sr1 = slopes[rIdx + 1];
-      var tR = (sr1 > sr0) ? ((-1.0 - sr0) / (sr1 - sr0)) : 0.5;
-      tR = Math.max(0, Math.min(1, tR));
-      vih = pts[rIdx].vin + tR * (pts[rIdx + 1].vin - pts[rIdx].vin);
-      break;
-    }
-  }
-
-  var voh = pts[0].vout;
-  var vol = pts[N].vout;
-  var nml = Math.max(0, vil - vol);
-  var nmh = Math.max(0, voh - vih);
-
   _cachedCurveKey = key;
-  _cachedVtcData = {
-    params: params,
-    points: pts,
-    maxIdd: Math.max(0.005, maxIdd),
-    vm: vm,
-    voh: voh,
-    vol: vol,
-    vil: vil,
-    vih: vih,
-    nmh: nmh,
-    nml: nml
-  };
+  _cachedVtcData = CmosInverterPhysics.computeVtcCurve(wP, wN, len);
   return _cachedVtcData;
 }
 
 function getVoutAt(vinFloat) {
-  if (typeof vinFloat !== 'number' || isNaN(vinFloat)) return 0.50;
+  if (typeof vinFloat !== 'number' || isNaN(vinFloat)) return CmosInverterPhysics.MODEL_PARAMS.floatingVoutPlaceholderV;
   var params = computeDeviceParams(geomWp, geomWn, geomL);
   return solveInverterKCL(vinFloat, params).vout;
 }
@@ -221,112 +85,7 @@ function formatCurrentReadout(iddMa) {
 
 function calcCmosState(vinVal) {
   var curve = getVtcCurveData(geomWp, geomWn, geomL);
-  var p = curve.params;
-  var widthRatio = p.Wp / Math.max(1, p.Wn);
-
-  if (vinVal === 'off' || vinVal === null || vinVal === undefined) {
-    return {
-      vin: 'off',
-      vinText: 'OFF',
-      vout: 0.50,
-      voutText: 'FLOATING',
-      nmosReg: 'CUTOFF',
-      pmosReg: 'CUTOFF',
-      idd: 0.0,
-      vm: curve.vm,
-      nmh: curve.nmh,
-      nml: curve.nml,
-      vthN: p.vthN,
-      vthP: p.vthP,
-      wp: p.Wp,
-      wn: p.Wn,
-      l: p.L,
-      widthRatio: widthRatio,
-      betaRatio: p.betaRatio,
-      maxIdd: curve.maxIdd,
-      stateDesc: 'Input Floating · High-Z Output',
-      vtcRegion: 'FLOATING (HIGH-Z)',
-      outDotClass: 'off'
-    };
-  }
-
-  var vin = Math.max(0.0, Math.min(VDD, Number(vinVal)));
-  var sol = solveInverterKCL(vin, p);
-  var vout = sol.vout;
-  var idd = sol.idd;
-
-  var nmosReg = 'CUTOFF';
-  var nmosVov = vin - p.vthN;
-  if (vin < p.vthN - 0.06) {
-    nmosReg = 'CUTOFF';
-  } else if (vin < p.vthN) {
-    nmosReg = 'SUBTHRESHOLD';
-  } else if (vout < nmosVov) {
-    nmosReg = 'LINEAR';
-  } else {
-    nmosReg = 'SATURATION';
-  }
-
-  var pmosReg = 'CUTOFF';
-  var pmosVsg = VDD - vin;
-  var pmosVov = pmosVsg - p.vthP;
-  var pmosVsd = VDD - vout;
-  if (pmosVsg < p.vthP - 0.06) {
-    pmosReg = 'CUTOFF';
-  } else if (pmosVsg < p.vthP) {
-    pmosReg = 'SUBTHRESHOLD';
-  } else if (pmosVsd < pmosVov) {
-    pmosReg = 'LINEAR';
-  } else {
-    pmosReg = 'SATURATION';
-  }
-
-  var vtcRegion = 'TRANSITION';
-  var stateDesc = '';
-  if (vin < p.vthN) {
-    vtcRegion = 'REGION A (LOGIC 1 OUT)';
-    stateDesc = 'Pull-Up Active · VOUT ≈ VDD (NMOS OFF)';
-  } else if (vin < curve.vm - 0.03) {
-    vtcRegion = 'REGION B (PRE-TRANSITION)';
-    stateDesc = 'PMOS Linear · NMOS Sat (VOUT Dropping)';
-  } else if (Math.abs(vin - curve.vm) <= 0.03) {
-    vtcRegion = 'REGION C (SWITCHING POINT)';
-    stateDesc = 'Both Saturation at VM = ' + curve.vm.toFixed(2) + 'V (Peak Shoot-Through)';
-  } else if (vin <= VDD - p.vthP) {
-    vtcRegion = 'REGION D (POST-TRANSITION)';
-    stateDesc = 'NMOS Linear · PMOS Sat (Pull-Down)';
-  } else {
-    vtcRegion = 'REGION E (LOGIC 0 OUT)';
-    stateDesc = 'Pull-Down Active · VOUT ≈ GND (PMOS OFF)';
-  }
-
-  var outDotClass = 'trans';
-  if (vout >= 0.85) outDotClass = 'one';
-  else if (vout <= 0.15) outDotClass = 'zero';
-
-  return {
-    vin: vin,
-    vinText: vin.toFixed(2) + ' V',
-    vout: vout,
-    voutText: vout.toFixed(2) + ' V',
-    nmosReg: nmosReg,
-    pmosReg: pmosReg,
-    idd: idd,
-    vm: curve.vm,
-    nmh: curve.nmh,
-    nml: curve.nml,
-    vthN: p.vthN,
-    vthP: p.vthP,
-    wp: p.Wp,
-    wn: p.Wn,
-    l: p.L,
-    widthRatio: widthRatio,
-    betaRatio: p.betaRatio,
-    maxIdd: curve.maxIdd,
-    stateDesc: stateDesc,
-    vtcRegion: vtcRegion,
-    outDotClass: outDotClass
-  };
+  return CmosInverterPhysics.computeState(vinVal, curve);
 }
 window.calcCmosState = calcCmosState;
 
@@ -360,9 +119,10 @@ function syncGeomUiControls() {
 }
 
 function setCmosGeometry(Wp, Wn, L, presetName) {
-  if (typeof Wp === 'number' && !isNaN(Wp)) geomWp = Math.max(60, Math.min(400, Math.round(Wp / 10) * 10));
-  if (typeof Wn === 'number' && !isNaN(Wn)) geomWn = Math.max(60, Math.min(400, Math.round(Wn / 10) * 10));
-  if (typeof L === 'number' && !isNaN(L)) geomL = Math.max(20, Math.min(200, Math.round(L / 2) * 2));
+  var g = CmosInverterPhysics.sanitizeGeometry(Wp, Wn, L, geomWp, geomWn, geomL);
+  geomWp = g.Wp;
+  geomWn = g.Wn;
+  geomL = g.L;
 
   if (presetName && CMOS_GEOM_PRESETS[presetName]) {
     activeGeomPreset = presetName;
@@ -373,6 +133,12 @@ function setCmosGeometry(Wp, Wn, L, presetName) {
       if (pr.Wp === geomWp && pr.Wn === geomWn && pr.L === geomL) {
         activeGeomPreset = k;
       }
+    });
+  }
+
+  if (typeof window.SiliconPhysicsPDF !== 'undefined' && typeof window.SiliconPhysicsPDF.bindButton === 'function' && typeof window.CmosInverterPhysics !== 'undefined') {
+    window.SiliconPhysicsPDF.bindButton('#btn-pdf-download', function() {
+      return window.CmosInverterPhysics.getModelSpec();
     });
   }
 
@@ -423,7 +189,7 @@ function applyLogicState() {
   if (elVin) elVin.textContent = st.vinText;
   if (elVout) elVout.textContent = st.voutText;
   if (elVm) elVm.textContent = st.vm.toFixed(2) + ' V';
-  if (elRatio) elRatio.textContent = st.widthRatio.toFixed(2) + ' (' + Math.round(st.Wp) + '/' + Math.round(st.Wn) + ')';
+  if (elRatio) elRatio.textContent = st.widthRatio.toFixed(2) + ' (' + Math.round(st.wp) + '/' + Math.round(st.wn) + ')';
   if (elNmh) elNmh.textContent = st.nmh.toFixed(2) + ' V';
   if (elNml) elNml.textContent = st.nml.toFixed(2) + ' V';
   if (elIdd) elIdd.textContent = formatCurrentReadout(st.idd);
@@ -957,6 +723,12 @@ function initLogicStateControls() {
           }, 80);
         }
       }
+    });
+  }
+
+  if (typeof window.SiliconPhysicsPDF !== 'undefined' && typeof window.SiliconPhysicsPDF.bindButton === 'function' && typeof window.CmosInverterPhysics !== 'undefined') {
+    window.SiliconPhysicsPDF.bindButton('#btn-pdf-download', function() {
+      return window.CmosInverterPhysics.getModelSpec();
     });
   }
 

@@ -8,7 +8,8 @@
 - `css/style.css` -> D-NMOS theme tokens (`--c-substrate`, `--c-active-n`, `--c-sde-n`, `--c-depletion`), graph header/Lock Y, geometry preset pills, uniform teal/green `ⓘ` styles, HUD, and modal styles.
 - `js/data.js` -> Layer legend (`LEGEND`) and component inspector metadata (`INFO`).
 - `js/geometry.js` -> 3D substrate, N+ S/D tubs, implanted N-channel slab (`dchannel`), N-SDE/LDD, dynamic wrap-around PN depletion envelope + upper/lower channel pinch-off meshes, HKMG, flush Si3N4 spacers (`0.002` clearance), silicide, W contacts, Metal-1, `updateDeviceGeometry3D(L, W, tox)`, and optional P-substrate holes (`holeInstMesh` / `updateSubGateCarriers`, default OFF).
-- `js/logic-state.js` -> Continuous geometry-dependent D-NMOS physics (`computeDnmosPoint`, `calculateIds`, `getMosfetPhysicsState`, `setMosfetGeometry`) with `VTH` roll-off, DIBL, velocity saturation, `lambda ~ 1/L`, `SiliconParamInfoModal` registrations, and Lock-Y IDS-VDS inline/modal canvas renderer.
+- `js/physics.js` -> `DnmosPhysics` single-source-of-truth engine (`CONSTANTS`, `CLAMPS`, `THRESHOLDS`, `SLIDERS`, `PRESETS`, `GEOM_PRESETS`, `MODEL_SPEC`, `getModelSpec()`, zero `references`, `#0d9488` accent) for normally-ON D-NMOS (`VTH = -0.80V`) with SCE.
+- `js/logic-state.js` -> Delegates physics calculations to `DnmosPhysics` (preserving all globals), renders Lock-Y IDS-VDS inline/modal canvas, registers `SiliconParamInfoModal`, and wires `SiliconPhysicsPDF.bindButton('#btn-pdf-download', ...)`.
 - `js/flow.js` -> Unified `InstancedMesh` electron/current streaks (`createFlowCurve`, `rebuildFlowCurves`, `stepFlowMarkers`, `updateFlowMarkers`) scaling lanes with `W`, zero-bias thermal jitter, and pinch-off acceleration across `deltaL`.
 - `js/build-anim.js` -> Offline 9-step `FAB_STEPS` drop-down tour (adds Threshold/N-Channel Implant at step 2).
 - `js/controls-explode-scrub.js` -> Layer Y-explode (`applyExplode`) and X/Y/Z clipping-plane scrub (`wireScrub`, `resetScrub`).

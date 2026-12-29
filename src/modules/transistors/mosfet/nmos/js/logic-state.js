@@ -1,29 +1,31 @@
 /**
  * logic-state.js - NMOS CAD Viewer
- * Geometry-Aware MOSFET Operating-Region Physics Engine & Live IDS-VDS Graph:
- * - Scales oxide capacitance Cox = eps_ox / t_ox and kn = mu_n * Cox * (W / L).
- * - Dynamic VTH with t_ox dependence, exponential VTH roll-off (Lc ~ 25 nm), and DIBL (-eta(L) * VDS).
- * - Velocity saturation VDsat = VOV * (Esat * L) / (VOV + Esat * L) transitioning smoothly between long- and short-channel regimes.
- * - Channel-length modulation lambda proportional to 1/L and Leff = max(0.2L, L - deltaL).
+ * Geometry-Aware MOSFET Operating-Region UI Controller & Live IDS-VDS Graph:
+ * - Delegates core device physics (Cox, kn, VTH roll-off, DIBL, velocity saturation, CLM) to EnmosPhysics (js/physics.js).
+ * - Preserves all global accessors (getMosfetPhysicsState, setMosfetGeometry, GEOM_PRESETS, computeMosfetPoint).
  * - Live interactive IDS vs VDS graph renderer with optional Y-axis scale lock, pinch-off locus, and 3D coupling.
  */
 
-var EPS0 = 8.854187817e-12;           // Vacuum permittivity (F/m)
-var EPS_OX = 3.9 * EPS0;              // SiO2 permittivity (F/m)
-var MU_N = 0.030;                     // Effective electron mobility (m^2 / (V*s) = 300 cm^2/(V*s))
-var E_SAT = 5.0e6;                    // Critical velocity-saturation field (V/m)
-var LC_ROLLOFF_NM = 25.0;             // Characteristic SCE roll-off length (nm)
+var _enmosPhys = (typeof EnmosPhysics !== 'undefined')
+  ? EnmosPhysics
+  : ((typeof window !== 'undefined' && window.EnmosPhysics) ? window.EnmosPhysics : null);
 
-var GEOM_PRESETS = {
+var EPS0 = _enmosPhys ? _enmosPhys.EPS0 : 8.854187817e-12;           // Vacuum permittivity (F/m)
+var EPS_OX = _enmosPhys ? _enmosPhys.EPS_OX : 3.9 * EPS0;             // SiO2 permittivity (F/m)
+var MU_N = _enmosPhys ? _enmosPhys.MU_N : 0.030;                      // Effective electron mobility (m^2/(V*s))
+var E_SAT = _enmosPhys ? _enmosPhys.E_SAT : 5.0e6;                    // Critical velocity-saturation field (V/m)
+var LC_ROLLOFF_NM = _enmosPhys ? _enmosPhys.LC_ROLLOFF_NM : 25.0;     // Characteristic SCE roll-off length (nm)
+
+var GEOM_PRESETS = _enmosPhys ? _enmosPhys.GEOM_PRESETS : {
   short28:   { L: 28,  W: 120, tox: 2.0 },
   long180:   { L: 180, W: 180, tox: 4.0 },
   highdrive: { L: 28,  W: 360, tox: 1.4 }
 };
 
 // Active device geometry parameters
-var geomL = 28;      // Channel length (20..200 nm)
-var geomW = 120;     // Channel width (40..400 nm)
-var geomTox = 2.0;   // Gate oxide thickness (1.2..10.0 nm)
+var geomL = _enmosPhys ? _enmosPhys.CLAMPS.L.fallback : 28;      // Channel length (20..200 nm)
+var geomW = _enmosPhys ? _enmosPhys.CLAMPS.W.fallback : 120;     // Channel width (40..400 nm)
+var geomTox = _enmosPhys ? _enmosPhys.CLAMPS.tox.fallback : 2.0; // Gate oxide thickness (1.2..10.0 nm)
 
 // Active continuous bias states
 var currentVgs = 1.00;   // Gate-to-Source bias (0.00V to 1.80V)
@@ -40,9 +42,13 @@ var lastAutoIdsMax = 0.34;
 var lastAutoTickStep = 0.1;
 
 function computeThresholdDetails(vds, L_nm, tox_nm) {
-  var vth0 = 0.42 + 0.015 * tox_nm;                      // ~0.45 V at tox = 2.0 nm
+  if (_enmosPhys) {
+    return _enmosPhys.computeThresholdDetails(vds, L_nm, tox_nm);
+  }
+  // Standalone pre-physics.js guard (mirrors EnmosPhysics exactly)
+  var vth0 = 0.42 + 0.015 * tox_nm;
   var sceRolloff = 0.16 * Math.exp(-L_nm / LC_ROLLOFF_NM);
-  var diblEta = 0.08 * Math.pow(28.0 / L_nm, 2.0);       // ~0.08 V/V at 28 nm, ~0.002 at 180 nm
+  var diblEta = 0.08 * Math.pow(28.0 / L_nm, 2.0);
   var vthRaw = vth0 - sceRolloff - diblEta * Math.max(0, vds);
   return {
     vth: Math.max(0.10, vthRaw),
@@ -53,6 +59,10 @@ function computeThresholdDetails(vds, L_nm, tox_nm) {
 }
 
 function computeMosfetPoint(vgs, vds, L_nm, W_nm, tox_nm) {
+  if (_enmosPhys) {
+    return _enmosPhys.computeMosfetPoint(vgs, vds, L_nm, W_nm, tox_nm);
+  }
+  // Standalone pre-physics.js guard (mirrors EnmosPhysics exactly)
   var L = Math.max(20, Math.min(200, Number(L_nm) || 28));
   var W = Math.max(40, Math.min(400, Number(W_nm) || 120));
   var tox = Math.max(1.2, Math.min(10.0, Number(tox_nm) || 2.0));
@@ -61,8 +71,8 @@ function computeMosfetPoint(vgs, vds, L_nm, W_nm, tox_nm) {
   var tox_m = tox * 1e-9;
   var cox = EPS_OX / tox_m;
   var wlRatio = W / L;
-  var kn = MU_N * cox * wlRatio * 1000.0; // mA/V^2
-  var lambda = 0.08 * (28.0 / L);         // 1/V, scales as 1/L
+  var kn = MU_N * cox * wlRatio * 1000.0;
+  var lambda = 0.08 * (28.0 / L);
 
   var th = computeThresholdDetails(vds, L, tox);
   var vth = th.vth;
@@ -121,14 +131,18 @@ window.getMosfetPhysicsState = function() {
 };
 
 window.setMosfetGeometry = function(L_nm, W_nm, tox_nm) {
-  if (typeof L_nm === 'number' && Number.isFinite(L_nm)) geomL = Math.max(20, Math.min(200, L_nm));
-  if (typeof W_nm === 'number' && Number.isFinite(W_nm)) geomW = Math.max(40, Math.min(400, W_nm));
-  if (typeof tox_nm === 'number' && Number.isFinite(tox_nm)) geomTox = Math.max(1.2, Math.min(10.0, tox_nm));
+  var cL = _enmosPhys ? _enmosPhys.CLAMPS.L : { min: 20, max: 200 };
+  var cW = _enmosPhys ? _enmosPhys.CLAMPS.W : { min: 40, max: 400 };
+  var cT = _enmosPhys ? _enmosPhys.CLAMPS.tox : { min: 1.2, max: 10.0 };
+  if (typeof L_nm === 'number' && Number.isFinite(L_nm)) geomL = Math.max(cL.min, Math.min(cL.max, L_nm));
+  if (typeof W_nm === 'number' && Number.isFinite(W_nm)) geomW = Math.max(cW.min, Math.min(cW.max, W_nm));
+  if (typeof tox_nm === 'number' && Number.isFinite(tox_nm)) geomTox = Math.max(cT.min, Math.min(cT.max, tox_nm));
   applyLogicState();
 };
 
 function formatIdsText(ids) {
-  if (ids < 0.0005) return '≈ 0 mA';
+  var minDisp = _enmosPhys ? _enmosPhys.THRESHOLDS.minDisplayIdsMa : 0.0005;
+  if (ids < minDisp) return '≈ 0 mA';
   if (ids < 0.1) return ids.toFixed(3) + ' mA';
   return ids.toFixed(2) + ' mA';
 }
@@ -233,9 +247,11 @@ function applyLogicState() {
 
   var ivStateDesc = document.getElementById('iv-state-desc');
   if (ivStateDesc) {
-    var isShortCh = phys.L < 50;
+    var shortChMaxL = _enmosPhys ? _enmosPhys.THRESHOLDS.shortChannelMaxLNm : 50;
+    var diblMinVds = _enmosPhys ? _enmosPhys.THRESHOLDS.diblNoteMinVds : 0.4;
+    var isShortCh = phys.L < shortChMaxL;
     if (region === 'CUTOFF') {
-      ivStateDesc.textContent = (isShortCh && vds > 0.4)
+      ivStateDesc.textContent = (isShortCh && vds > diblMinVds)
         ? 'Cutoff · DIBL-shifted VTH (' + vth.toFixed(2) + ' V)'
         : 'Channel quenched · Subthreshold state';
     } else if (region === 'LINEAR') {
@@ -701,15 +717,19 @@ function initLogicStateControls() {
   // Operating Region Preset Buttons
   function applyPreset(preset) {
     if (preset === 'cutoff') {
-      currentVgs = 0.00;
-      currentVds = 0.80;
+      currentVgs = _enmosPhys ? _enmosPhys.PRESETS.operating[0].vgs : 0.00;
+      currentVds = _enmosPhys ? _enmosPhys.PRESETS.operating[0].vds : 0.80;
     } else if (preset === 'linear') {
-      currentVgs = 1.00;
-      var st = computeMosfetPoint(currentVgs, 0.10, geomL, geomW, geomTox);
-      currentVds = Math.max(0.05, Math.min(0.30, Math.floor(st.vdsSat * 0.65 * 20) / 20));
+      currentVgs = _enmosPhys ? _enmosPhys.PRESETS.operating[1].vgs : 1.00;
+      if (_enmosPhys) {
+        currentVds = _enmosPhys.computeLinearPresetVds(geomL, geomW, geomTox);
+      } else {
+        var st = computeMosfetPoint(currentVgs, 0.10, geomL, geomW, geomTox);
+        currentVds = Math.max(0.05, Math.min(0.30, Math.floor(st.vdsSat * 0.65 * 20) / 20));
+      }
     } else if (preset === 'saturation') {
-      currentVgs = 1.00;
-      currentVds = 0.80;
+      currentVgs = _enmosPhys ? _enmosPhys.PRESETS.operating[2].vgs : 1.00;
+      currentVds = _enmosPhys ? _enmosPhys.PRESETS.operating[2].vds : 0.80;
     }
     applyLogicState();
   }
@@ -868,6 +888,11 @@ function initLogicStateControls() {
         tradeoff: 'Scaling SiO₂ below ~1.5 nm triggers exponential quantum-mechanical direct-tunneling gate leakage—motivating High-k HfO₂ stacks with thinner EOT.',
         theorySection: 'nmos-inversion'
       }
+    });
+  }
+  if (window.SiliconPhysicsPDF && typeof window.SiliconPhysicsPDF.bindButton === 'function' && _enmosPhys) {
+    window.SiliconPhysicsPDF.bindButton('#btn-pdf-download', function() {
+      return _enmosPhys.getModelSpec();
     });
   }
 }

@@ -1,29 +1,31 @@
 /**
  * logic-state.js - Enhancement PMOS CAD Viewer
- * Geometry-Aware MOSFET Operating-Region Physics Engine & Live ISD-VSD Graph:
- * - Scales oxide capacitance Cox = eps_ox / t_ox and kp = mu_p * Cox * (W / L) with mu_p ≈ 0.45 * mu_n.
- * - Dynamic signed VTH,p (< 0) with t_ox dependence, exponential |VTH| roll-off (Lc ~ 25 nm), and DIBL.
- * - Velocity saturation VSD,sat = VOV * (Esat * L) / (VOV + Esat * L) transitioning smoothly between long- and short-channel regimes.
- * - Channel-length modulation lambda proportional to 1/L and Leff = max(0.2L, L - deltaL).
+ * Geometry-Aware MOSFET Operating-Region UI Controller & Live ISD-VSD Graph:
+ * - Delegates core device physics (Cox, kp, signed VTH,p roll-off, DIBL, velocity saturation, CLM) to EpmosPhysics (js/physics.js).
+ * - Preserves all global accessors (calculateIsd, computePmosPoint, getMosfetPhysicsState, setMosfetGeometry, GEOM_PRESETS).
  * - Live interactive ISD vs VSD graph renderer with Lock Y-Axis scale, non-overlapping labels, and 3D coupling.
  */
 
-var EPS0 = 8.854187817e-12;           // Vacuum permittivity (F/m)
-var EPS_OX = 3.9 * EPS0;              // SiO2 permittivity (F/m)
-var MU_P = 0.0135;                    // Effective hole mobility (0.45 * MU_N = 135 cm^2/(V*s))
-var E_SAT = 5.0e6;                    // Critical velocity-saturation field (V/m)
-var LC_ROLLOFF_NM = 25.0;             // Characteristic SCE roll-off length (nm)
+var _epmosPhys = (typeof EpmosPhysics !== 'undefined')
+  ? EpmosPhysics
+  : ((typeof window !== 'undefined' && window.EpmosPhysics) ? window.EpmosPhysics : null);
 
-var GEOM_PRESETS = {
+var EPS0 = _epmosPhys ? _epmosPhys.EPS0 : 8.854187817e-12;           // Vacuum permittivity (F/m)
+var EPS_OX = _epmosPhys ? _epmosPhys.EPS_OX : 3.9 * EPS0;             // SiO2 permittivity (F/m)
+var MU_P = _epmosPhys ? _epmosPhys.MU_P : 0.0135;                     // Effective hole mobility (0.45 * MU_N)
+var E_SAT = _epmosPhys ? _epmosPhys.E_SAT : 5.0e6;                    // Critical velocity-saturation field (V/m)
+var LC_ROLLOFF_NM = _epmosPhys ? _epmosPhys.LC_ROLLOFF_NM : 25.0;     // Characteristic SCE roll-off length (nm)
+
+var GEOM_PRESETS = _epmosPhys ? _epmosPhys.GEOM_PRESETS : {
   short28:   { L: 28,  W: 120, tox: 2.0 },
   long180:   { L: 180, W: 180, tox: 4.0 },
   highdrive: { L: 28,  W: 360, tox: 1.4 }
 };
 
 // Active device geometry parameters
-var geomL = 28;      // Channel length (20..200 nm)
-var geomW = 120;     // Channel width (40..400 nm)
-var geomTox = 2.0;   // Gate oxide thickness (1.2..10.0 nm)
+var geomL = _epmosPhys ? _epmosPhys.CLAMPS.L.fallback : 28;      // Channel length (20..200 nm)
+var geomW = _epmosPhys ? _epmosPhys.CLAMPS.W.fallback : 120;     // Channel width (40..400 nm)
+var geomTox = _epmosPhys ? _epmosPhys.CLAMPS.tox.fallback : 2.0; // Gate oxide thickness (1.2..10.0 nm)
 
 // Active continuous bias states (VSG = -VGS >= 0, VSD = -VDS >= 0)
 var currentVsg = 1.00;   // Source-to-Gate bias VSG = |VGS| (0.00V to 1.80V)
@@ -40,9 +42,13 @@ var lastAutoIdsMax = 0.20;
 var lastAutoTickStep = 0.05;
 
 function computeThresholdDetails(vsd, L_nm, tox_nm) {
-  var vth0Mag = 0.42 + 0.015 * tox_nm;                   // |VTH0,p| ≈ 0.45 V at tox = 2.0 nm
+  if (_epmosPhys) {
+    return _epmosPhys.computeThresholdDetails(vsd, L_nm, tox_nm);
+  }
+  // Standalone pre-physics.js guard (mirrors EpmosPhysics exactly)
+  var vth0Mag = 0.42 + 0.015 * tox_nm;
   var sceRolloff = 0.16 * Math.exp(-L_nm / LC_ROLLOFF_NM);
-  var diblEta = 0.08 * Math.pow(28.0 / L_nm, 2.0);       // ~0.08 V/V at 28 nm, ~0.002 at 180 nm
+  var diblEta = 0.08 * Math.pow(28.0 / L_nm, 2.0);
   var vthMagRaw = vth0Mag - sceRolloff - diblEta * Math.max(0, vsd);
   var vthMag = Math.max(0.10, vthMagRaw);
   return {
@@ -56,6 +62,10 @@ function computeThresholdDetails(vsd, L_nm, tox_nm) {
 }
 
 function computePmosPoint(vsg, vsd, L_nm, W_nm, tox_nm) {
+  if (_epmosPhys) {
+    return _epmosPhys.computePmosPoint(vsg, vsd, L_nm, W_nm, tox_nm);
+  }
+  // Standalone pre-physics.js guard (mirrors EpmosPhysics exactly)
   var L = Math.max(20, Math.min(200, Number(L_nm) || 28));
   var W = Math.max(40, Math.min(400, Number(W_nm) || 120));
   var tox = Math.max(1.2, Math.min(10.0, Number(tox_nm) || 2.0));
@@ -64,8 +74,8 @@ function computePmosPoint(vsg, vsd, L_nm, W_nm, tox_nm) {
   var tox_m = tox * 1e-9;
   var cox = EPS_OX / tox_m;
   var wlRatio = W / L;
-  var kp = MU_P * cox * wlRatio * 1000.0; // mA/V^2 (0.45 * kn at identical W/L, tox)
-  var lambda = 0.08 * (28.0 / L);         // 1/V, scales as 1/L
+  var kp = MU_P * cox * wlRatio * 1000.0;
+  var lambda = 0.08 * (28.0 / L);
 
   var th = computeThresholdDetails(vsd, L, tox);
   var vthMag = th.vthMag;
@@ -124,6 +134,9 @@ function computePmosPoint(vsg, vsd, L_nm, W_nm, tox_nm) {
 }
 
 function calculateIsd(testVsg, testVsd) {
+  if (_epmosPhys) {
+    return _epmosPhys.calculateIsd(testVsg, testVsd, geomL, geomW, geomTox);
+  }
   var pt = computePmosPoint(testVsg, testVsd, geomL, geomW, geomTox);
   return { isd: pt.isd, region: pt.region };
 }
@@ -135,14 +148,18 @@ window.getMosfetPhysicsState = function() {
 };
 
 window.setMosfetGeometry = function(L_nm, W_nm, tox_nm) {
-  if (typeof L_nm === 'number' && Number.isFinite(L_nm)) geomL = Math.max(20, Math.min(200, L_nm));
-  if (typeof W_nm === 'number' && Number.isFinite(W_nm)) geomW = Math.max(40, Math.min(400, W_nm));
-  if (typeof tox_nm === 'number' && Number.isFinite(tox_nm)) geomTox = Math.max(1.2, Math.min(10.0, tox_nm));
+  var cL = _epmosPhys ? _epmosPhys.CLAMPS.L : { min: 20, max: 200 };
+  var cW = _epmosPhys ? _epmosPhys.CLAMPS.W : { min: 40, max: 400 };
+  var cT = _epmosPhys ? _epmosPhys.CLAMPS.tox : { min: 1.2, max: 10.0 };
+  if (typeof L_nm === 'number' && Number.isFinite(L_nm)) geomL = Math.max(cL.min, Math.min(cL.max, L_nm));
+  if (typeof W_nm === 'number' && Number.isFinite(W_nm)) geomW = Math.max(cW.min, Math.min(cW.max, W_nm));
+  if (typeof tox_nm === 'number' && Number.isFinite(tox_nm)) geomTox = Math.max(cT.min, Math.min(cT.max, tox_nm));
   applyLogicState();
 };
 
 function formatIsdText(isd) {
-  if (isd < 0.0005) return '≈ 0 mA';
+  var minDisp = _epmosPhys ? _epmosPhys.THRESHOLDS.minDisplayIsdMa : 0.0005;
+  if (isd < minDisp) return '≈ 0 mA';
   if (isd < 0.1) return isd.toFixed(3) + ' mA';
   return isd.toFixed(2) + ' mA';
 }
@@ -247,9 +264,11 @@ function applyLogicState() {
 
   var ivStateDesc = document.getElementById('iv-state-desc');
   if (ivStateDesc) {
-    var isShortCh = phys.L < 50;
+    var shortChMaxL = _epmosPhys ? _epmosPhys.THRESHOLDS.shortChannelMaxLNm : 50;
+    var diblMinVsd = _epmosPhys ? _epmosPhys.THRESHOLDS.diblNoteMinVsd : 0.4;
+    var isShortCh = phys.L < shortChMaxL;
     if (region === 'CUTOFF') {
-      ivStateDesc.textContent = (isShortCh && vsd > 0.4)
+      ivStateDesc.textContent = (isShortCh && vsd > diblMinVsd)
         ? 'Cutoff · DIBL-shifted VTH,p (' + vth.toFixed(2) + ' V)'
         : 'Channel quenched · Subthreshold state';
     } else if (region === 'LINEAR') {
@@ -716,15 +735,19 @@ function initLogicStateControls() {
 
   function applyPreset(preset) {
     if (preset === 'cutoff') {
-      currentVsg = 0.00;
-      currentVsd = 0.80;
+      currentVsg = _epmosPhys ? _epmosPhys.PRESETS.operating[0].vsg : 0.00;
+      currentVsd = _epmosPhys ? _epmosPhys.PRESETS.operating[0].vsd : 0.80;
     } else if (preset === 'linear') {
-      currentVsg = 1.00;
-      var st = computePmosPoint(currentVsg, 0.10, geomL, geomW, geomTox);
-      currentVsd = Math.max(0.05, Math.min(0.30, Math.floor(st.vsdSat * 0.65 * 20) / 20));
+      currentVsg = _epmosPhys ? _epmosPhys.PRESETS.operating[1].vsg : 1.00;
+      if (_epmosPhys) {
+        currentVsd = _epmosPhys.computeLinearPresetVsd(geomL, geomW, geomTox);
+      } else {
+        var st = computePmosPoint(currentVsg, 0.10, geomL, geomW, geomTox);
+        currentVsd = Math.max(0.05, Math.min(0.30, Math.floor(st.vsdSat * 0.65 * 20) / 20));
+      }
     } else if (preset === 'saturation') {
-      currentVsg = 1.00;
-      currentVsd = 0.80;
+      currentVsg = _epmosPhys ? _epmosPhys.PRESETS.operating[2].vsg : 1.00;
+      currentVsd = _epmosPhys ? _epmosPhys.PRESETS.operating[2].vsd : 0.80;
     }
     applyLogicState();
   }
@@ -880,6 +903,11 @@ function initLogicStateControls() {
         tradeoff: 'Ultra-thin EOT (&lt;1.5 nm SiO₂) demands High-k HfO₂ stacks to prevent exponential direct gate tunneling while preserving strong electrostatic control.',
         theorySection: 'pmos-inversion'
       }
+    });
+  }
+  if (window.SiliconPhysicsPDF && typeof window.SiliconPhysicsPDF.bindButton === 'function' && _epmosPhys) {
+    window.SiliconPhysicsPDF.bindButton('#btn-pdf-download', function() {
+      return _epmosPhys.getModelSpec();
     });
   }
 }

@@ -8,7 +8,8 @@
 - `css/style.css` -> PMOS theme tokens (`--c-well`, `--c-active-p`, `--c-sde-p`, `--c-depletion`), graph header/Lock Y, geometry preset pills, uniform teal/green `ⓘ` styles, HUD, and modal styles.
 - `js/data.js` -> Layer legend (`LEGEND`) and component inspector metadata (`INFO`).
 - `js/geometry.js` -> 3D P-Substrate, N-Well tub, P+ S/D + N+ well tap, P-SDE/LDD extensions, dynamic hole channel + depletion shells, HKMG gate, flush Si3N4 spacers (`0.002` clearance), NiSi, W contacts, Metal-1, `updateDeviceGeometry3D(L, W, tox)`, and optional N-Well majority electrons (`holeInstMesh` / `updateSubGateCarriers`, default OFF).
-- `js/logic-state.js` -> Continuous geometry-dependent PMOS physics (`computePmosPoint`, `calculateIsd`, `getMosfetPhysicsState`, `setMosfetGeometry`) with `mu_p ~ 0.45*mu_n`, `VTH,p` roll-off, DIBL, velocity saturation, `lambda ~ 1/L`, `SiliconParamInfoModal` registrations, and Lock-Y ISD-VSD canvas renderer.
+- `js/physics.js` -> `EpmosPhysics` single-source-of-truth engine (`CONSTANTS`, `CLAMPS`, `THRESHOLDS`, `SLIDERS`, `PRESETS`, `MODEL_SPEC`, `getModelSpec()`, zero `references`, `#0d9488` accent) with `mu_p ~ 0.45*mu_n`, `VTH,p` roll-off, DIBL, velocity saturation, and `lambda ~ 1/L`.
+- `js/logic-state.js` -> Delegates physics calculations to `EpmosPhysics` (preserving all globals), renders Lock-Y ISD-VSD inline/modal canvas, registers `SiliconParamInfoModal`, and wires `SiliconPhysicsPDF.bindButton('#btn-pdf-download', ...)`.
 - `js/flow.js` -> Unified `InstancedMesh` hole/current streaks (`createFlowCurve`, `rebuildFlowCurves`, `stepFlowMarkers`, `updateFlowMarkers`) scaling lane count with `W`, zero-bias thermal jitter, and acceleration across `deltaL`.
 - `js/build-anim.js` -> Offline 8-step `FAB_STEPS` drop-down tour (`applyFabStep`, `updateBuildAnimation`, `startBuildAnimation`).
 - `js/controls-explode-scrub.js` -> Layer Y-explode (`applyExplode`) and X/Y/Z clipping-plane scrub (`wireScrub`, `resetScrub`).

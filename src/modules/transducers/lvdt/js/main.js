@@ -8,7 +8,7 @@
 (function (root) {
   'use strict';
 
-  var PRESETS = {
+  var PRESETS = (root.LVDTPhysics && root.LVDTPhysics.PRESETS) ? root.LVDTPhysics.PRESETS : {
     aerospace: { xMm: 3.50, vpVrms: 7.0, freqHz: 3000, demodulatorMode: 'demod', includeResidualNull: false },
     turbine: { xMm: -4.20, vpVrms: 5.0, freqHz: 2500, demodulatorMode: 'demod', includeResidualNull: true },
     metrology: { xMm: 0.45, vpVrms: 3.0, freqHz: 5000, demodulatorMode: 'raw', includeResidualNull: true }
@@ -763,6 +763,16 @@
     }
 
     bindEvents();
+    if (
+      root.SiliconPhysicsPDF &&
+      typeof root.SiliconPhysicsPDF.bindButton === 'function' &&
+      root.LVDTPhysics &&
+      typeof root.LVDTPhysics.getModelSpec === 'function'
+    ) {
+      root.SiliconPhysicsPDF.bindButton('#btn-pdf-download', function () {
+        return root.LVDTPhysics.getModelSpec();
+      });
+    }
     recomputeSimulation();
     requestAnimationFrame(animate);
   }

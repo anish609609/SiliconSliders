@@ -388,9 +388,19 @@
     <div class="stage-container">
 
       <div class="stage-hero-card">
-        <div class="stage-card-head" style="margin-bottom:8px;">
+        <div class="stage-card-head stage-hero-head" style="margin-bottom:8px;">
           <h2 class="stage-card-title">Thermistor Semiconductor Physics &amp; Thermal Modeling</h2>
-          <span class="stage-pill">THERMALLY SENSITIVE RESISTOR</span>
+          <div class="stage-hero-actions">
+            <span class="stage-pill">THERMALLY SENSITIVE RESISTOR</span>
+            <button type="button" id="btn-pdf-download" class="theory-pdf-btn primary" title="Download physics specification PDF">
+              <svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+                <path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4"></path>
+                <polyline points="7 10 12 15 17 10"></polyline>
+                <line x1="12" y1="15" x2="12" y2="3"></line>
+              </svg>
+              <span>Download Physics PDF</span>
+            </button>
+          </div>
         </div>
         <p style="font-size:13px;">
           A <strong>thermistor</strong> (<em>thermally sensitive resistor</em>) is a ceramic semiconductor transducer whose electrical resistance varies strongly and predictably with temperature &mdash; either dropping exponentially via carrier excitation (<strong>NTC</strong>) or jumping sharply at a ferroelectric Curie phase transition (<strong>PTC</strong>).
@@ -619,6 +629,7 @@
   <script src="../../../shared/viewer/js/viewer-theme.js"></script>
   <script src="../../../shared/three/layerHighlight.js"></script>
   <script src="js/physics.js"></script>
+  <script src="../../../shared/js/physics-pdf.js"></script>
   <script src="js/scene.js"></script>
   <script src="js/plots.js"></script>
   <script src="js/challenges.js"></script>

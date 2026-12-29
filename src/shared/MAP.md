@@ -10,6 +10,7 @@
 - `css/home.css` -> Landing page layout, module card grid, and responsive telemetry strip styles.
 - `js/guided-tour.js` -> `SiliconGuidedTour` zero-build interactive spotlight onboarding engine (6-step CAD default + `SILICON_TOUR_CONFIG` override with `descriptionHtml`, `peekContainerSelector`, `readySelector`, `onStop`, async React frame retry, and `localStorage` persistence).
 - `js/param-info-modal.js` -> `SiliconParamInfoModal` shared Chamber-style `(i)` info glyph and frosted-blur modal dialog with `Dive Deep into Theory` deep-linking (`css/param-info-modal.css`).
+- `js/physics-pdf.js` -> `SiliconPhysicsPDF` zero-dependency pure-JS PDF 1.4 generator driven by each module's `MODEL_SPEC` / `getModelSpec()` (configurable `accentHex` & filename, dynamic section numbering, optional `Textbook & Literature References` omitted when empty, WinAnsi sanitization, works on GitHub Pages, `dev-server.js`, and `file://`).
 - `css/param-info-modal.css` -> Shared `.param-info-btn`, `.ss-param-modal-*`, and `.section-highlight-pulse` styles matching the Process Engineering Lab.
 - `js/home.js` -> Homepage theme persistence (`siliconsliders-theme` + time-of-day fallback) and cross-tab `pageshow`/`storage` sync.
 - `three/layerHighlight.ts` -> Unified TS layer discovery (`userData.layerId`), raycasting, opaque/low-opacity highlighting, and exact material restoration (`SiliconLayerHighlight`).
@@ -29,6 +30,7 @@
 - **Homepage Theme (`home.js`):** `applyPlatformTheme`, `getPlatformTheme` (syncs `pageshow` and cross-tab `storage` events).
 - **Guided Tour (`guided-tour.js`):** `SiliconGuidedTour.start`, `SiliconGuidedTour.stop`, `SiliconGuidedTour.next`, `SiliconGuidedTour.prev`, `SiliconGuidedTour.goTo`, `SiliconGuidedTour.refresh`, `SiliconGuidedTour.animateCameraTo`, `SiliconGuidedTour.animateExplodeY`, `SiliconGuidedTour.isActive`, `SiliconGuidedTour.isPeeking`, `SiliconGuidedTour.resetSeen`, `SiliconGuidedTour.DEFAULT_STEPS`.
 - **Param Info Modal (`param-info-modal.js`):** `SiliconParamInfoModal.register`, `SiliconParamInfoModal.attachAll`, `SiliconParamInfoModal.open`, `SiliconParamInfoModal.close`, `INFO_SVG`.
+- **Physics Spec PDF (`physics-pdf.js`):** `SiliconPhysicsPDF.buildPdfString`, `SiliconPhysicsPDF.buildBytes`, `SiliconPhysicsPDF.buildBlob`, `SiliconPhysicsPDF.download`, `SiliconPhysicsPDF.bindButton`, `SiliconPhysicsPDF.sanitizePdfText`.
 - **Layer Highlight (`three/layerHighlight.ts` / `.js`):** `discoverClickableMeshes`, `collectLayerMeshes`, `raycastLayer`, `raycastLayers`, `selectLayer`, `clearHighlight`, `applyHighlight`, `updateHighlightColor`, `SiliconLayerHighlight`.
 - **Viewer Core (`viewer-core.js`):** `SiliconViewer.init` (binds `#left-toggle`, `#right-toggle`, theme, topbar, and panels).
 - **Selection Highlight (`viewer-core.js`):** `SiliconSelectionHighlight.apply`, `SiliconSelectionHighlight.updateColor` (forwards to `SiliconLayerHighlight`).

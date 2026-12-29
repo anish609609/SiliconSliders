@@ -169,7 +169,12 @@
             <div class="wb-bias-controls dp-bias-controls">
               <div class="dp-slider-row">
                 <div class="dp-slider-lbl">
-                  <label for="va-slider">V<sub>A</sub> (Applied Bias)</label>
+                  <span class="dp-lbl-group">
+                    <label for="va-slider">V<sub>A</sub> (Applied Bias)</label>
+                    <button type="button" class="diode-info-btn" data-diode-info="va" aria-label="About VA (Applied Bias)" aria-expanded="false" title="Applied bias voltage info">
+                      <svg class="diode-info-glyph" viewBox="0 0 14 14" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><line x1="7" y1="6.2" x2="7" y2="11"></line><circle cx="7" cy="3.2" r="1.1" fill="currentColor" stroke="none"></circle></svg>
+                    </button>
+                  </span>
                   <span class="dp-slider-val" id="va-val">0.00 V</span>
                 </div>
                 <input type="range" id="va-slider" min="-20.0" max="0.80" step="0.05" value="0.00" title="Applied Bias Voltage VA (-20V to +0.8V)">
@@ -177,7 +182,12 @@
 
               <div class="dp-slider-row">
                 <div class="dp-slider-lbl">
-                  <label for="na-slider">N<sub>A</sub> (Acceptors · P-Side)</label>
+                  <span class="dp-lbl-group">
+                    <label for="na-slider">N<sub>A</sub> (Acceptors · P-Side)</label>
+                    <button type="button" class="diode-info-btn" data-diode-info="na" aria-label="About NA (Acceptor Doping)" aria-expanded="false" title="Acceptor doping info">
+                      <svg class="diode-info-glyph" viewBox="0 0 14 14" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><line x1="7" y1="6.2" x2="7" y2="11"></line><circle cx="7" cy="3.2" r="1.1" fill="currentColor" stroke="none"></circle></svg>
+                    </button>
+                  </span>
                   <span class="dp-slider-val" id="na-val">1.0×10¹⁷ cm⁻³</span>
                 </div>
                 <input type="range" id="na-slider" min="15.0" max="19.0" step="0.1" value="17.0" title="Acceptor Doping NA (10^15 to 10^19 cm^-3, log scale)">
@@ -185,7 +195,12 @@
 
               <div class="dp-slider-row">
                 <div class="dp-slider-lbl">
-                  <label for="nd-slider">N<sub>D</sub> (Donors · N-Side)</label>
+                  <span class="dp-lbl-group">
+                    <label for="nd-slider">N<sub>D</sub> (Donors · N-Side)</label>
+                    <button type="button" class="diode-info-btn" data-diode-info="nd" aria-label="About ND (Donor Doping)" aria-expanded="false" title="Donor doping info">
+                      <svg class="diode-info-glyph" viewBox="0 0 14 14" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><line x1="7" y1="6.2" x2="7" y2="11"></line><circle cx="7" cy="3.2" r="1.1" fill="currentColor" stroke="none"></circle></svg>
+                    </button>
+                  </span>
                   <span class="dp-slider-val" id="nd-val">1.0×10¹⁶ cm⁻³</span>
                 </div>
                 <input type="range" id="nd-slider" min="15.0" max="19.0" step="0.1" value="16.0" title="Donor Doping ND (10^15 to 10^19 cm^-3, log scale)">
@@ -193,21 +208,27 @@
 
               <div class="dp-slider-row">
                 <div class="dp-slider-lbl">
-                  <label for="temp-slider">T (Temperature)</label>
+                  <span class="dp-lbl-group">
+                    <label for="temp-slider">T (Temperature)</label>
+                    <button type="button" class="diode-info-btn" data-diode-info="temp" aria-label="About Temperature (T)" aria-expanded="false" title="Junction temperature info">
+                      <svg class="diode-info-glyph" viewBox="0 0 14 14" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><line x1="7" y1="6.2" x2="7" y2="11"></line><circle cx="7" cy="3.2" r="1.1" fill="currentColor" stroke="none"></circle></svg>
+                    </button>
+                  </span>
                   <span class="dp-slider-val" id="temp-val">300 K</span>
                 </div>
                 <input type="range" id="temp-slider" min="250" max="400" step="1" value="300" title="Temperature T (250K to 400K)">
               </div>
             </div>
 
-            <!-- Dual Interactive Graphs -->
+            <!-- Triple Interactive Graphs (I-V, Spatial Fields, Band Diagram) -->
             <div class="iv-canvas-wrap">
-              <div class="iv-graph-header" style="display:flex; align-items:center; justify-content:space-between; padding:6px 8px; border-bottom:1px solid var(--border-soft);">
-                <div class="graph-tab-seg" style="display:flex; gap:4px;">
-                  <button id="btn-graph-iv" class="graph-tab-btn active" style="font-family:var(--mono); font-size:9.5px; padding:3px 7px; border:none; border-radius:3px; background:var(--panel-2); color:var(--text); cursor:pointer;">I-V CURVE</button>
-                  <button id="btn-graph-field" class="graph-tab-btn" style="font-family:var(--mono); font-size:9.5px; padding:3px 7px; border:none; border-radius:3px; background:transparent; color:var(--text-dim); cursor:pointer;">ρ(x) &amp; E(x)</button>
+              <div class="iv-graph-header">
+                <div class="graph-tab-seg">
+                  <button type="button" id="btn-graph-iv" class="graph-tab-btn active">I-V CURVE</button>
+                  <button type="button" id="btn-graph-field" class="graph-tab-btn">ρ(x) &amp; E(x)</button>
+                  <button type="button" id="btn-graph-band" class="graph-tab-btn">BAND DIAGRAM</button>
                 </div>
-                <button class="iv-expand-btn" id="iv-expand-btn" title="Expand graph" aria-label="Expand graph">
+                <button type="button" class="iv-expand-btn" id="iv-expand-btn" title="Expand graph" aria-label="Expand graph">
                   <svg viewBox="0 0 24 24" width="13" height="13" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
                     <polyline points="15 3 21 3 21 9"></polyline>
                     <polyline points="9 21 3 21 3 15"></polyline>
@@ -218,6 +239,7 @@
               </div>
               <canvas id="iv-canvas" width="310" height="225"></canvas>
               <canvas id="field-canvas" width="310" height="225" style="display:none;"></canvas>
+              <canvas id="band-canvas" width="310" height="225" style="display:none;"></canvas>
               <div class="iv-canvas-hint">Drag or click on graph to set operating point (V<sub>A</sub>, I)</div>
             </div>
 
@@ -444,6 +466,18 @@
                 </p>
               </div>
               <span class="theory-badge">P-Type (Boron) · N-Type (Phosphorus) · Abrupt Junction</span>
+            </div>
+
+            <!-- Physics Specification PDF Download -->
+            <div class="theory-pdf-bar">
+              <button type="button" id="btn-pdf-download" class="theory-pdf-btn primary" title="Download physics specification PDF">
+                <svg viewBox="0 0 24 24" width="13" height="13" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+                  <path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4"></path>
+                  <polyline points="7 10 12 15 17 10"></polyline>
+                  <line x1="12" y1="15" x2="12" y2="3"></line>
+                </svg>
+                <span>Download Physics PDF</span>
+              </button>
             </div>
 
             <!-- Jump Chips -->
@@ -803,7 +837,7 @@
         </div>
         <div class="iv-modal-footer">
           <div class="iv-modal-hint">Drag or click anywhere on the graph to modulate V<sub>A</sub> and set operating point. Fully synced with sliders &amp; 3D model.</div>
-          <div class="iv-modal-readouts">
+          <div class="iv-modal-readouts" id="iv-modal-readouts">
             <span class="iv-m-item">V<sub>A</sub> = <b id="iv-m-va">0.00 V</b></span>
             <span class="iv-m-item">Current = <b id="iv-m-i">0.00 mA</b></span>
             <span class="iv-m-item">V<sub>bi</sub> = <b id="iv-m-vbi">0.78 V</b></span>
@@ -883,6 +917,8 @@
 <!-- Scripts in exact load order -->
 <script src="js/data.js"></script>
 <script src="js/physics.js"></script>
+<script src="../../../shared/js/physics-pdf.js"></script>
+<script src="js/param-info.js"></script>
 <script src="js/scene.js"></script>
 <script src="js/theme.js"></script>
 <script src="../../../shared/three/layerHighlight.js"></script>

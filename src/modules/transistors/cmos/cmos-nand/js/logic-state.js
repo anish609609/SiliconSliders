@@ -12,18 +12,14 @@ var currentB = 'off';
 var currentSweep = 'va'; // 'va' | 'vb' | 'both'
 var isCircuitFrozen = true;
 
-var VDD = 1.00;
-var MU_N_TO_P_RATIO = 2.00;
+var VDD = CmosNandPhysics.VDD;
+var MU_N_TO_P_RATIO = CmosNandPhysics.MU_N_TO_P_RATIO;
 
-var NAND_GEOM_PRESETS = {
-  balanced: { Wp: 240, Wn: 240, L: 28 },
-  minarea:  { Wp: 120, Wn: 120, L: 28 },
-  strongpd: { Wp: 180, Wn: 360, L: 28 }
-};
+var NAND_GEOM_PRESETS = CmosNandPhysics.GEOM_PRESETS;
 
-var geomWp = 240; // nm [60..400]
-var geomWn = 240; // nm [60..400]
-var geomL  = 28;  // nm [20..200]
+var geomWp = CmosNandPhysics.CONSTANTS.DEFAULT_WP; // nm [60..400]
+var geomWn = CmosNandPhysics.CONSTANTS.DEFAULT_WN; // nm [60..400]
+var geomL  = CmosNandPhysics.CONSTANTS.DEFAULT_L;  // nm [20..200]
 var activeGeomPreset = 'balanced';
 
 function getNandGeomState() {
@@ -39,97 +35,20 @@ function getNandGeomState() {
 window.getNandGeomState = getNandGeomState;
 
 function computeNandDeviceParams(Wp, Wn, L) {
-  var sceRoll = 0.08 * Math.exp(-Math.max(0, L - 20.0) / 26.0);
-  var vthN = 0.36 - sceRoll; // ~0.301 V at L=28 nm, ~0.360 V at L=200 nm
-  var vthP = 0.36 - sceRoll;
-  var lam = 0.015 + 0.085 * (28.0 / Math.max(20, L));
-  var eSat = 0.018;
-  var vCrit = eSat * L;
-
-  var kpN = 0.36;
-  var kpP = kpN / MU_N_TO_P_RATIO; // 0.18
-  var kN = kpN * (Wn / L);
-  var kP = kpP * (Wp / L);
-
-  return {
-    Wp: Wp,
-    Wn: Wn,
-    L: L,
-    vthN: vthN,
-    vthP: vthP,
-    lambda: lam,
-    vCrit: vCrit,
-    kN: kN,
-    kP: kP,
-    betaP: kP,
-    betaNeff: 0.5 * kN,
-    betaRatio: kP / Math.max(1e-9, 0.5 * kN)
-  };
+  return CmosNandPhysics.computeNandDeviceParams(Wp, Wn, L);
 }
 
 function evalNandFetCurrent(vgs, vth, k, vds, lam, vCrit) {
-  var vd = Math.max(0, vds);
-  var vt = 0.026;
-  var ovRaw = vgs - vth;
-  var arg = ovRaw / vt;
-  var vov = arg > 24 ? ovRaw : vt * Math.log(1 + Math.exp(arg));
-
-  var vdsat = (vov * vCrit) / Math.max(1e-6, vov + vCrit);
-  var veff = Math.min(vd, vdsat);
-  var driftDenom = 1.0 + veff / Math.max(1e-4, vCrit);
-  var iDrift = k * ((vov * veff - 0.5 * veff * veff) / driftDenom) * (1.0 + lam * vd);
-  var iLeak = k * 1.5e-5 * Math.exp(Math.max(-20, Math.min(2, ovRaw / 0.045))) * (1.0 - Math.exp(-vd / 0.026)) * (1.0 + lam * vd);
-  return iDrift + iLeak;
+  return CmosNandPhysics.evalNandFetCurrent(vgs, vth, k, vds, lam, vCrit);
 }
 
-// Self-consistent intermediate node Vx solve for MN1 (bottom) and MN2 (top) in series
+// Self-consistent intermediate node Vx solve for MN1 (bottom) and MN2 (top) in series (delegated)
 function solveNmosSeriesStack(va, vb, vout, p) {
-  var lo = 0.0;
-  var hi = Math.max(0.0, vout);
-  for (var iter = 0; iter < 22; iter++) {
-    var mid = 0.5 * (lo + hi);
-    var vthN2 = p.vthN + 0.06 * (Math.sqrt(0.70 + mid) - Math.sqrt(0.70)); // subtle body effect
-    var i1 = evalNandFetCurrent(va, p.vthN, p.kN, mid, p.lambda, p.vCrit);
-    var i2 = evalNandFetCurrent(vb - mid, vthN2, p.kN, vout - mid, p.lambda, p.vCrit);
-    if (i1 > i2) {
-      hi = mid;
-    } else {
-      lo = mid;
-    }
-  }
-  var vx = 0.5 * (lo + hi);
-  var vthN2Final = p.vthN + 0.06 * (Math.sqrt(0.70 + vx) - Math.sqrt(0.70));
-  var i1f = evalNandFetCurrent(va, p.vthN, p.kN, vx, p.lambda, p.vCrit);
-  var i2f = evalNandFetCurrent(vb - vx, vthN2Final, p.kN, vout - vx, p.lambda, p.vCrit);
-  return { vx: vx, id: 0.5 * (i1f + i2f), vthN2: vthN2Final };
+  return CmosNandPhysics.solveNmosSeriesStack(va, vb, vout, p);
 }
 
 function solveNand2KCL(va, vb, p) {
-  var a = Math.max(0.0, Math.min(VDD, va));
-  var b = Math.max(0.0, Math.min(VDD, vb));
-  var lo = 0.0;
-  var hi = VDD;
-  for (var iter = 0; iter < 30; iter++) {
-    var mid = 0.5 * (lo + hi);
-    var iPu = evalNandFetCurrent(VDD - a, p.vthP, p.kP, VDD - mid, p.lambda, p.vCrit) +
-              evalNandFetCurrent(VDD - b, p.vthP, p.kP, VDD - mid, p.lambda, p.vCrit);
-    var series = solveNmosSeriesStack(a, b, mid, p);
-    if (series.id > iPu) {
-      hi = mid;
-    } else {
-      lo = mid;
-    }
-  }
-  var vout = 0.5 * (lo + hi);
-  var iPuF = evalNandFetCurrent(VDD - a, p.vthP, p.kP, VDD - vout, p.lambda, p.vCrit) +
-             evalNandFetCurrent(VDD - b, p.vthP, p.kP, VDD - vout, p.lambda, p.vCrit);
-  var seriesF = solveNmosSeriesStack(a, b, vout, p);
-  return {
-    vout: vout,
-    vx: seriesF.vx,
-    vthN2: seriesF.vthN2,
-    idd: 0.5 * (iPuF + seriesF.id)
-  };
+  return CmosNandPhysics.solveNand2KCL(va, vb, p);
 }
 
 function formatCurrentReadout(iddMa) {
@@ -150,177 +69,25 @@ var _cachedSweepKey = '';
 var _cachedSweepData = null;
 
 function getNandSweepData(sweepMode, fixedA, fixedB) {
-  var p = computeNandDeviceParams(geomWp, geomWn, geomL);
   var refOther = sweepMode === 'va'
     ? (fixedB === 'off' ? 1.0 : Number(fixedB))
     : (sweepMode === 'vb' ? (fixedA === 'off' ? 1.0 : Number(fixedA)) : 1.0);
   var key = [geomWp, geomWn, geomL, sweepMode, refOther.toFixed(2)].join('|');
   if (_cachedSweepData && _cachedSweepKey === key) return _cachedSweepData;
 
-  var N = 100;
-  var pts = [];
-  var maxIdd = 0;
-
-  for (var i = 0; i <= N; i++) {
-    var vin = i / N;
-    var va = sweepMode === 'va' ? vin : (sweepMode === 'both' ? vin : refOther);
-    var vb = sweepMode === 'vb' ? vin : (sweepMode === 'both' ? vin : refOther);
-    var sol = solveNand2KCL(va, vb, p);
-    if (sol.idd > maxIdd) maxIdd = sol.idd;
-    pts.push({ vin: vin, vout: sol.vout, idd: sol.idd, vx: sol.vx });
-  }
-
-  var isInverting = sweepMode === 'both' || refOther >= 0.45;
-  var vm = (p.vthN + p.betaRatio > 0)
-    ? (p.vthN + Math.sqrt(p.betaRatio) * (VDD - p.vthP)) / (1.0 + Math.sqrt(p.betaRatio))
-    : 0.50;
-
-  for (var j = 1; j < pts.length; j++) {
-    var d0 = pts[j - 1].vout - pts[j - 1].vin;
-    var d1 = pts[j].vout - pts[j].vin;
-    if (d0 >= 0 && d1 <= 0) {
-      var fr = d0 / Math.max(1e-9, d0 - d1);
-      vm = pts[j - 1].vin + fr * (pts[j].vin - pts[j - 1].vin);
-      break;
-    }
-  }
-
-  var slopes = [];
-  for (var k = 0; k <= N; k++) {
-    var k0 = Math.max(0, k - 1);
-    var k1 = Math.min(N, k + 1);
-    slopes.push((pts[k1].vout - pts[k0].vout) / Math.max(1e-5, pts[k1].vin - pts[k0].vin));
-  }
-
-  var vil = p.vthN;
-  var vih = VDD - p.vthP;
-  if (isInverting) {
-    for (var li = 1; li < N; li++) {
-      if (pts[li].vin <= vm && slopes[li] <= -1.0) {
-        var s0 = slopes[li - 1], s1 = slopes[li];
-        var tL = s1 < s0 ? Math.max(0, Math.min(1, (-1.0 - s0) / (s1 - s0))) : 0.5;
-        vil = pts[li - 1].vin + tL * (pts[li].vin - pts[li - 1].vin);
-        break;
-      }
-    }
-    for (var ri = N - 1; ri >= 1; ri--) {
-      if (pts[ri].vin >= vm && slopes[ri] <= -1.0) {
-        var r0 = slopes[ri], r1 = slopes[ri + 1];
-        var tR = r1 > r0 ? Math.max(0, Math.min(1, (-1.0 - r0) / (r1 - r0))) : 0.5;
-        vih = pts[ri].vin + tR * (pts[ri + 1].vin - pts[ri].vin);
-        break;
-      }
-    }
-  }
-
-  var voh = pts[0].vout;
-  var vol = pts[N].vout;
-  var nml = isInverting ? Math.max(0, vil - vol) : 0.41;
-  var nmh = isInverting ? Math.max(0, voh - vih) : 0.41;
-
   _cachedSweepKey = key;
-  _cachedSweepData = {
-    params: p,
-    points: pts,
-    maxIdd: Math.max(0.005, maxIdd),
-    isInverting: isInverting,
-    vm: vm,
-    vil: vil,
-    vih: vih,
-    voh: voh,
-    vol: vol,
-    nmh: nmh,
-    nml: nml
-  };
+  _cachedSweepData = CmosNandPhysics.computeNandSweep(sweepMode, fixedA, fixedB, geomWp, geomWn, geomL);
   return _cachedSweepData;
 }
 
 function computeTransistorRegions(va, vb, vout, optSol) {
-  var p = computeNandDeviceParams(geomWp, geomWn, geomL);
-  if (va === 'off' || vb === 'off' || vout === null) {
-    return { mp1: 'SUBTHRESHOLD', mp2: 'SUBTHRESHOLD', mn1: 'SUBTHRESHOLD', mn2: 'SUBTHRESHOLD', vx: 0.5, vthN: p.vthN, vthP: p.vthP };
-  }
-
-  var sol = optSol || solveNand2KCL(Number(va), Number(vb), p);
-  var vx = sol.vx;
-  var vsdP = VDD - vout;
-
-  var vsg1 = VDD - va;
-  var mp1 = (vsg1 < p.vthP - 0.06) ? 'CUTOFF' : (vsg1 < p.vthP ? 'SUBTHRESHOLD' : (vsdP < (vsg1 - p.vthP) ? 'LINEAR' : 'SATURATION'));
-
-  var vsg2 = VDD - vb;
-  var mp2 = (vsg2 < p.vthP - 0.06) ? 'CUTOFF' : (vsg2 < p.vthP ? 'SUBTHRESHOLD' : (vsdP < (vsg2 - p.vthP) ? 'LINEAR' : 'SATURATION'));
-
-  var mn1 = (va < p.vthN - 0.06) ? 'CUTOFF' : (va < p.vthN ? 'SUBTHRESHOLD' : (vx < (va - p.vthN) ? 'LINEAR' : 'SATURATION'));
-
-  var vgs2 = vb - vx;
-  var vds2 = Math.max(0, vout - vx);
-  var vthN2 = sol.vthN2 || p.vthN;
-  var mn2 = (vgs2 < vthN2 - 0.06) ? 'CUTOFF' : (vgs2 < vthN2 ? 'SUBTHRESHOLD' : (vds2 < (vgs2 - vthN2) ? 'LINEAR' : 'SATURATION'));
-
-  return { mp1: mp1, mp2: mp2, mn1: mn1, mn2: mn2, vx: vx, vthN: p.vthN, vthP: p.vthP };
+  return CmosNandPhysics.computeTransistorRegions(va, vb, vout, optSol, geomWp, geomWn, geomL);
 }
 window.computeTransistorRegions = computeTransistorRegions;
 
 function computeNand2State(a, b) {
-  var p = computeNandDeviceParams(geomWp, geomWn, geomL);
   var sweepData = getNandSweepData(currentSweep, a, b);
-  var frozen = (a === 'off' || b === 'off');
-
-  if (frozen) {
-    return {
-      a: a,
-      b: b,
-      frozen: true,
-      vout: null,
-      out: 'HIGH-Z',
-      mp1: false,
-      mp2: false,
-      mn1: false,
-      mn2: false,
-      idd: 0.0,
-      vm: sweepData.vm,
-      nmh: sweepData.nmh,
-      nml: sweepData.nml,
-      vthN: p.vthN,
-      vthP: p.vthP,
-      wp: p.Wp,
-      wn: p.Wn,
-      l: p.L,
-      widthRatio: p.Wp / Math.max(1, p.Wn),
-      betaEffRatio: p.betaRatio,
-      regions: { mp1: 'SUBTHRESHOLD', mp2: 'SUBTHRESHOLD', mn1: 'SUBTHRESHOLD', mn2: 'SUBTHRESHOLD', vx: 0.5, vthN: p.vthN, vthP: p.vthP }
-    };
-  }
-
-  var va = Number(a);
-  var vb = Number(b);
-  var sol = solveNand2KCL(va, vb, p);
-  var regions = computeTransistorRegions(va, vb, sol.vout, sol);
-
-  return {
-    a: va,
-    b: vb,
-    frozen: false,
-    vout: sol.vout,
-    out: sol.vout >= 0.70 ? 1 : (sol.vout <= 0.30 ? 0 : 'TRANS'),
-    mp1: regions.mp1 !== 'CUTOFF' && regions.mp1 !== 'SUBTHRESHOLD',
-    mp2: regions.mp2 !== 'CUTOFF' && regions.mp2 !== 'SUBTHRESHOLD',
-    mn1: regions.mn1 !== 'CUTOFF' && regions.mn1 !== 'SUBTHRESHOLD',
-    mn2: regions.mn2 !== 'CUTOFF' && regions.mn2 !== 'SUBTHRESHOLD',
-    idd: sol.idd,
-    vm: sweepData.vm,
-    nmh: sweepData.nmh,
-    nml: sweepData.nml,
-    vthN: p.vthN,
-    vthP: p.vthP,
-    wp: p.Wp,
-    wn: p.Wn,
-    l: p.L,
-    widthRatio: p.Wp / Math.max(1, p.Wn),
-    betaEffRatio: p.betaRatio,
-    regions: regions
-  };
+  return CmosNandPhysics.computeState(a, b, sweepData, geomWp, geomWn, geomL);
 }
 window.computeNand2State = computeNand2State;
 
@@ -830,9 +597,10 @@ function syncGeomUiControls() {
 }
 
 function setNandGeometry(Wp, Wn, L, presetName) {
-  if (typeof Wp === 'number' && !isNaN(Wp)) geomWp = Math.max(60, Math.min(400, Math.round(Wp / 10) * 10));
-  if (typeof Wn === 'number' && !isNaN(Wn)) geomWn = Math.max(60, Math.min(400, Math.round(Wn / 10) * 10));
-  if (typeof L === 'number' && !isNaN(L)) geomL = Math.max(20, Math.min(200, Math.round(L / 2) * 2));
+  var g = CmosNandPhysics.sanitizeGeometry(Wp, Wn, L, geomWp, geomWn, geomL);
+  geomWp = g.Wp;
+  geomWn = g.Wn;
+  geomL = g.L;
 
   if (presetName && NAND_GEOM_PRESETS[presetName]) {
     activeGeomPreset = presetName;
@@ -843,6 +611,12 @@ function setNandGeometry(Wp, Wn, L, presetName) {
       if (pr.Wp === geomWp && pr.Wn === geomWn && pr.L === geomL) {
         activeGeomPreset = k;
       }
+    });
+  }
+
+  if (typeof window.SiliconPhysicsPDF !== 'undefined' && typeof window.SiliconPhysicsPDF.bindButton === 'function' && typeof window.CmosNandPhysics !== 'undefined') {
+    window.SiliconPhysicsPDF.bindButton('#btn-pdf-download', function() {
+      return window.CmosNandPhysics.getModelSpec();
     });
   }
 
@@ -1105,6 +879,12 @@ function initLogicStateControls() {
           }, 80);
         }
       }
+    });
+  }
+
+  if (typeof window.SiliconPhysicsPDF !== 'undefined' && typeof window.SiliconPhysicsPDF.bindButton === 'function' && typeof window.CmosNandPhysics !== 'undefined') {
+    window.SiliconPhysicsPDF.bindButton('#btn-pdf-download', function() {
+      return window.CmosNandPhysics.getModelSpec();
     });
   }
 

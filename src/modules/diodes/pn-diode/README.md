@@ -42,16 +42,23 @@ $$V_{BR0} \approx 60 \left(\frac{E_g(T)}{1.1\text{ eV}}\right)^{1.5} \left(\frac
    - Acceptor Doping $N_A$ ($10^{15}$ to $10^{19}\text{ cm}^{-3}$, log scale)
    - Donor Doping $N_D$ ($10^{15}$ to $10^{19}\text{ cm}^{-3}$, log scale)
    - Temperature $T$ ($250\text{ K}$ to $400\text{ K}$)
-3. **Dual Interactive Graphs:**
-   - **I-V Curve:** Full sweep from $-20\text{ V}$ to $+0.8\text{ V}$ with vertical $-V_{BR}$ line and click/drag operating point marker.
+3. **Triple Interactive Graphs (Inline & Expandable Modal):**
+   - **I-V Curve:** Full sweep from $-20\text{ V}$ to $+0.8\text{ V}$ with vertical $-V_{BR}$ line, measured-width collision-free region labels, and click/drag operating point marker.
    - **$\rho(x)$ & $E(x)$ Profile:** Step space-charge profile and triangular electric field profile with critical field $E_{\text{crit}}$ threshold.
-4. **Dynamic Carrier Flow:**
+   - **Band Diagram:** Live $C^1$-continuous Poisson energy band diagram ($E_c, E_v, E_i$, flat $E_F$ or split quasi-Fermi levels $E_{Fp}/E_{Fn}$ separated by $qV_A$), adaptive linear/log vertical scaling with explicit scale badge, proportional asymmetric $[-x_p, +x_n]$ framing, and a two-tier **Band-to-Band Tunneling** indicator (subtle overlap strip when $E_{c,N} < E_{v,P}$, upgrading to an animated wave arrow during Zener breakdown).
+4. **Auto-Synced Client-Side Physics Verification PDF (`src/shared/js/physics-pdf.js`):**
+   - Zero-dependency pure-JS PDF 1.4 generator reading exclusively from `DiodePhysics.getModelSpec()` in `js/physics.js` (single source of truth).
+   - Accessible via the **Download Physics PDF** button in the **THEORY** tab; works 100% client-side on GitHub Pages, `dev-server.js`, and `file://`.
+   - Documents model scope, slider-to-equation mapping, all 20 physical equations, regime/breakdown thresholds, presets, physical constants, clamping bounds, assumptions, limitations, and 4 verified textbook/literature references.
+5. **E-NMOS-Style Slider Parity (`js/param-info.js`):**
+   - Cross-browser teal/green filled progress tracks (`--pct`) on all workbench sliders and self-contained inline `ⓘ` parameter info modals (`VA`, `NA`, `ND`, `T`) with governing equations, ↑/↓ physical effects, trade-offs, and `Dive Deep into Theory` deep-links.
+6. **Dynamic Carrier Flow:**
    - Quantum electron particles (cyan), hole particles (orange), and conventional current arrows (gold).
    - Thermal Brownian jitter in equilibrium.
    - Forward injection across narrowed junction ($e^-$ from N $\rightarrow$ P, $h^+$ from P $\rightarrow$ N, current from Anode $\rightarrow$ Cathode).
    - Reverse bias majority pullback with minimal leakage drift.
    - High-field glow and rapid reverse current during Zener tunneling and Avalanche ionization.
-5. **Sarvam AI Voice Assistant:**
+7. **Sarvam AI Voice Assistant:**
    - Live spoken voice tutor powered by Sarvam AI `bulbul:v4-flash` and `sarvam-105b-conversations`.
    - Multilingual support: English (en-IN), Hindi (hi-IN), Telugu (te-IN).
    - Automatic fallback physics responses for offline operation.

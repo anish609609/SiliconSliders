@@ -2862,3 +2862,61 @@
   :root[data-theme="light"] .iv-modal-readouts b {
     color: #0d9488;
   }
+
+  /* Theory Hero Physics PDF Button */
+  .theory-hero-actions {
+    display: flex;
+    flex-direction: column;
+    align-items: flex-end;
+    gap: 8px;
+    flex-shrink: 0;
+  }
+  .theory-pdf-btn {
+    appearance: none;
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    gap: 6px;
+    padding: 6px 12px;
+    border-radius: 7px;
+    font-family: var(--mono);
+    font-size: 11px;
+    font-weight: 600;
+    cursor: pointer;
+    white-space: nowrap;
+    transition: background-color 0.15s ease, border-color 0.15s ease, color 0.15s ease, transform 0.12s ease, box-shadow 0.15s ease;
+  }
+  .theory-pdf-btn svg {
+    flex-shrink: 0;
+  }
+  .theory-pdf-btn.primary {
+    background: var(--accent);
+    border: 1px solid var(--accent);
+    color: #061512;
+    box-shadow: 0 2px 10px rgba(95, 217, 196, 0.28);
+  }
+  .theory-pdf-btn.primary:hover {
+    filter: brightness(1.06);
+    transform: translateY(-1px);
+    box-shadow: 0 4px 14px rgba(95, 217, 196, 0.38);
+  }
+  .theory-pdf-btn:focus-visible {
+    outline: none;
+    box-shadow: 0 0 0 3px rgba(95, 217, 196, 0.32);
+  }
+  :root[data-theme="light"] .theory-pdf-btn.primary {
+    background: #0d9488;
+    border-color: #0d9488;
+    color: #ffffff;
+    box-shadow: 0 2px 8px rgba(13, 148, 136, 0.24);
+  }
+  :root[data-theme="light"] .theory-pdf-btn.primary:hover {
+    background: #0f766e;
+    border-color: #0f766e;
+    box-shadow: 0 4px 12px rgba(13, 148, 136, 0.32);
+  }
+  @media (max-width: 720px) {
+    .theory-hero-actions {
+      align-items: flex-start;
+    }
+  }

@@ -55,10 +55,101 @@ function formatCurrent(ma) {
 }
 
 /**
+ * Update filled progress percentage CSS custom property (--pct) on a range input
+ */
+function syncSliderTrack(el) {
+  if (!el || !el.style || typeof el.style.setProperty !== 'function') return;
+  var min = parseFloat(el.min);
+  var max = parseFloat(el.max);
+  var val = parseFloat(el.value);
+  if (!isFinite(min)) min = 0;
+  if (!isFinite(max)) max = 100;
+  if (!isFinite(val)) val = min;
+  var pct = (max > min) ? ((val - min) / (max - min)) * 100 : 0;
+  pct = Math.max(0, Math.min(100, pct));
+  el.style.setProperty('--pct', pct.toFixed(2) + '%');
+}
+
+function syncAllSliderTracks() {
+  if (typeof document === 'undefined') return;
+  var wb = document.getElementById('left-workbench');
+  var scope = (wb && typeof wb.querySelectorAll === 'function') ? wb : document;
+  if (scope && typeof scope.querySelectorAll === 'function') {
+    var sliders = scope.querySelectorAll('input[type="range"]');
+    if (sliders && typeof sliders.forEach === 'function') {
+      sliders.forEach(syncSliderTrack);
+    }
+  }
+  ['va-slider', 'na-slider', 'nd-slider', 'temp-slider',
+   'explode-y-slider', 'explode-x-slider', 'explode-z-slider',
+   'scrub-x-slider', 'scrub-y-slider', 'scrub-z-slider'].forEach(function (id) {
+    var el = document.getElementById(id);
+    if (el) syncSliderTrack(el);
+  });
+}
+
+window.syncSliderTrack = syncSliderTrack;
+window.syncAllSliderTracks = syncAllSliderTracks;
+
+/**
+ * Resolve operating/doping preset definitions from DiodePhysics.MODEL_SPEC when available
+ */
+function getDiodePresets() {
+  var defaults = {
+    operating: {
+      breakdownOffset: -0.5,
+      reverse: -5.0,
+      equilibrium: 0.0,
+      forward: 0.70
+    },
+    doping: {
+      standard: { logNa: 17.0, logNd: 16.0 },
+      zener: { logNa: 18.5, logNd: 18.5 },
+      symmetric: { logNa: 16.0, logNd: 16.0 }
+    }
+  };
+
+  if (typeof DiodePhysics === 'undefined') return defaults;
+  var spec = null;
+  if (typeof DiodePhysics.getModelSpec === 'function') {
+    spec = DiodePhysics.getModelSpec();
+  } else if (DiodePhysics.MODEL_SPEC) {
+    spec = DiodePhysics.MODEL_SPEC;
+  }
+  if (!spec || !spec.presets) return defaults;
+
+  if (Array.isArray(spec.presets.operating)) {
+    spec.presets.operating.forEach(function (p) {
+      var id = p && (p.id || p.key || p.preset);
+      var va = p && (typeof p.va === 'number' ? p.va : (typeof p.value === 'number' ? p.value : NaN));
+      if (id === 'breakdown' && p && typeof p.vaOffset === 'number' && isFinite(p.vaOffset)) {
+        defaults.operating.breakdownOffset = p.vaOffset;
+      } else if (id && isFinite(va) && defaults.operating.hasOwnProperty(id)) {
+        defaults.operating[id] = va;
+      }
+    });
+  }
+
+  if (Array.isArray(spec.presets.doping)) {
+    spec.presets.doping.forEach(function (d) {
+      var id = d && (d.id || d.key || d.preset);
+      var logNa = d && (typeof d.logNa === 'number' ? d.logNa : (typeof d.logNA === 'number' ? d.logNA : NaN));
+      var logNd = d && (typeof d.logNd === 'number' ? d.logNd : (typeof d.logND === 'number' ? d.logND : NaN));
+      if (id && isFinite(logNa) && isFinite(logNd) && defaults.doping.hasOwnProperty(id)) {
+        defaults.doping[id] = { logNa: logNa, logNd: logNd };
+      }
+    });
+  }
+
+  return defaults;
+}
+
+/**
  * Apply state to UI sliders, telemetry readouts, 3D meshes, flow particles, and schematic
  */
 function applyDiodeState() {
   var state = window.getDiodeState();
+  var presets = getDiodePresets();
 
   // 1. Update Bias Voltage Slider & Value
   var vaSlider = document.getElementById('va-slider');
@@ -118,12 +209,12 @@ function applyDiodeState() {
 
   document.querySelectorAll('.doping-preset-btn').forEach(function (btn) {
     var type = btn.dataset.doping;
-    var match = false;
-    if (type === 'standard') match = Math.abs(currentLogNa - 17.0) < 0.05 && Math.abs(currentLogNd - 16.0) < 0.05;
-    else if (type === 'zener') match = Math.abs(currentLogNa - 18.5) < 0.05 && Math.abs(currentLogNd - 18.5) < 0.05;
-    else if (type === 'symmetric') match = Math.abs(currentLogNa - 16.0) < 0.05 && Math.abs(currentLogNd - 16.0) < 0.05;
+    var dp = presets.doping[type];
+    var match = dp ? (Math.abs(currentLogNa - dp.logNa) < 0.05 && Math.abs(currentLogNd - dp.logNd) < 0.05) : false;
     btn.classList.toggle('active', match);
   });
+
+  syncAllSliderTracks();
 
   // 6. Docked Panel Telemetry Readouts
   var rVa = document.getElementById('tele-va');
@@ -275,15 +366,12 @@ function initLogicControls() {
     presetSeg.querySelectorAll('button').forEach(function (btn) {
       btn.addEventListener('click', function () {
         var p = btn.dataset.preset;
+        var presets = getDiodePresets();
         if (p === 'breakdown') {
           var state = window.getDiodeState();
-          currentVa = -(state.vbr + 0.5);
-        } else if (p === 'reverse') {
-          currentVa = -5.0;
-        } else if (p === 'equilibrium') {
-          currentVa = 0.0;
-        } else if (p === 'forward') {
-          currentVa = 0.70;
+          currentVa = Math.max(-20.0, -state.vbr + presets.operating.breakdownOffset);
+        } else if (presets.operating.hasOwnProperty(p)) {
+          currentVa = presets.operating[p];
         }
         applyDiodeState();
       });
@@ -297,19 +385,81 @@ function initLogicControls() {
       dopingPresetBtns.forEach(function (b) { b.classList.remove('active'); });
       btn.classList.add('active');
       var type = btn.dataset.doping;
-      if (type === 'standard') {
-        currentLogNa = 17.0; // 10^17 cm^-3
-        currentLogNd = 16.0; // 10^16 cm^-3 (Avalanche breakdown > 6V)
-      } else if (type === 'zener') {
-        currentLogNa = 18.5; // 3x10^18 cm^-3
-        currentLogNd = 18.5; // 3x10^18 cm^-3 (Heavy doping -> Zener breakdown < 5V)
-      } else if (type === 'symmetric') {
-        currentLogNa = 16.0;
-        currentLogNd = 16.0;
+      var dp = getDiodePresets().doping[type];
+      if (dp) {
+        currentLogNa = dp.logNa;
+        currentLogNd = dp.logNd;
       }
       applyDiodeState();
     });
   });
 
+  // 7. Delegated progress-track sync for ALL workbench range sliders (including explode & scrub)
+  var wbEl = document.getElementById('left-workbench');
+  if (wbEl && typeof wbEl.addEventListener === 'function') {
+    wbEl.addEventListener('input', function (e) {
+      var target = e && e.target;
+      if (target && target.type === 'range') {
+        syncSliderTrack(target);
+      }
+    });
+  }
+  var btnResetCam = document.getElementById('btn-reset-cam');
+  if (btnResetCam && typeof btnResetCam.addEventListener === 'function') {
+    btnResetCam.addEventListener('click', function () {
+      setTimeout(syncAllSliderTracks, 0);
+    });
+  }
+
+  // 8. Register self-contained Parameter Info Modal entries (VA, NA, ND, T)
+  if (typeof window !== 'undefined' && window.DiodeParamInfo && typeof window.DiodeParamInfo.register === 'function') {
+    window.DiodeParamInfo.register({
+      va: {
+        title: 'Applied Bias Voltage (V<sub>A</sub>)',
+        param: 'Anode-to-Cathode Terminal Potential: −20.00 V to +0.80 V (step 0.05 V)',
+        formula: 'V<sub>eff</sub> = max(V<sub>bi</sub> − V<sub>A</sub>, 0.05 V) &nbsp;|&nbsp; I ≈ I<sub>s</sub>·[exp(V<sub>j</sub> / nV<sub>t</sub>) − 1]',
+        increase: 'Lowers the electrostatic barrier (<code>V<sub>bi</sub> − V<sub>A</sub></code>), shrinks depletion width <code>W</code> and <code>|E<sub>max</sub>|</code>, and above ~0.5–0.7 V drives exponential forward majority-carrier injection limited by bulk series resistance <code>R<sub>s</sub></code>.',
+        decrease: 'Widens the barrier to <code>V<sub>bi</sub> + |V<sub>A</sub>|</code>, expanding <code>W</code> and raising <code>|E<sub>max</sub>|</code>. Once <code>|V<sub>A</sub>| ≥ V<sub>BR</sub></code>, the junction enters reverse breakdown via Zener tunneling or Avalanche multiplication.',
+        tradeoff: 'Forward overdrive reduces voltage drop per unit width but raises power dissipation (<code>P = I·V<sub>A</sub></code>) and self-heating. High reverse bias increases standoff margin and lowers junction capacitance <code>C<sub>j</sub> = ε<sub>s</sub>A/W</code>, while pushing the junction closer to critical field <code>E<sub>crit</sub></code> and breakdown.',
+        theorySection: 'diode-biasing'
+      },
+      na: {
+        title: 'Acceptor Doping Concentration (N<sub>A</sub>)',
+        param: 'P-Side Boron Acceptor Density (log scale): 1.0×10¹⁵ to 1.0×10¹⁹ cm⁻³',
+        formula: 'q·N<sub>A</sub>·x<sub>p</sub> = q·N<sub>D</sub>·x<sub>n</sub> &nbsp;|&nbsp; N<sub>eff</sub> = (N<sub>A</sub>·N<sub>D</sub>) / (N<sub>A</sub> + N<sub>D</sub>)',
+        increase: 'Raises <code>V<sub>bi</sub></code> logarithmically via <code>V<sub>t</sub>·ln(N<sub>A</sub>N<sub>D</sub>/n<sub>i</sub>²)</code>, pulls depletion penetration out of the P-side (<code>x<sub>p</sub>/x<sub>n</sub> = N<sub>D</sub>/N<sub>A</sub></code>), increases <code>N<sub>eff</sub></code>, and pushes <code>V<sub>BR</sub></code> lower toward Zener operation if <code>N<sub>D</sub></code> is also high.',
+        decrease: 'Extends depletion width <code>x<sub>p</sub></code> deeper into the P-side, lowers <code>V<sub>bi</sub></code> slightly, reduces peak junction field <code>|E<sub>max</sub>|</code>, and raises <code>V<sub>BR</sub></code> toward Avalanche breakdown.',
+        tradeoff: 'In a one-sided P⁺N diode (<code>N<sub>A</sub> ≫ N<sub>D</sub></code>), high <code>N<sub>A</sub></code> minimizes anode contact and bulk resistance while keeping almost all depletion voltage drop in the lightly doped N-side—trading off lower breakdown voltage if both sides become heavily doped.',
+        theorySection: 'diode-formation'
+      },
+      nd: {
+        title: 'Donor Doping Concentration (N<sub>D</sub>)',
+        param: 'N-Side Phosphorus Donor Density (log scale): 1.0×10¹⁵ to 1.0×10¹⁹ cm⁻³',
+        formula: 'W = √[(2ε<sub>s</sub>/q)·(1/N<sub>A</sub> + 1/N<sub>D</sub>)·(V<sub>bi</sub> − V<sub>A</sub>)] &nbsp;|&nbsp; V<sub>BR0</sub> ∝ N<sub>eff</sub><sup>−0.75</sup>',
+        increase: 'Narrows <code>x<sub>n</sub></code> and total depletion width <code>W</code>, boosts peak electric field <code>|E<sub>max</sub>| = 2(V<sub>bi</sub> − V<sub>A</sub>)/W</code>, raises <code>V<sub>bi</sub></code> logarithmically, and steeply reduces <code>V<sub>BR</sub></code> (triggering band-to-band Zener tunneling when <code>V<sub>BR</sub> &lt; 5 V</code>).',
+        decrease: 'Widens <code>x<sub>n</sub></code> and total <code>W</code>, lowers junction capacitance <code>C<sub>j</sub> = ε<sub>s</sub>A/W</code>, relaxes <code>|E<sub>max</sub>|</code>, and pushes <code>V<sub>BR</sub></code> higher into the Avalanche regime.',
+        tradeoff: 'Lightly doped N-regions give high reverse blocking voltage and low capacitance (ideal for power rectifiers and RF varactors), but increase quasi-neutral bulk series resistance <code>R<sub>s</sub></code>. Heavy doping yields crisp low-voltage Zener references at the cost of higher capacitance and tunneling leakage.',
+        theorySection: 'diode-vbi-depletion'
+      },
+      temp: {
+        title: 'Junction Temperature (T)',
+        param: 'Lattice Temperature: 250 K (−23 °C) to 400 K (+127 °C, step 1 K)',
+        formula: 'E<sub>g</sub>(T) = 1.170 − 4.73×10⁻⁴T²/(T + 636) &nbsp;|&nbsp; V<sub>BR</sub>(T) = V<sub>BR0</sub>·[1 + α<sub>T</sub>(T − 300)]',
+        increase: 'Narrows silicon bandgap <code>E<sub>g</sub></code>, raises thermal voltage <code>V<sub>t</sub> = kT/q</code>, elevates <code>n<sub>i</sub></code> and reverse saturation current <code>I<sub>s</sub></code>, lowers <code>V<sub>bi</sub></code>, and shifts breakdown <b>down</b> for Zener (<code>α<sub>T</sub> &lt; 0</code>) or <b>up</b> for Avalanche (<code>α<sub>T</sub> &gt; 0</code>, stronger phonon scattering).',
+        decrease: 'Widens <code>E<sub>g</sub></code>, suppresses <code>n<sub>i</sub></code> and leakage current <code>I<sub>s</sub></code> by orders of magnitude, slightly raises <code>V<sub>bi</sub></code> and forward turn-on voltage (~−2 mV/K), and reverses the breakdown temperature drift.',
+        tradeoff: 'Self-heating in forward bias lowers turn-on voltage, risking current crowding and thermal runaway in parallel diodes. Avalanche diodes thermally self-stabilize (positive tempco), and 5–6 V mixed Zener–Avalanche diodes achieve near-zero drift (<code>α<sub>T</sub> ≈ 0</code>) for precision voltage references.',
+        theorySection: 'diode-breakdown'
+      }
+    });
+  }
+
+  // 9. Bind Physics Specification PDF download button (guarded for headless verification)
+  if (typeof window !== 'undefined' && window.SiliconPhysicsPDF && typeof window.SiliconPhysicsPDF.bindButton === 'function' && typeof DiodePhysics !== 'undefined' && typeof DiodePhysics.getModelSpec === 'function') {
+    window.SiliconPhysicsPDF.bindButton('#btn-pdf-download', function () {
+      return DiodePhysics.getModelSpec();
+    });
+  }
+
   applyDiodeState();
+  syncAllSliderTracks();
 }

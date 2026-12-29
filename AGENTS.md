@@ -16,7 +16,7 @@ SiliconSliders/
     │   ├── three/              # layerHighlight.ts (+ .js): userData.layerId highlight engine
     │   └── viewer/             # SiliconViewer, SiliconSelectionHighlight, SiliconAutoRotate
     └── modules/
-        ├── diodes/pn-diode/    # MAP.md — 3D PN Junction Diode + 2D junction & I-V/E(x)
+        ├── diodes/pn-diode/    # MAP.md — 3D PN Junction Diode, Band Diagram, Auto-Synced Spec PDF & I-V/E(x)
         ├── processes/oxidation/# MAP.md — Deal-Grove Thermal Oxidation (React 18 + Canvas)
         ├── mems/cantilever-beam/ # Spec README only (no JS implementation yet)
         ├── transducers/
@@ -43,5 +43,7 @@ SiliconSliders/
 - **3-State Auto-Rotate Control:** `SiliconAutoRotate` (`viewer-core.js`) mounts `#btn-auto-rotate` inside `#viewport-wrap` cycling `off` -> `cw` -> `ccw` -> `off` (`controls.autoRotateSpeed` `-2.0` / `+2.0`), auto-hidden via `MutationObserver` when `#theory-overlay`, `#schematic-overlay`, or `#junction-2d-overlay` is visible.
 - **Expandable Graph Modal:** Every 3D device module pairs its inline workbench graph canvas with `#iv-modal-backdrop` / `#iv-modal-canvas` (`openIvModal`/`closeIvModal` or `openModal`/`closeModal`), `ResizeObserver` DPI rescaling, interactive pointer scrubbing, and `Escape`/backdrop dismissal.
 - **Offline Process Tour:** `build-anim.js` drives `FAB_STEPS` drop-down fabrication playback (`dropOffsets` Y-animation, smooth camera lerp, `#tour-banner` step badge/progress) completely offline, forces Cutoff/Equilibrium and suppresses carrier particles during playback, and restores prior bias on exit/reset.
+- **Shared Physics Verification PDF (`src/shared/js/physics-pdf.js`):** Zero-dependency pure-JS PDF 1.4 generator (`window.SiliconPhysicsPDF`) shared across all 10 simulator modules (`pn-diode`, 4 MOSFETs, 2 CMOS cells, `oxidation`, `lvdt`, `thermistor`). Each module ships its own `js/physics.js` exporting canonical `MODEL_SPEC` / `getModelSpec()` (single source of truth; zero fabricated citations — only `pn-diode` includes its 4 verified references, all other 9 omit `references` completely) and exposes a single clean `Download Physics PDF` button in the `THEORY` tab (`#0d9488` teal for CAD, `#0284c7` blue/cyan for Process/Transducers). Works identically on GitHub Pages, `dev-server.js`, and `file://`.
+- **Self-Contained Module Features:** Keep module-specific utilities independent when requested (e.g., `pn-diode` ships its own `js/param-info.js` parameter modal).
 - **Theme Sync:** When no user preference is stored, `ViewerTheme` / `theme.js` picks `'light'` for `06:00–17:59` and `'dark'` for `18:00–05:59`, mirroring manual overrides across storage keys and invoking `applySceneTheme` + `updateMaterialsTheme`.
 - **3-Stage Process Guided Tour:** All Process Engineering Lab modules integrate `shared/css/guided-tour.css` + `shared/js/guided-tour.js` with a top-right `#btn-guided-tour` (`? Tour`) button, `siliconsliders_process_tour_seen` storage key, and the 4-step `Theory → Sliders (with .ss-tour-corr-list Parameter Correspondence & Peek Mode) → Playback/Wafer Cross-Section → Industry` sequence (`src/modules/processes/README.md`).
