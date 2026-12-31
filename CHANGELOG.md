@@ -1,0 +1,37 @@
+# Change History
+
+Newest first. Each entry says what changed, why, and what not to undo. Add one for every behavior change (see `AGENTS.md`). Hashes are git commits.
+
+## 2026-12-31: PN diode
+
+**Docs and Theory tab**
+- Theory tab: added the zero-bias balance, the hole-share formula, the 10% injection test, the 5-6 V mixed breakdown range, and section 7 on reading the 3D and 2D views.
+- Added this file, plus matching rules in `AGENTS.md` and the module `MAP.md`.
+
+**Carrier motion in 3D and 2D (`59a5b8c`)**
+- 3D dots now stay inside silicon and pass under the trench oxide. Metal and silicide glow, with current arrows above the pads. Before, dots were drawn where carriers cannot be.
+- Forward carriers cross and recombine on the far side; reverse and breakdown pairs start in the depletion region; at 0 V equal numbers cross each way.
+- Both sides show equal numbers of fixed ions, because `NA*xp = ND*xn`. The 3D ion layer starts off.
+- P is blue and N is green in the graphs, ions and labels too.
+- Explode Y starts and resets at 0%. Any explode hides the 3D carriers.
+- Do not route dots through oxide or metal, and do not use orange for P or blue for N.
+
+**Current model (`6d6aff9`, `MODEL_SPEC` 2.2.0)**
+- Added generation and recombination in the depletion region, `Igr = q*A*ni*W/(2*tau)`. It sets the reverse leakage (about 240 pA at -5 V with default doping, against 6 fA from diffusion alone) and the low-voltage forward current.
+- `N_IDEALITY` went from 1.05 to 1.0, because recombination is now its own term with ideality 2.
+- The forward solver uses bisection instead of Newton-Raphson.
+- Added `holeShare`, and a warning when injection passes 10% of the lighter doping.
+- Formulas in the info popups use the junction voltage `Vj`, not `VA`.
+
+**Breakdown, saturation current and bands (`a70daba`, `MODEL_SPEC` 2.1.0)**
+- Breakdown is the bias where `|Emax|` reaches `Ecrit`. This replaced a separate power-law fit that could disagree with the field plot.
+- The temperature coefficient is one smooth curve, `0.0011*(1 - 5 V/VBR0)`: negative below 5 V, positive above.
+- `Is` follows `NA`, `ND` and `ni`. This replaced a fixed 1 pA reference (`IS_REF`, removed). Junction area is now 1 mm x 1 mm.
+- `W`, `Emax` and the bands use `Vj = VA - I*Rs`.
+- Default doping is `NA = 1e18`, `ND = 1e17` cm^-3.
+
+## 2026-12-31: Depletion-mode PMOS (`79819a9`)
+
+- Short-channel roll-off and DIBL now push the positive `VTH,p` further positive. Before, they pulled it toward 0 V, so current fell as `VSD` rose in saturation.
+- The `+0.40 V` floor became a `+1.12 V` ceiling, so `VGS = +1.20 V` still turns the device off.
+- `scripts/verify-devices.ts` checks the sign of the saturation current slope.

@@ -43,7 +43,11 @@
 - **Colors:** blue = P-type and green = N-type in every view, graph and ion marker.
 - **Carrier dots (3D):** only inside silicon, never in oxide, silicide, plugs, metal or air. Paths pass under the 0.8-deep trench oxide. Metal shows current by glow and arrows. Dots fade out when any Explode slider leaves 0%. Fixed ions are a layer that starts off.
 - **Carrier dots (2D):** forward carriers cross and recombine on the other side; reverse pairs start in the depletion region; at 0 V equal numbers cross each way. Dot counts show direction and trend, not real density.
-
+- **Junction voltage:** `W`, `Emax`, the bands and injection use `Vj = VA - I*Rs` (`junctionVoltage`), never `VA` directly.
+- **Two current terms:** `N_IDEALITY` stays 1.0 because recombination (ideality 2) is its own term, `depletionGenerationCurrent`. Do not raise it to imitate recombination.
+- **Layer defaults:** use `restoreLayerDefaults()` (reads `LAYERS_LIST[].visible`) instead of ticking every layer on, or the ion layer turns on by mistake. Explode Y resets to 0%, since carriers show only when assembled.
+- **Theory tab must follow the model:** sections `#diode-biasing`, `#diode-shockley`, `#diode-breakdown` and `#diode-pictures` in `index.html` quote equations and numbers from `physics.js` and the carrier rules from `flow.js` / `view-2d-junction.js`. They are hand-written, unlike the PDF, so update them in the same commit.
+- **Past changes:** see `CHANGELOG.md` at the repo root before changing physics or carrier motion.
 - **Depletion Shell Depth & Ordering:** `diodeMaterials.depletion` MUST keep `transparent: true, depthWrite: false` with `renderOrder = 4` on `depletionShellMesh`; `depOuterTopLoop`/`depInnerTopLoop` sit at `yTop = 0.008` to remain visible above silicon without Z-fighting.
 - **Z-Fighting Micro-Offsets:** `nwellMesh` sits at top `+0.002`, `pTubMesh` and `nTapMesh` sit at top `+0.004`, and `stiMesh` / `ild*` use `polygonOffset` (`-1.0` / `-1.5`) with `depthWrite: false` on translucent dielectrics.
 - **Layer Toggle Keys (`LAYERS_LIST`):** `substrate`, `nwell`, `active`, `depletion`, `ions`, `field`, `passivation`, `silicide`, `contact`, `metal` (`labels` is included in `LAYER_KEYS` for tour/toggleLabels).

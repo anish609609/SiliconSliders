@@ -29,6 +29,7 @@ $$V_{BR0} = \frac{\varepsilon_s E_{crit}^2}{2 q N_{\text{eff}}} - V_{bi}, \quad 
 - Saturation current follows doping: $I_s = qAn_i^2\left(\frac{D_n}{L_n N_A} + \frac{D_p}{L_p N_D}\right)$.
 - Forward bias: $I = I_s \left(e^{\frac{q V_j}{k T}} - 1\right) + \frac{qAn_iW}{2\tau}\left(e^{\frac{q V_j}{2kT}} - 1\right)$ with $V_j = V_A - I R_s$.
 - Reverse leakage: the depletion-region term $\frac{qAn_iW}{2\tau}$ dominates at $300\text{ K}$ and grows with $W$.
+- Hole share of the injected current: $\frac{\sqrt{D_p}/N_D}{\sqrt{D_n}/N_A + \sqrt{D_p}/N_D}$, used to choose which carriers the 3D and 2D views inject.
 - Above 10% injection the page warns that the low-level model overestimates the current.
 - Reverse breakdown ($V_A \le -V_{BR}$): Smooth exponential turn-on leading into series-resistance linear limit without numerical divergence.
 

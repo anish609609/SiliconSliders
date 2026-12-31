@@ -490,6 +490,7 @@
               <a href="#diode-shockley" class="theory-jump-chip">4. Shockley Equation</a>
               <a href="#diode-breakdown" class="theory-jump-chip">5. Zener vs. Avalanche</a>
               <a href="#diode-fields" class="theory-jump-chip">6. Electric Field &amp; Capacitance</a>
+              <a href="#diode-pictures" class="theory-jump-chip">7. Reading the 3D &amp; 2D Views</a>
             </div>
           </div>
 
@@ -585,6 +586,13 @@
                 <p class="theory-subcard-desc">Negative voltage applied to the Anode widens the barrier to <code>(V<sub>bi</sub> + |V<sub>A</sub>|)</code>. The depletion width <code>W</code> expands, pulling majority carriers further away from the metallurgical junction. Majority conduction is quenched, and only a small leakage current flows: electron-hole pairs created by heat, mostly inside the depletion region, are pulled apart by the field.</p>
               </div>
             </div>
+            <p class="theory-p">
+              <b>Zero bias (V<sub>A</sub> = 0):</b> carriers still cross the junction. For each type, as many diffuse over the barrier as the field sweeps back, so the net current is exactly zero.<br><br><b>Which carrier does the work in forward bias:</b> the heavier-doped side injects more. With the same lifetime on both sides, the share of the injected (diffusion) current carried by holes is:
+            </p>
+            <div class="theory-formula-box">
+              <div class="theory-formula-main">Hole share = (√D<sub>p</sub> / N<sub>D</sub>) / [ √D<sub>n</sub> / N<sub>A</sub> + √D<sub>p</sub> / N<sub>D</sub> ]</div>
+              <div class="theory-formula-sub">About 89% for N<sub>A</sub> = 10¹⁸, N<sub>D</sub> = 10¹⁷ cm⁻³ &nbsp;·&nbsp; about 44% for equal doping, because electrons diffuse faster (D<sub>n</sub> = 20, D<sub>p</sub> = 12 cm²/s)</div>
+            </div>
           </article>
 
           <!-- Section 4: Shockley Diode Equation -->
@@ -601,7 +609,7 @@
               <div class="theory-formula-sub">I<sub>s</sub>(T) = q·A · [ (D<sub>p</sub>·p<sub>n0</sub> / L<sub>p</sub>) + (D<sub>n</sub>·n<sub>p0</sub> / L<sub>n</sub>) ] ∝ T³ · exp(-E<sub>g</sub> / kT) &nbsp;·&nbsp; I<sub>gr</sub> = q·A·n<sub>i</sub>·W / 2τ</div>
             </div>
             <p class="theory-p">
-              <b>Two slopes:</b> below about 0.5 V the recombination term leads and current rises tenfold every 120 mV (ideality 2). Above it diffusion leads and current rises tenfold every 60 mV (ideality 1). In reverse bias the second term becomes generation: pairs created in the depletion region give about 240 pA at −5 V, against 6 fA from diffusion alone.<br><br><b>Low-level injection:</b> both terms assume injected carriers stay far below the doping. The panel warns above 10%, where the real current is lower than shown.<br><br><b>High Current Series Resistance (Rs):</b> At high forward biases (<code>V<sub>A</sub> &gt; 0.7 V</code>), substantial current produces an ohmic voltage drop across the quasi-neutral bulk silicon and metal contact interfaces: <code>V<sub>junction</sub> = V<sub>A</sub> - I · R<sub>s</sub></code>. This transitions the exponential I-V curve into a linear series-resistance slope, preventing non-physical infinite current.
+              <b>Two slopes:</b> below about 0.5 V the recombination term leads and current rises tenfold every 120 mV (ideality 2). Above it diffusion leads and current rises tenfold every 60 mV (ideality 1). In reverse bias the second term becomes generation: pairs created in the depletion region give about 240 pA at −5 V, against 6 fA from diffusion alone.<br><br><b>Low-level injection:</b> both terms assume injected carriers stay far below the doping. The panel warns when the injected density at the depletion edge, <code>(n<sub>i</sub>² / N<sub>light</sub>)·exp(q·V<sub>j</sub> / kT)</code>, passes 10% of the lighter doping <code>N<sub>light</sub></code>. Beyond that the real current is lower than shown.<br><br><b>High Current Series Resistance (Rs):</b> At high forward biases (<code>V<sub>A</sub> &gt; 0.7 V</code>), substantial current produces an ohmic voltage drop across the quasi-neutral bulk silicon and metal contact interfaces: <code>V<sub>junction</sub> = V<sub>A</sub> - I · R<sub>s</sub></code>. This transitions the exponential I-V curve into a linear series-resistance slope, preventing non-physical infinite current.
             </p>
           </article>
 
@@ -661,6 +669,9 @@
               <div class="theory-formula-main">Breakdown when |E<sub>max</sub>| = E<sub>crit</sub>: &nbsp;V<sub>BR0</sub> = ε<sub>s</sub>·E<sub>crit</sub>² / (2·q·N<sub>eff</sub>) - V<sub>bi</sub></div>
               <div class="theory-formula-sub">Effective Doping: N<sub>eff</sub> = (N<sub>A</sub> · N<sub>D</sub>) / (N<sub>A</sub> + N<sub>D</sub>) &nbsp;·&nbsp; V<sub>BR</sub>(T) = V<sub>BR0</sub> · [ 1 + α<sub>T</sub> · (T - 300K) ] &nbsp;·&nbsp; α<sub>T</sub> = 0.0011 · (1 - 5 V / V<sub>BR0</sub>)</div>
             </div>
+            <p class="theory-p">
+              <b>Between 5 and 6 V</b> both mechanisms create pairs, and the breakdown voltage hardly moves with temperature. In every case the field pulls each new pair apart: the hole goes to the anode and the electron to the cathode.
+            </p>
           </article>
 
           <!-- Section 6: Electric Field & Capacitance -->
@@ -685,6 +696,46 @@
                 </div>
               </div>
             </div>
+          </article>
+
+          <!-- Section 7: How the 3D and 2D views show this physics -->
+          <article id="diode-pictures" class="theory-card">
+            <div class="theory-card-header">
+              <h3 class="theory-card-title">7. Reading the 3D &amp; 2D Views</h3>
+              <span class="theory-card-tag">Direction &amp; Trend, Not To Scale</span>
+            </div>
+            <p class="theory-p">
+              Blue is P-type and green is N-type everywhere. Holes are crimson and electrons are saffron. The dots follow the model&apos;s regime, current and hole share, but their number and speed only show direction and trend.
+            </p>
+            <div class="theory-grid-2">
+              <div class="theory-subcard">
+                <span class="theory-subcard-title">Zero Bias</span>
+                <p class="theory-subcard-desc">A few carriers cross each way at the same rate, so the net current is zero.</p>
+              </div>
+              <div class="theory-subcard">
+                <span class="theory-subcard-title">Forward Bias</span>
+                <p class="theory-subcard-desc">Injected holes recombine in the N-side and injected electrons in the P-side, in the ratio set by the hole share above.</p>
+              </div>
+              <div class="theory-subcard">
+                <span class="theory-subcard-title">Reverse Bias</span>
+                <p class="theory-subcard-desc">Rare pairs appear inside the depletion region. Holes drift to the anode and electrons to the cathode.</p>
+              </div>
+              <div class="theory-subcard">
+                <span class="theory-subcard-title">Breakdown</span>
+                <p class="theory-subcard-desc">Zener pairs appear by tunneling at the junction. In avalanche, fast carriers knock new pairs loose. Many pairs now carry a large current.</p>
+              </div>
+              <div class="theory-subcard">
+                <span class="theory-subcard-title">Dots Stay Inside Silicon</span>
+                <p class="theory-subcard-desc">In 3D, carriers pass under the trench oxide and never enter oxide or air. Metal and silicide carry electrons only, so those parts glow and arrows above the pads show conventional current.</p>
+              </div>
+              <div class="theory-subcard">
+                <span class="theory-subcard-title">Fixed Ions</span>
+                <p class="theory-subcard-desc">Both sides show the same number of ions, because <code>q · N<sub>A</sub> · x<sub>p</sub> = q · N<sub>D</sub> · x<sub>n</sub></code>. Ions never move. In 3D their layer starts off; turn it on in the Layers tab.</p>
+              </div>
+            </div>
+            <p class="theory-p">
+              Moving any Explode slider hides the 3D carriers, because a device in pieces carries no current.
+            </p>
           </article>
         </div>
       </div>

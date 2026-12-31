@@ -7,6 +7,7 @@
 ```text
 SiliconSliders/
 ├── index.html                  # Landing hub
+├── CHANGELOG.md                # What changed, why, and what not to undo
 ├── dev-server.js               # Static server + /api/voice-assistant proxy
 ├── package.json                # npm run verify -> node scripts/verify-devices.ts
 ├── scripts/verify-devices.ts   # Automated 7-device audit (tree, highlight, tour, physics)
@@ -35,6 +36,8 @@ SiliconSliders/
 
 ## Global Conventions
 
+- **Change History:** Read `CHANGELOG.md` before changing a module's physics or visuals. Every behavior change adds an entry there and updates, in the same commit, that module's `MAP.md`, `README.md` (if it has one) and the hand-written `THEORY` tab text in its `index.html`. The physics PDF updates itself from `MODEL_SPEC`; the Theory tab does not.
+- **Verify on older Node:** `npm run verify` needs a Node version that runs `.ts` files directly. If it fails with `ERR_UNKNOWN_FILE_EXTENSION` (seen on v22.16.0), run `node --experimental-strip-types scripts/verify-devices.ts`.
 - **Verification Gate:** Always run `npm run verify` (`scripts/verify-devices.ts`) after code changes and fix all failures before completing a task.
 - **License & Stack:** Apache-2.0 (`LICENSE`). Zero-bundler browser globals (`THREE` r128, `OrbitControls`, `window.*`), except `oxidation/` (React 18 + Babel standalone + Tailwind CDN) and `materialPalette.js` / `layerHighlight.ts` (ESM + `globalThis` registration).
 - **Three.js Materials & `depthWrite`:** Doping color convention is strict: **Blue = P-Type**, **Green = N-Type**, with intensity scaling Substrate < Well < SDE < Implant (`src/shared/materialPalette.js`). Translucent volumes (depletion shells, channels, oxides, highlight overlays, sprites) MUST set `transparent: true, depthWrite: false` and explicit `renderOrder`. Coplanar stacked slabs require progressive Y micro-offsets (`+0.002` to `+0.009`) and `polygonOffset` to prevent Z-fighting.
