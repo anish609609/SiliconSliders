@@ -7,6 +7,7 @@ Newest first. Each entry says what changed, why, and what not to undo. Add one f
 - The homepage and all 10 module pages now show the round blue steel logo from the Instagram profile in the browser tab. Before, no icon was set, so browsers showed a globe.
 - Added `favicon.ico` (16, 32, 48 px), `src/shared/icons/icon-192.png` and `src/shared/icons/apple-touch-icon.png`.
 - The owner chose the full logo with "14", "28.085", "Si" and "Sliders", even though the small text blurs at tab size. Do not simplify it to "Si" alone: that version was turned down.
+- The homepage top bar shows the same logo left of "SiliconSliders" (`.brand-logo`, 40 px, 36 px on phones).
 
 ## 2026-12-31: PN diode
 
