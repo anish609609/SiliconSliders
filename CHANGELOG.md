@@ -2,6 +2,11 @@
 
 Newest first. Each entry says what changed, why, and what not to undo. Add one for every behavior change (see `AGENTS.md`). Hashes are git commits.
 
+## 2026-12-31: YouTube and Instagram links
+
+- The homepage footer now links to `https://www.youtube.com/@SiliconSliders` and `https://www.instagram.com/siliconsliders/`, left of the GitHub link. Each has an icon and a name. Module pages are unchanged.
+- Footer links are 44 px tall so they are easy to tap. The footer padding went from 32 px to 20 px to make room; do not shrink the links to get the space back.
+
 ## 2026-12-31: Site icon
 
 - The homepage and all 10 module pages now show the round blue steel logo from the Instagram profile in the browser tab. Before, no icon was set, so browsers showed a globe.

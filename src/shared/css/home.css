@@ -790,7 +790,7 @@
 /* Site Footer */
 .site-footer {
   border-top: 1px solid var(--border-color);
-  padding: 32px 0;
+  padding: 20px 0;
   font-size: 13px;
   color: var(--text-muted);
   background: var(--bg-page);
@@ -817,6 +817,10 @@
 }
 
 .footer-link {
+  display: inline-flex;
+  align-items: center;
+  gap: 7px;
+  min-height: 44px;
   color: var(--text-muted);
   text-decoration: none;
   font-size: 12px;
@@ -826,6 +830,10 @@
 
 .footer-link:hover {
   color: var(--text-heading);
+}
+
+.footer-icon {
+  flex: none;
 }
 
 /* Responsive Breakpoints */
