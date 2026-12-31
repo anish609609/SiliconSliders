@@ -4,6 +4,9 @@
 <meta charset="UTF-8">
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
 <title>PN Junction Diode — 3D Physical CAD, Depletion &amp; Breakdown Simulation</title>
+<link rel="icon" href="../../../../favicon.ico" sizes="16x16 32x32 48x48">
+<link rel="icon" type="image/png" href="../../../../src/shared/icons/icon-192.png" sizes="192x192">
+<link rel="apple-touch-icon" href="../../../../src/shared/icons/apple-touch-icon.png">
 <script>
   (function(){
     try {
@@ -160,9 +163,9 @@
               <span class="wb-section-title">DOPING PRESET</span>
             </div>
             <div class="seg wb-presets dp-presets doping-presets-grid" id="doping-preset-seg">
-              <button data-doping="standard" class="dp-preset-btn doping-preset-btn active" title="NA=10¹⁷, ND=10¹⁶ (Avalanche VBR > 6V)">STANDARD</button>
+              <button data-doping="standard" class="dp-preset-btn doping-preset-btn active" title="NA=10¹⁸, ND=10¹⁷ (Avalanche VBR ≈ 11 V)">STANDARD</button>
               <button data-doping="zener" class="dp-preset-btn doping-preset-btn" title="NA=3×10¹⁸, ND=3×10¹⁸ (Heavy Doping, Zener VBR < 5V)">ZENER (HEAVY)</button>
-              <button data-doping="symmetric" class="dp-preset-btn doping-preset-btn" title="NA=10¹⁶, ND=10¹⁶ (Symmetric Junction)">SYMMETRIC</button>
+              <button data-doping="symmetric" class="dp-preset-btn doping-preset-btn" title="NA=10¹⁷, ND=10¹⁷ (Symmetric Junction)">SYMMETRIC</button>
             </div>
 
             <!-- 4 Interactive Physics Sliders -->
@@ -188,9 +191,9 @@
                       <svg class="diode-info-glyph" viewBox="0 0 14 14" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><line x1="7" y1="6.2" x2="7" y2="11"></line><circle cx="7" cy="3.2" r="1.1" fill="currentColor" stroke="none"></circle></svg>
                     </button>
                   </span>
-                  <span class="dp-slider-val" id="na-val">1.0×10¹⁷ cm⁻³</span>
+                  <span class="dp-slider-val" id="na-val">1.0×10¹⁸ cm⁻³</span>
                 </div>
-                <input type="range" id="na-slider" min="15.0" max="19.0" step="0.1" value="17.0" title="Acceptor Doping NA (10^15 to 10^19 cm^-3, log scale)">
+                <input type="range" id="na-slider" min="15.0" max="19.0" step="0.1" value="18.0" title="Acceptor Doping NA (10^15 to 10^19 cm^-3, log scale)">
               </div>
 
               <div class="dp-slider-row">
@@ -201,9 +204,9 @@
                       <svg class="diode-info-glyph" viewBox="0 0 14 14" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><line x1="7" y1="6.2" x2="7" y2="11"></line><circle cx="7" cy="3.2" r="1.1" fill="currentColor" stroke="none"></circle></svg>
                     </button>
                   </span>
-                  <span class="dp-slider-val" id="nd-val">1.0×10¹⁶ cm⁻³</span>
+                  <span class="dp-slider-val" id="nd-val">1.0×10¹⁷ cm⁻³</span>
                 </div>
-                <input type="range" id="nd-slider" min="15.0" max="19.0" step="0.1" value="16.0" title="Donor Doping ND (10^15 to 10^19 cm^-3, log scale)">
+                <input type="range" id="nd-slider" min="15.0" max="19.0" step="0.1" value="17.0" title="Donor Doping ND (10^15 to 10^19 cm^-3, log scale)">
               </div>
 
               <div class="dp-slider-row">
@@ -256,32 +259,32 @@
                 </div>
                 <div class="iv-item">
                   <span class="iv-k">V<sub>bi</sub></span>
-                  <span class="iv-v" id="tele-vbi">0.78 V</span>
+                  <span class="iv-v" id="tele-vbi">0.89 V</span>
                 </div>
                 <div class="iv-item">
                   <span class="iv-k">Depletion W</span>
-                  <span class="iv-v" id="tele-w">350 nm</span>
+                  <span class="iv-v" id="tele-w">113 nm</span>
                 </div>
                 <div class="iv-item">
                   <span class="iv-k">x<sub>p</sub> (P-Side)</span>
-                  <span class="iv-v" id="tele-xp">35 nm</span>
+                  <span class="iv-v" id="tele-xp">10 nm</span>
                 </div>
                 <div class="iv-item">
                   <span class="iv-k">x<sub>n</sub> (N-Side)</span>
-                  <span class="iv-v" id="tele-xn">315 nm</span>
+                  <span class="iv-v" id="tele-xn">102 nm</span>
                 </div>
                 <div class="iv-item">
                   <span class="iv-k">|E<sub>max</sub>|</span>
-                  <span class="iv-v" id="tele-emax">4.4×10⁵ V/cm</span>
+                  <span class="iv-v" id="tele-emax">1.6×10⁵ V/cm</span>
                 </div>
                 <div class="iv-item">
                   <span class="iv-k">V<sub>BR</sub> (Breakdown)</span>
-                  <span class="iv-v" id="tele-vbr">12.4 V</span>
+                  <span class="iv-v" id="tele-vbr">11.4 V</span>
                 </div>
               </div>
               <div class="iv-state-line">
                 <span class="iv-k">STATE:</span>
-                <span class="iv-v-state" id="diode-state-desc">Thermal equilibrium · Barrier Vbi = 0.78V</span>
+                <span class="iv-v-state" id="diode-state-desc">Thermal equilibrium · Barrier Vbi = 0.89V</span>
               </div>
             </div>
           </div>
@@ -296,8 +299,8 @@
               <!-- Explode Sliders: Y First, then X, then Z -->
               <div class="dp-section">
                 <div class="vh-section-title">EXPLODE LAYERS</div>
-                <div class="vh-row"><label>EXPLODE Y</label><span class="val" id="explode-y-val">18%</span></div>
-                <input type="range" id="explode-y-slider" min="0" max="100" value="18">
+                <div class="vh-row"><label>EXPLODE Y</label><span class="val" id="explode-y-val">0%</span></div>
+                <input type="range" id="explode-y-slider" min="0" max="100" value="0">
                 <div class="vh-row"><label>EXPLODE X</label><span class="val" id="explode-x-val">0%</span></div>
                 <input type="range" id="explode-x-slider" min="0" max="100" value="0">
                 <div class="vh-row"><label>EXPLODE Z</label><span class="val" id="explode-z-val">0%</span></div>
@@ -490,6 +493,7 @@
               <a href="#diode-shockley" class="theory-jump-chip">4. Shockley Equation</a>
               <a href="#diode-breakdown" class="theory-jump-chip">5. Zener vs. Avalanche</a>
               <a href="#diode-fields" class="theory-jump-chip">6. Electric Field &amp; Capacitance</a>
+              <a href="#diode-pictures" class="theory-jump-chip">7. Reading the 3D &amp; 2D Views</a>
             </div>
           </div>
 
@@ -534,7 +538,7 @@
               </div>
               <div class="theory-subcard">
                 <span class="theory-subcard-title">2. Uncompensated Fixed Cores</span>
-                <p class="theory-subcard-desc">Recombination uncovers uncompensated negatively charged Boron acceptor anions (<code>N<sub>A</sub>⁻</code>) in the P-side and positively charged Phosphorus donor cations (<code>N<sub>D</sub>⁺</code>) in the N-side.</p>
+                <p class="theory-subcard-desc">As mobile carriers leave, they uncover uncompensated negatively charged Boron acceptor anions (<code>N<sub>A</sub>⁻</code>) in the P-side and positively charged Phosphorus donor cations (<code>N<sub>D</sub>⁺</code>) in the N-side.</p>
               </div>
               <div class="theory-subcard">
                 <span class="theory-subcard-title">3. Space-Charge Neutrality</span>
@@ -557,14 +561,14 @@
               The fixed ionized cores establish an internal electric field pointing from the positive donors (N-side) to the negative acceptors (P-side). This field opposes further majority carrier diffusion. At thermal equilibrium, carrier diffusion is balanced by field drift, establishing the <b>built-in potential barrier</b> <code>V<sub>bi</sub></code>:
             </p>
             <div class="theory-formula-box">
-              <div class="theory-formula-main">V<sub>bi</sub> = (k·T / q) · ln[(N<sub>A</sub> · N<sub>D</sub>) / n<sub>i</sub>²] &nbsp;≈&nbsp; 0.65 – 0.95 V</div>
+              <div class="theory-formula-main">V<sub>bi</sub> = (k·T / q) · ln[(N<sub>A</sub> · N<sub>D</sub>) / n<sub>i</sub>²] &nbsp;≈&nbsp; 0.60 – 1.07 V at 300K</div>
               <div class="theory-formula-sub">Thermal voltage: V<sub>t</sub> = kT/q = 25.85 mV at 300K &nbsp;·&nbsp; Intrinsic concentration: n<sub>i</sub> ≈ 1.0×10¹⁰ cm⁻³ in Silicon at 300K</div>
             </div>
             <p class="theory-p">
-              Solving Poisson's equation <code>d²V/dx² = -ρ(x)/ε<sub>s</sub></code> across the step space-charge profile yields the total depletion width <code>W = x<sub>p</sub> + x<sub>n</sub></code> under applied voltage <code>V<sub>A</sub></code>:
+              Solving Poisson's equation <code>d²V/dx² = -ρ(x)/ε<sub>s</sub></code> across the step space-charge profile yields the total depletion width <code>W = x<sub>p</sub> + x<sub>n</sub></code> under junction voltage <code>V<sub>j</sub></code>, the part of <code>V<sub>A</sub></code> left after the series-resistance drop:
             </p>
             <div class="theory-formula-box">
-              <div class="theory-formula-main">W = √[ (2·ε<sub>s</sub> / q) · (1/N<sub>A</sub> + 1/N<sub>D</sub>) · (V<sub>bi</sub> - V<sub>A</sub>) ]</div>
+              <div class="theory-formula-main">W = √[ (2·ε<sub>s</sub> / q) · (1/N<sub>A</sub> + 1/N<sub>D</sub>) · (V<sub>bi</sub> - V<sub>j</sub>) ]</div>
               <div class="theory-formula-sub">One-sided extensions: x<sub>p</sub> = W · N<sub>D</sub> / (N<sub>A</sub> + N<sub>D</sub>) &nbsp;·&nbsp; x<sub>n</sub> = W · N<sub>A</sub> / (N<sub>A</sub> + N<sub>D</sub>) &nbsp;·&nbsp; ε<sub>s</sub> = 11.7·ε₀</div>
             </div>
           </article>
@@ -578,12 +582,19 @@
             <div class="theory-grid-2">
               <div class="theory-subcard">
                 <span class="theory-subcard-title">Forward Bias (VA &gt; 0)</span>
-                <p class="theory-subcard-desc">Positive voltage applied to the Anode (P) lowers the electrostatic barrier from <code>V<sub>bi</sub></code> to <code>(V<sub>bi</sub> - V<sub>A</sub>)</code>. The depletion width <code>W</code> contracts. Majority holes in the P-region and electrons in the N-region easily overcome the reduced barrier, diffusing exponentially into the opposing neutral regions as injected minority carriers.</p>
+                <p class="theory-subcard-desc">Positive voltage applied to the Anode (P) lowers the electrostatic barrier from <code>V<sub>bi</sub></code> to <code>(V<sub>bi</sub> - V<sub>j</sub>)</code>, where <code>V<sub>j</sub> = V<sub>A</sub> - I·R<sub>s</sub></code> is the part of the bias that reaches the junction. The depletion width <code>W</code> contracts. Majority holes in the P-region and electrons in the N-region easily overcome the reduced barrier, diffusing exponentially into the opposing neutral regions as injected minority carriers.</p>
               </div>
               <div class="theory-subcard">
                 <span class="theory-subcard-title">Reverse Bias (-VBR &lt; VA &lt; 0)</span>
-                <p class="theory-subcard-desc">Negative voltage applied to the Anode widens the barrier to <code>(V<sub>bi</sub> + |V<sub>A</sub>|)</code>. The depletion width <code>W</code> expands, pulling majority carriers further away from the metallurgical junction. Majority conduction is quenched, and only a minute reverse saturation leakage current <code>I<sub>s</sub></code> (generated by thermal minority electron-hole pairs) drifts across the barrier.</p>
+                <p class="theory-subcard-desc">Negative voltage applied to the Anode widens the barrier to <code>(V<sub>bi</sub> + |V<sub>A</sub>|)</code>. The depletion width <code>W</code> expands, pulling majority carriers further away from the metallurgical junction. Majority conduction is quenched, and only a small leakage current flows: electron-hole pairs created by heat, mostly inside the depletion region, are pulled apart by the field.</p>
               </div>
+            </div>
+            <p class="theory-p">
+              <b>Zero bias (V<sub>A</sub> = 0):</b> carriers still cross the junction. For each type, as many diffuse over the barrier as the field sweeps back, so the net current is exactly zero.<br><br><b>Which carrier does the work in forward bias:</b> the heavier-doped side injects more. With the same lifetime on both sides, the share of the injected (diffusion) current carried by holes is:
+            </p>
+            <div class="theory-formula-box">
+              <div class="theory-formula-main">Hole share = (√D<sub>p</sub> / N<sub>D</sub>) / [ √D<sub>n</sub> / N<sub>A</sub> + √D<sub>p</sub> / N<sub>D</sub> ]</div>
+              <div class="theory-formula-sub">About 89% for N<sub>A</sub> = 10¹⁸, N<sub>D</sub> = 10¹⁷ cm⁻³ &nbsp;·&nbsp; about 44% for equal doping, because electrons diffuse faster (D<sub>n</sub> = 20, D<sub>p</sub> = 12 cm²/s)</div>
             </div>
           </article>
 
@@ -594,14 +605,14 @@
               <span class="theory-card-tag">Exponential Conduction Formulation</span>
             </div>
             <p class="theory-p">
-              The ideal current-voltage relationship of a PN junction diode is governed by the <b>Shockley diode equation</b>:
+              Current across the junction has two parts: diffusion, given by the <b>Shockley diode equation</b> (first term), and recombination inside the depletion region (second term):
             </p>
             <div class="theory-formula-box">
-              <div class="theory-formula-main">I = I<sub>s</sub>(T) · [ exp(q·V<sub>A</sub> / (n·k·T)) - 1 ]</div>
-              <div class="theory-formula-sub">I<sub>s</sub>(T) = q·A · [ (D<sub>p</sub>·p<sub>n0</sub> / L<sub>p</sub>) + (D<sub>n</sub>·n<sub>p0</sub> / L<sub>n</sub>) ] ∝ T³ · exp(-E<sub>g</sub> / kT) &nbsp;·&nbsp; Ideality factor n ≈ 1.0–1.1</div>
+              <div class="theory-formula-main">I = I<sub>s</sub>(T) · [ exp(q·V<sub>j</sub> / kT) - 1 ] + I<sub>gr</sub> · [ exp(q·V<sub>j</sub> / 2kT) - 1 ]</div>
+              <div class="theory-formula-sub">I<sub>s</sub>(T) = q·A · [ (D<sub>p</sub>·p<sub>n0</sub> / L<sub>p</sub>) + (D<sub>n</sub>·n<sub>p0</sub> / L<sub>n</sub>) ] ∝ T³ · exp(-E<sub>g</sub> / kT) &nbsp;·&nbsp; I<sub>gr</sub> = q·A·n<sub>i</sub>·W / 2τ</div>
             </div>
             <p class="theory-p">
-              <b>High Current Series Resistance (Rs):</b> At high forward biases (<code>V<sub>A</sub> &gt; 0.7 V</code>), substantial current produces an ohmic voltage drop across the quasi-neutral bulk silicon and metal contact interfaces: <code>V<sub>junction</sub> = V<sub>A</sub> - I · R<sub>s</sub></code>. This transitions the exponential I-V curve into a linear series-resistance slope, preventing non-physical infinite current.
+              <b>Two slopes:</b> below about 0.5 V the recombination term leads and current rises tenfold every 120 mV (ideality 2). Above it diffusion leads and current rises tenfold every 60 mV (ideality 1). In reverse bias the second term becomes generation: pairs created in the depletion region give about 240 pA at −5 V, against 6 fA from diffusion alone. This leakage grows with <code>W</code>, so it rises slowly with reverse bias, and it follows <code>n<sub>i</sub></code>, so it roughly doubles for every 10 K near room temperature.<br><br><b>Low-level injection:</b> both terms assume injected carriers stay far below the doping. The panel warns when the injected density at the depletion edge, <code>(n<sub>i</sub>² / N<sub>light</sub>)·exp(q·V<sub>j</sub> / kT)</code>, passes 10% of the lighter doping <code>N<sub>light</sub></code>. Beyond that the real current is lower than shown.<br><br><b>High Current Series Resistance (Rs):</b> At high forward biases (<code>V<sub>A</sub> &gt; 0.7 V</code>), substantial current produces an ohmic voltage drop across the quasi-neutral bulk silicon and metal contact interfaces: <code>V<sub>junction</sub> = V<sub>A</sub> - I · R<sub>s</sub></code>. This transitions the exponential I-V curve into a linear series-resistance slope, preventing non-physical infinite current.
             </p>
           </article>
 
@@ -609,10 +620,10 @@
           <article id="diode-breakdown" class="theory-card">
             <div class="theory-card-header">
               <h3 class="theory-card-title">5. Reverse Breakdown: Zener Tunneling vs. Avalanche Multiplication</h3>
-              <span class="theory-card-tag">Sze Empirical Formulation &amp; Tempco</span>
+              <span class="theory-card-tag">Critical Field &amp; Tempco</span>
             </div>
             <p class="theory-p">
-              When reverse bias <code>|V<sub>A</sub>|</code> reaches the critical breakdown voltage <code>V<sub>BR</sub></code>, the junction enters reverse breakdown, conducting massive current with minimal increase in voltage. Two distinct quantum-physical mechanisms govern this transition:
+              When reverse bias <code>|V<sub>A</sub>|</code> reaches the critical breakdown voltage <code>V<sub>BR</sub></code>, the junction enters reverse breakdown, conducting massive current with minimal increase in voltage. Two distinct physical mechanisms govern this transition:
             </p>
             <div class="theory-table-wrap">
               <table class="theory-table">
@@ -626,7 +637,7 @@
                 <tbody>
                   <tr>
                     <td><b>Primary Mechanism</b></td>
-                    <td>Direct band-to-band quantum mechanical electron tunneling</td>
+                    <td>Band-to-band quantum mechanical electron tunneling</td>
                     <td>Impact ionization and cascading electron-hole pair multiplication</td>
                   </tr>
                   <tr>
@@ -636,18 +647,18 @@
                   </tr>
                   <tr>
                     <td><b>Doping Requirement</b></td>
-                    <td>High doping: <code>N<sub>eff</sub> &gt; 10¹⁸ cm⁻³</code></td>
-                    <td>Moderate to low doping: <code>N<sub>eff</sub> &lt; 10¹⁷ cm⁻³</code></td>
+                    <td>High doping: <code>N<sub>eff</sub> &gt; 4×10¹⁷ cm⁻³</code></td>
+                    <td>Moderate to low doping: <code>N<sub>eff</sub> &lt; 2.8×10¹⁷ cm⁻³</code></td>
                   </tr>
                   <tr>
                     <td><b>Depletion Width (W)</b></td>
-                    <td>Extremely narrow: <code>W &lt; 10–15 nm</code></td>
-                    <td>Relatively wide: <code>W &gt; 100 nm</code></td>
+                    <td>Narrow: <code>W &lt; 140 nm</code> at breakdown. Electrons tunnel only about <code>E<sub>g</sub>/qE ≈ 8–12 nm</code> of it.</td>
+                    <td>Wider: <code>W &gt; 180 nm</code> at breakdown</td>
                   </tr>
                   <tr>
                     <td><b>Electric Field Threshold</b></td>
-                    <td>Intense: <code>|E<sub>max</sub>| &gt; 10⁶ V/cm (100 MV/m)</code></td>
-                    <td>Moderate critical field: <code>E<sub>crit</sub> ≈ 3–5 × 10⁵ V/cm</code></td>
+                    <td>Intense: <code>|E<sub>max</sub>| ≈ 0.9–1.4 × 10⁶ V/cm</code></td>
+                    <td>Moderate critical field: <code>E<sub>crit</sub> ≈ 3–8 × 10⁵ V/cm</code></td>
                   </tr>
                   <tr>
                     <td><b>Temperature Coefficient (αT)</b></td>
@@ -658,9 +669,18 @@
               </table>
             </div>
             <div class="theory-formula-box">
-              <div class="theory-formula-main">Sze Empirical Formula: V<sub>BR0</sub> ≈ 60 · (E<sub>g</sub> / 1.1 eV)<sup>1.5</sup> · (N<sub>eff</sub> / 10¹⁶ cm⁻³)<sup>-0.75</sup></div>
-              <div class="theory-formula-sub">Effective Doping: N<sub>eff</sub> = (N<sub>A</sub> · N<sub>D</sub>) / (N<sub>A</sub> + N<sub>D</sub>) &nbsp;·&nbsp; V<sub>BR</sub>(T) = V<sub>BR0</sub> · [ 1 + α<sub>T</sub> · (T - 300K) ]</div>
+              <div class="theory-formula-main">Breakdown when |E<sub>max</sub>| = E<sub>crit</sub>: &nbsp;V<sub>BR0</sub> = ε<sub>s</sub>·E<sub>crit</sub>² / (2·q·N<sub>eff</sub>) - V<sub>bi</sub></div>
+              <div class="theory-formula-sub">Effective Doping: N<sub>eff</sub> = (N<sub>A</sub> · N<sub>D</sub>) / (N<sub>A</sub> + N<sub>D</sub>) &nbsp;·&nbsp; V<sub>BR</sub>(T) = V<sub>BR0</sub> · [ 1 + α<sub>T</sub> · (T - 300K) ] &nbsp;·&nbsp; α<sub>T</sub> = 0.0011 · (1 - 5 V / V<sub>BR0</sub>)</div>
             </div>
+            <p class="theory-p">
+              <b>Between 5 and 6 V</b> both mechanisms create pairs, and the breakdown voltage hardly moves with temperature. In every case the field pulls each new pair apart: the hole goes to the anode and the electron to the cathode.
+            </p>
+            <p class="theory-p">
+              <b>Why 10¹⁹ on both sides breaks down almost at once:</b> heavy doping squeezes the built-in barrier into about 17 nm. The field is then already 1.29 × 10⁶ V/cm at 0 V, 93% of the 1.38 × 10⁶ V/cm limit, so about 0.16 V of reverse bias is enough. The trend is real, but the number is not exact: a real junction this heavy has no sharp knee and leaks by tunneling from almost 0 V. The panel warns when <code>V<sub>BR0</sub></code> falls below 2.4 V, about 3.6 × 10¹⁸ cm⁻³ on both sides, because standard Zener diodes stop there.
+            </p>
+            <p class="theory-p">
+              <b>Tunnel diodes:</b> with both sides doped to about 10¹⁹–10²⁰ cm⁻³, electrons can also tunnel at small forward bias. Current rises, falls and then rises again, giving the bump that Leo Esaki discovered. This model does not include that bump.
+            </p>
           </article>
 
           <!-- Section 6: Electric Field & Capacitance -->
@@ -674,17 +694,60 @@
                 <span class="theory-subcard-title">Peak Electric Field</span>
                 <p class="theory-subcard-desc">The electric field reaches its maximum magnitude <code>|E<sub>max</sub>|</code> precisely at the metallurgical junction (x = 0):</p>
                 <div style="font-family:'IBM Plex Mono',monospace; font-size:11px; margin-top:4px; color:var(--v-accent-cyan);">
-                  |E<sub>max</sub>| = (q · N<sub>A</sub> · x<sub>p</sub>) / ε<sub>s</sub> = 2 · (V<sub>bi</sub> - V<sub>A</sub>) / W
+                  |E<sub>max</sub>| = (q · N<sub>A</sub> · x<sub>p</sub>) / ε<sub>s</sub> = 2 · (V<sub>bi</sub> - V<sub>j</sub>) / W
                 </div>
               </div>
               <div class="theory-subcard">
                 <span class="theory-subcard-title">Junction Depletion Capacitance</span>
-                <p class="theory-subcard-desc">Modulation of space charge under small-signal ac voltage produces depletion capacitance <code>C<sub>j</sub> = dQ/dV<sub>A</sub></code>:</p>
+                <p class="theory-subcard-desc">Modulation of space charge under small-signal ac voltage produces depletion capacitance <code>C<sub>j</sub> = dQ/dV<sub>j</sub></code>:</p>
                 <div style="font-family:'IBM Plex Mono',monospace; font-size:11px; margin-top:4px; color:var(--v-accent-cyan);">
-                  C<sub>j</sub> = ε<sub>s</sub> · A / W = C<sub>j0</sub> / √(1 - V<sub>A</sub> / V<sub>bi</sub>)
+                  C<sub>j</sub> = ε<sub>s</sub> · A / W = C<sub>j0</sub> / √(1 - V<sub>j</sub> / V<sub>bi</sub>)
                 </div>
               </div>
             </div>
+          </article>
+
+          <!-- Section 7: How the 3D and 2D views show this physics -->
+          <article id="diode-pictures" class="theory-card">
+            <div class="theory-card-header">
+              <h3 class="theory-card-title">7. Reading the 3D &amp; 2D Views</h3>
+              <span class="theory-card-tag">Direction &amp; Trend, Not To Scale</span>
+            </div>
+            <p class="theory-p">
+              Blue is P-type and green is N-type everywhere. Holes are crimson and electrons are saffron. The dots follow the model&apos;s regime, current and hole share, but their number and speed only show direction and trend.
+            </p>
+            <div class="theory-grid-2">
+              <div class="theory-subcard">
+                <span class="theory-subcard-title">Zero Bias</span>
+                <p class="theory-subcard-desc">A few carriers cross each way at the same rate, so the net current is zero.</p>
+              </div>
+              <div class="theory-subcard">
+                <span class="theory-subcard-title">Forward Bias</span>
+                <p class="theory-subcard-desc">Injected holes recombine in the N-side and injected electrons in the P-side, in the ratio set by the hole share above.</p>
+              </div>
+              <div class="theory-subcard">
+                <span class="theory-subcard-title">Reverse Bias</span>
+                <p class="theory-subcard-desc">Rare pairs appear inside the depletion region. Holes drift to the anode and electrons to the cathode.</p>
+              </div>
+              <div class="theory-subcard">
+                <span class="theory-subcard-title">Breakdown</span>
+                <p class="theory-subcard-desc">Zener pairs appear by tunneling at the junction. In avalanche, fast carriers knock new pairs loose. Many pairs now carry a large current.</p>
+              </div>
+              <div class="theory-subcard">
+                <span class="theory-subcard-title">Dots Stay Inside Silicon</span>
+                <p class="theory-subcard-desc">In 3D, carriers pass under the trench oxide and never enter oxide or air. Metal and silicide carry electrons only, so those parts glow and arrows above the pads show conventional current.</p>
+              </div>
+              <div class="theory-subcard">
+                <span class="theory-subcard-title">Fixed Ions</span>
+                <p class="theory-subcard-desc">Both sides show the same number of ions, because <code>q · N<sub>A</sub> · x<sub>p</sub> = q · N<sub>D</sub> · x<sub>n</sub></code>. Ions never move. In 3D their layer starts off; turn it on in the Layers tab.</p>
+              </div>
+            </div>
+            <p class="theory-p">
+              Moving any Explode slider hides the 3D carriers, because a device in pieces carries no current.
+            </p>
+            <p class="theory-p">
+              <b>What the model leaves out:</b> graded junctions, the drop in mobility and lifetime with heavy doping, bandgap narrowing above about 10¹⁸ cm⁻³, the bend in the I-V curve at high injection and the gradual tunneling current at very heavy doping (the panel warns about both), the tunnel-diode bump, self-heating and switching. Each would add accuracy but would hide the direct link between one slider and one visible effect. Current is for an ideal 1 mm × 1 mm diode with long neutral regions, not the small chip drawn in 3D.
+            </p>
           </article>
         </div>
       </div>
@@ -700,7 +763,7 @@
       <!-- Top-Left Status Stack -->
       <div class="hud-top-left-stack" id="top-left-hud">
         <div class="hud-item" id="crumb">PN JUNCTION DIODE <span id="crumb-sel"></span></div>
-        <div class="hud-item" id="flow-caption">CARRIER FLOW: In equilibrium (VA = 0V), thermal jitter only with zero net current.</div>
+        <div class="hud-item" id="flow-caption">EQUILIBRIUM (VA = 0 V): a few carriers cross each way at the same rate, so the net current is zero.</div>
         <div class="hud-item" id="axis-indicator">
           <div><b>X</b> — Anode (P) · Cathode (N) axis</div>
           <div><b>Y</b> — Physical layer vertical thickness</div>
@@ -741,7 +804,7 @@
         <div class="scale-note-popover" id="scale-note-popover" role="tooltip">
           <div class="scale-note-popover-title">VISUALIZATION SCALE &amp; PHYSICS NOTE</div>
           <div class="scale-note-popover-body">
-            Depletion width and space-charge dimensions are dynamically rendered using exact 1D Poisson equations for Silicon at temperature T.
+            Every number and graph comes from the 1D model. The pictures are not to scale: depletion widths are compressed to fit, and dots and ions only show direction and trend.<br><br><b>Current:</b> it is calculated for an ideal 1 mm × 1 mm diode with long neutral regions, not for the small chip layout drawn in 3D. In a real chip like this one, the P-substrate would also collect many of the injected holes.
           </div>
         </div>
       </div>
@@ -840,9 +903,9 @@
           <div class="iv-modal-readouts" id="iv-modal-readouts">
             <span class="iv-m-item">V<sub>A</sub> = <b id="iv-m-va">0.00 V</b></span>
             <span class="iv-m-item">Current = <b id="iv-m-i">0.00 mA</b></span>
-            <span class="iv-m-item">V<sub>bi</sub> = <b id="iv-m-vbi">0.78 V</b></span>
-            <span class="iv-m-item">W = <b id="iv-m-w">350 nm</b></span>
-            <span class="iv-m-item">V<sub>BR</sub> = <b id="iv-m-vbr">12.4 V</b></span>
+            <span class="iv-m-item">V<sub>bi</sub> = <b id="iv-m-vbi">0.89 V</b></span>
+            <span class="iv-m-item">W = <b id="iv-m-w">113 nm</b></span>
+            <span class="iv-m-item">V<sub>BR</sub> = <b id="iv-m-vbr">11.4 V</b></span>
           </div>
         </div>
       </div>

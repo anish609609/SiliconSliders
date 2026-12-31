@@ -1983,3 +1983,12 @@ input[type="range"]::-moz-range-thumb:hover {
   .hud.interactive { width:calc(100% - 28px); max-height:45vh; top:auto; bottom:12px; }
   .va-widget { width:calc(100% - 28px); right:14px; bottom:68px; }
 }
+
+/* Keep every header button on screen on 1280 px laptops */
+@media (min-width: 1025px) and (max-width: 1360px) {
+  #topbar, .topbar-mode-row { gap: 8px; }
+  #topbar .right-cluster { gap: 5px; }
+  #topbar .brand { margin-right: 0; }
+  #topbar .tbtn { padding-left: 8px; padding-right: 8px; }
+  #topbar .seg button { padding-left: 7px; padding-right: 7px; }
+}

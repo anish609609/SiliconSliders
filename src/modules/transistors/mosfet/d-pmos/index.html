@@ -4,6 +4,9 @@
   <meta charset="UTF-8">
   <meta name="viewport" content="width=device-width, initial-scale=1.0">
   <title>Depletion PMOS Transistor (D-PMOS) · 3D CAD Viewer &amp; VLSI Inspector</title>
+  <link rel="icon" href="../../../../../favicon.ico" sizes="16x16 32x32 48x48">
+  <link rel="icon" type="image/png" href="../../../../../src/shared/icons/icon-192.png" sizes="192x192">
+  <link rel="apple-touch-icon" href="../../../../../src/shared/icons/apple-touch-icon.png">
 
   <script>
     (function(){
@@ -578,7 +581,7 @@
               </div>
               <div class="theory-subcard">
                 <span class="theory-subcard-title">2. Positive Threshold (VTH,p &gt; 0)</span>
-                <p class="theory-subcard-desc">In D-PMOS, threshold voltage is positive (long-channel baseline <code>V<sub>TH0</sub> ≈ +0.80 V</code> at <code>t<sub>ox</sub> = 2.0 nm</code>). At shorter <b>L</b> or higher <b>V<sub>SD</sub></b>, roll-off and DIBL lower <code>V<sub>TH,p</sub></code> toward 0V, requiring positive <code>V<sub>GS</sub> ≥ V<sub>TH,p</sub></code> for Cutoff.</p>
+                <p class="theory-subcard-desc">In D-PMOS, threshold voltage is positive (long-channel baseline <code>V<sub>TH0</sub> ≈ +0.80 V</code> at <code>t<sub>ox</sub> = 2.0 nm</code>). At shorter <b>L</b> or higher <b>V<sub>SD</sub></b>, roll-off and DIBL shift <code>V<sub>TH,p</sub></code> more positive, requiring a larger positive <code>V<sub>GS</sub> ≥ V<sub>TH,p</sub></code> for Cutoff.</p>
               </div>
               <div class="theory-subcard">
                 <span class="theory-subcard-title">3. Normally-ON &amp; Mobility Ratio</span>
@@ -686,7 +689,7 @@
             </div>
             <div class="theory-formula-box">
               <div class="theory-formula-main">Zero-Bias Saturation Current I<sub>DSS</sub> = ½ · k<sub>p</sub>(W, L, t<sub>ox</sub>) · V<sub>TH,p</sub> · V<sub>SD,sat</sub> · (1 + λ·ΔV)</div>
-              <div class="theory-formula-sub">At identical W/L and t<sub>ox</sub>, lower hole mobility μ<sub>p</sub> gives smaller k<sub>p</sub> than D-NMOS; reducing L lifts drive current and λ while lowering V<sub>TH,p</sub> via DIBL/roll-off.</div>
+              <div class="theory-formula-sub">At identical W/L and t<sub>ox</sub>, lower hole mobility μ<sub>p</sub> gives smaller k<sub>p</sub> than D-NMOS; reducing L lifts drive current and λ while shifting V<sub>TH,p</sub> more positive via DIBL/roll-off.</div>
             </div>
           </article>
 

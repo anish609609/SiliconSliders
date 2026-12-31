@@ -1,0 +1,66 @@
+# Change History
+
+Newest first. Each entry says what changed, why, and what not to undo. Add one for every behavior change (see `AGENTS.md`). Hashes are git commits.
+
+## 2026-12-31: YouTube and Instagram links
+
+- The homepage footer now links to `https://www.youtube.com/@SiliconSliders` and `https://www.instagram.com/siliconsliders/`, left of the GitHub link. Each has an icon and a name. Module pages are unchanged.
+- Footer links are 44 px tall so they are easy to tap. The footer padding went from 32 px to 20 px to make room; do not shrink the links to get the space back.
+
+## 2026-12-31: Site icon
+
+- The homepage and all 10 module pages now show the round blue steel logo from the Instagram profile in the browser tab. Before, no icon was set, so browsers showed a globe.
+- Added `favicon.ico` (16, 32, 48 px), `src/shared/icons/icon-192.png` and `src/shared/icons/apple-touch-icon.png`.
+- The owner chose the full logo with "14", "28.085", "Si" and "Sliders", even though the small text blurs at tab size. Do not simplify it to "Si" alone: that version was turned down.
+- The homepage top bar shows the same logo left of "SiliconSliders" (`.brand-logo`, 40 px, 36 px on phones).
+
+## 2026-12-31: PN diode heavy-doping warning (`MODEL_SPEC` 2.3.0)
+
+- The panel warns when the 300 K breakdown voltage falls below 2.4 V (about 3.6e18 cm^-3 on both sides, or `ND` 2.2e18 with `NA` 1e19), and shows `VBR` with "≈". No calculated value changed.
+- Why: at 1e19 on both sides the field is already 93% of `Ecrit` at 0 V, so the model gives `VBR` = 0.16 V. The trend is real, but such junctions leak by tunneling from almost 0 V and have no sharp knee.
+- Why 2.4 V: it is the lowest part in the BZX84 datasheet the breakdown model is checked against. The Zener preset (2.9 V) does not trigger the warning, on purpose. Do not raise the limit past 2.9 V.
+- Theory section 5 explains the 0.16 V result and the tunnel-diode bump, which is not modelled. The doping pop-ups, voice tutor, PDF and module docs match.
+
+## 2026-12-31: PN diode
+
+**Docs and Theory tab**
+- Theory tab: added the zero-bias balance, the hole-share formula, the 10% injection test, the 5-6 V mixed breakdown range, and section 7 on reading the 3D and 2D views.
+- Added this file, plus matching rules in `AGENTS.md` and the module `MAP.md`.
+- Voice tutor (`js/` and `api/`): the prompt now states the model, and offline answers cover leakage and recombination. Update both when the physics changes.
+- Temperature pop-up and Theory section 4: leakage follows `ni` (about double per 10 K), saturation current follows `ni^2`.
+- Theory section 7 lists what the model leaves out on purpose: equations a student can solve by hand, one visible effect per slider.
+
+**Carrier motion in 3D and 2D (`59a5b8c`)**
+- 3D dots now stay inside silicon and pass under the trench oxide. Metal and silicide glow, with current arrows above the pads. Before, dots were drawn where carriers cannot be.
+- Forward carriers cross and recombine on the far side; reverse and breakdown pairs start in the depletion region; at 0 V equal numbers cross each way.
+- Both sides show equal numbers of fixed ions, because `NA*xp = ND*xn`. The 3D ion layer starts off.
+- P is blue and N is green in the graphs, ions and labels too.
+- Explode Y starts and resets at 0%. Any explode hides the 3D carriers.
+- Do not route dots through oxide or metal, and do not use orange for P or blue for N.
+
+**Current model (`6d6aff9`, `MODEL_SPEC` 2.2.0)**
+- Added generation and recombination in the depletion region, `Igr = q*A*ni*W/(2*tau)`. It sets the reverse leakage (about 240 pA at -5 V with default doping, against 6 fA from diffusion alone) and the low-voltage forward current.
+- `N_IDEALITY` went from 1.05 to 1.0, because recombination is now its own term with ideality 2.
+- The forward solver uses bisection instead of Newton-Raphson.
+- Added `holeShare`, and a warning when injection passes 10% of the lighter doping.
+- Formulas in the info popups use the junction voltage `Vj`, not `VA`.
+
+**Breakdown, saturation current and bands (`a70daba`, `MODEL_SPEC` 2.1.0)**
+- Breakdown is the bias where `|Emax|` reaches `Ecrit`. This replaced a separate power-law fit that could disagree with the field plot.
+- The temperature coefficient is one smooth curve, `0.0011*(1 - 5 V/VBR0)`: negative below 5 V, positive above.
+- `Is` follows `NA`, `ND` and `ni`. This replaced a fixed 1 pA reference (`IS_REF`, removed). Junction area is now 1 mm x 1 mm.
+- `W`, `Emax` and the bands use `Vj = VA - I*Rs`.
+- Default doping is `NA = 1e18`, `ND = 1e17` cm^-3.
+
+**Reference numbers to check against (300 K, Standard preset unless stated)**
+
+- `Vbi` 0.894 V; `W` 113 nm at 0 V and 290 nm at -5 V
+- `VBR` 11.4 V Standard, 16.8 V Symmetric, 2.9 V Zener
+- Current -237 pA at -5 V (-125 nA at 400 K); 0.078, 2.97 and 12.1 mA at 0.60, 0.70 and 0.75 V
+- Hole share 89% Standard, 44% Symmetric; voltage for 1 mA moves about -2.0 mV/K
+
+## 2026-12-31: Depletion-mode PMOS (`79819a9`)
+
+- Short-channel roll-off and DIBL now push the positive `VTH,p` further positive. Before, they pulled it toward 0 V, so current fell as `VSD` rose in saturation.
+- The `+0.40 V` floor became a `+1.12 V` ceiling, so `VGS = +1.20 V` still turns the device off.
+- `scripts/verify-devices.ts` checks the sign of the saturation current slope.

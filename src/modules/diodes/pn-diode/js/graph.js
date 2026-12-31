@@ -32,14 +32,14 @@ var currentModalReadoutMode = 'default';
 var DEFAULT_MODAL_READOUTS_HTML =
   '<span class="iv-m-item">V<sub>A</sub> = <b id="iv-m-va">0.00 V</b></span>' +
   '<span class="iv-m-item">Current = <b id="iv-m-i">0.00 mA</b></span>' +
-  '<span class="iv-m-item">V<sub>bi</sub> = <b id="iv-m-vbi">0.78 V</b></span>' +
-  '<span class="iv-m-item">W = <b id="iv-m-w">350 nm</b></span>' +
-  '<span class="iv-m-item">V<sub>BR</sub> = <b id="iv-m-vbr">12.4 V</b></span>';
+  '<span class="iv-m-item">V<sub>bi</sub> = <b id="iv-m-vbi">0.89 V</b></span>' +
+  '<span class="iv-m-item">W = <b id="iv-m-w">113 nm</b></span>' +
+  '<span class="iv-m-item">V<sub>BR</sub> = <b id="iv-m-vbr">11.4 V</b></span>';
 
 var BAND_MODAL_READOUTS_HTML =
-  '<span class="iv-m-item">q(V<sub>bi</sub>&minus;V<sub>A</sub>) = <b id="bm-barrier">0.78 eV</b></span>' +
+  '<span class="iv-m-item">q(V<sub>bi</sub>&minus;V<sub>j</sub>) = <b id="bm-barrier">0.89 eV</b></span>' +
   '<span class="iv-m-item">E<sub>g</sub> = <b id="bm-eg">1.12 eV</b></span>' +
-  '<span class="iv-m-item">x<sub>p</sub> / x<sub>n</sub> = <b id="bm-xpxn">35 / 315 nm</b></span>' +
+  '<span class="iv-m-item">x<sub>p</sub> / x<sub>n</sub> = <b id="bm-xpxn">10 / 102 nm</b></span>' +
   '<span class="iv-m-item">E<sub>Fp</sub> &minus; E<sub>Fn</sub> = <b id="bm-efdiff">0.00 eV</b></span>' +
   '<span class="iv-m-item" id="bm-overlap-wrap" style="display:none;">Overlap = <b id="bm-overlap">0.00 eV</b></span>';
 
@@ -84,7 +84,7 @@ function setActiveGraphMode(mode) {
     } else if (mode === 'field') {
       inlineHint.innerHTML = 'Read-only space-charge &rho;(x) &amp; electric field |E(x)| profile';
     } else {
-      inlineHint.innerHTML = 'Read-only energy bands &middot; E<sub>Fn</sub> &minus; E<sub>Fp</sub> = qV<sub>A</sub>';
+      inlineHint.innerHTML = 'Read-only energy bands &middot; E<sub>Fn</sub> &minus; E<sub>Fp</sub> = qV<sub>j</sub>';
     }
   }
 
@@ -259,7 +259,7 @@ function updateModalReadouts(state, bandData) {
   var iVal = Number(state.currentMa) || 0;
   var wNm = Number(state.wNm) || 0;
   if (mVa) mVa.textContent = state.va.toFixed(2) + ' V';
-  if (mI) mI.textContent = (Math.abs(iVal) >= 100 ? iVal.toFixed(0) : iVal.toFixed(2)) + ' mA';
+  if (mI) mI.textContent = formatCurrent(iVal);
   if (mVbi) mVbi.textContent = state.vbi.toFixed(2) + ' V';
   if (mW) mW.textContent = wNm >= 1000 ? (wNm / 1000).toFixed(2) + ' µm' : wNm.toFixed(0) + ' nm';
   if (mVbr) mVbr.textContent = state.vbr.toFixed(1) + ' V';
@@ -311,18 +311,19 @@ function getBandDiagramData(state) {
   var ni = isFinite(state.ni) ? state.ni : (hasPhys ? DiodePhysics.intrinsicCarrierConcentration(state.temperature) : 1.07e10);
   var vbi = isFinite(state.vbi) ? state.vbi : 0.78;
   var va = isFinite(state.va) ? state.va : 0.0;
+  var vj = isFinite(state.vj) ? state.vj : va;
   var xpNm = Math.max(0.01, Number(state.xpNm) || 35);
   var xnNm = Math.max(0.01, Number(state.xnNm) || 315);
   var wNm = Math.max(0.02, xpNm + xnNm);
   var eiN = 0.0;
   var ecN = eg / 2.0;
   var evN = -eg / 2.0;
-  var eiP = vbi - va;
+  var eiP = vbi - vj;
   var ecP = eiP + eg / 2.0;
   var evP = eiP - eg / 2.0;
   var phiN = vt * Math.log(Math.max(1.0, state.nd / Math.max(1.0, ni)));
   var efn = eiN + phiN;
-  var efp = efn - va;
+  var efp = efn - vj;
   var overlapEv = evP - ecN;
   var hasBandOverlap = (va < 0) && (overlapEv > 0);
   var isZenerTunneling = (state.regime === 'ZENER') && (overlapEv > 0);
@@ -369,7 +370,7 @@ function isBandTunnelingActive() {
   var state = (typeof window.getDiodeState === 'function') ? window.getDiodeState() : null;
   if (!state || state.regime !== 'ZENER') return false;
   var eg = isFinite(state.eg) ? state.eg : 1.124;
-  return (state.vbi - state.va - eg) > 0;
+  return (state.vbi - state.vj - eg) > 0;
 }
 
 window.isBandTunnelingActive = isBandTunnelingActive;
@@ -397,7 +398,7 @@ function renderGraphs() {
       if (modalTitle) modalTitle.textContent = 'Energy Band Diagram — Ec, Ev, Ei & Quasi-Fermi Levels';
       if (modalHint) {
         modalHint.innerHTML =
-          'Symmetric E<sub>i</sub> reference (E<sub>i,N</sub> = 0 eV) &middot; E<sub>Fn</sub> &minus; E<sub>Fp</sub> = qV<sub>A</sub> ' +
+          'Symmetric E<sub>i</sub> reference (E<sub>i,N</sub> = 0 eV) &middot; E<sub>Fn</sub> &minus; E<sub>Fp</sub> = qV<sub>j</sub> ' +
           '&middot; Linear scale up to 3.5 eV, then log-compressed to keep E<sub>g</sub> legible ' +
           '&middot; Zener breakdown highlights band-to-band tunneling.';
       }
@@ -656,7 +657,7 @@ function renderIVCurve(state, targetCanvas) {
   ctx.fillStyle = isLight ? '#0f172a' : '#ffffff';
   ctx.font = 'bold 9px "IBM Plex Mono", monospace';
   ctx.textAlign = 'center';
-  var tag = '(' + state.va.toFixed(2) + 'V, ' + state.currentMa.toFixed(2) + 'mA)';
+  var tag = '(' + state.va.toFixed(2) + 'V, ' + formatCurrent(state.currentMa) + ')';
   var tagHalfW = ctx.measureText(tag).width / 2 + 4;
   var tagX = Math.max(padL + tagHalfW, Math.min(padL + plotW - tagHalfW, markerX));
   var tagY = markerY < padT + 26 ? markerY + 24 : markerY - 9;
@@ -738,33 +739,34 @@ function renderFieldProfile(state, targetCanvas) {
   ctx.stroke();
 
   // P-Side space charge (-q*NA) step block
-  var pHeight = halfH * 0.40;
-  ctx.fillStyle = 'rgba(234, 88, 12, 0.22)';
-  ctx.strokeStyle = '#ea580c';
+  // Taller bar = heavier doping; both use one scale so the two shaded areas are equal
+  var rhoMax = Math.max(state.na, state.nd);
+  var pHeight = Math.max(1, halfH * 0.40 * (state.na / rhoMax));
+  ctx.fillStyle = 'rgba(37, 99, 235, 0.22)';
+  ctx.strokeStyle = '#2563eb';
   ctx.lineWidth = 1.5;
   ctx.beginPath();
   ctx.rect(xP, yRhoZero, Math.max(1, xJunction - xP), pHeight);
   ctx.fill();
   ctx.stroke();
 
-  ctx.fillStyle = '#ea580c';
+  ctx.fillStyle = '#2563eb';
   ctx.font = '8px "IBM Plex Mono", monospace';
   ctx.textAlign = 'center';
-  ctx.fillText('-q·NA', (xP + xJunction) / 2, yRhoZero + pHeight / 2 + 3);
+  ctx.fillText('-q·NA', (xP + xJunction) / 2, pHeight >= 12 ? yRhoZero + pHeight / 2 + 3 : yRhoZero + pHeight + 10);
 
   // N-Side space charge (+q*ND) step block
   // Area conservation: q*NA*xp = q*ND*xn
-  var nHeight = pHeight * (xpNm / Math.max(1, xnNm));
-  nHeight = Math.max(6, Math.min(halfH * 0.48, nHeight));
-  ctx.fillStyle = 'rgba(29, 78, 216, 0.22)';
-  ctx.strokeStyle = '#1d4ed8';
+  var nHeight = Math.max(1, halfH * 0.40 * (state.nd / rhoMax));
+  ctx.fillStyle = 'rgba(21, 128, 61, 0.22)';
+  ctx.strokeStyle = '#15803d';
   ctx.beginPath();
   ctx.rect(xJunction, yRhoZero - nHeight, Math.max(1, xN - xJunction), nHeight);
   ctx.fill();
   ctx.stroke();
 
-  ctx.fillStyle = '#1d4ed8';
-  ctx.fillText('+q·ND', (xJunction + xN) / 2, yRhoZero - nHeight / 2 + 3);
+  ctx.fillStyle = '#15803d';
+  ctx.fillText('+q·ND', (xJunction + xN) / 2, nHeight >= 12 ? yRhoZero - nHeight / 2 + 3 : yRhoZero - nHeight - 4);
 
   // BOTTOM HALF: Electric Field Profile E(x)
   var yFieldBase = padT + halfH * 2.0;
@@ -1317,8 +1319,8 @@ function renderBandDiagram(state, targetCanvas, precomputedBd) {
       drawVerticalBracket(ctx, qvaX, yEfp, yEfn, efColor, isModal ? 3.5 : 2.8);
 
       var qvaText = isModal
-        ? ('qVA = ' + Math.abs(bd.va).toFixed(2) + ' eV')
-        : (qvaSpanPx >= 18 ? 'qVA' : '');
+        ? ('qVj = ' + Math.abs(bd.efn - bd.efp).toFixed(2) + ' eV')
+        : (qvaSpanPx >= 18 ? 'qVj' : '');
       if (qvaText) {
         ctx.font = 'bold ' + (isModal ? '9px' : '7.5px') + ' "IBM Plex Mono", monospace';
         var qtW = ctx.measureText(qvaText).width;
@@ -1537,7 +1539,7 @@ function renderBandDiagram(state, targetCanvas, precomputedBd) {
           : Math.min(padL + plotW - 18, Math.max(xJ + (isModal ? 24 : 14), xJ + (xN - xJ) * 0.55)));
       if (barX > padL + 6 && barX < padL + plotW - 6) {
         var bCallout = isModal
-          ? ('q(Vbi−VA) = ' + barrierEv.toFixed(2) + ' eV')
+          ? ('q(Vbi−Vj) = ' + barrierEv.toFixed(2) + ' eV')
           : (barrierEv.toFixed(2) + ' eV');
         ctx.font = 'bold ' + (isModal ? '8.5px' : '7.5px') + ' "IBM Plex Mono", monospace';
         var bcW = ctx.measureText(bCallout).width;
@@ -1581,11 +1583,11 @@ function renderBandDiagram(state, targetCanvas, precomputedBd) {
   var pHdrW = ctx.measureText('P-SIDE').width;
   var nHdrW = ctx.measureText('N-SIDE').width;
 
-  ctx.fillStyle = isLight ? '#c2410c' : '#fb923c';
+  ctx.fillStyle = isLight ? '#1d4ed8' : '#60a5fa';
   ctx.textAlign = 'left';
   ctx.fillText('P-SIDE', padL + 2, hdrY);
 
-  ctx.fillStyle = isLight ? '#1d4ed8' : '#60a5fa';
+  ctx.fillStyle = isLight ? '#15803d' : '#4ade80';
   ctx.textAlign = 'right';
   ctx.fillText('N-SIDE', padL + plotW - 2, hdrY);
 
@@ -1595,15 +1597,15 @@ function renderBandDiagram(state, targetCanvas, precomputedBd) {
   var isWarnBadge = false;
   if (isCompressed) {
     isWarnBadge = true;
-    var fullLog = 'LOG SCALE · q(Vbi−VA) = ' + barrierEv.toFixed(1) + ' eV';
-    var midLog = 'LOG · q(Vbi−VA) = ' + barrierEv.toFixed(1) + ' eV';
+    var fullLog = 'LOG SCALE · q(Vbi−Vj) = ' + barrierEv.toFixed(1) + ' eV';
+    var midLog = 'LOG · q(Vbi−Vj) = ' + barrierEv.toFixed(1) + ' eV';
     var minLog = 'LOG · ' + barrierEv.toFixed(1) + ' eV';
     if (ctx.measureText(fullLog).width + 12 <= centerAvail) topBadge = fullLog;
     else if (ctx.measureText(midLog).width + 12 <= centerAvail) topBadge = midLog;
     else if (ctx.measureText(minLog).width + 10 <= centerAvail) topBadge = minLog;
   } else {
-    var fullLin = 'q(Vbi−VA) = ' + barrierEv.toFixed(2) + ' eV' + (isModal ? ' · LINEAR' : '');
-    var shortLin = 'q(Vbi−VA) = ' + barrierEv.toFixed(2) + ' eV';
+    var fullLin = 'q(Vbi−Vj) = ' + barrierEv.toFixed(2) + ' eV' + (isModal ? ' · LINEAR' : '');
+    var shortLin = 'q(Vbi−Vj) = ' + barrierEv.toFixed(2) + ' eV';
     var miniLin = barrierEv.toFixed(2) + ' eV';
     if (isModal && ctx.measureText(fullLin).width + 12 <= centerAvail) topBadge = fullLin;
     else if (ctx.measureText(shortLin).width + 12 <= centerAvail) topBadge = shortLin;

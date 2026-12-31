@@ -91,8 +91,8 @@
 
   function getLiveDiodeContext() {
     var state = (typeof window.getDiodeState === 'function') ? window.getDiodeState() : {
-      va: 0.0, currentMa: 0.0, vbi: 0.78, wNm: 350, xpNm: 35, xnNm: 315,
-      vbr: 12.0, regimeLabel: 'Thermal Equilibrium', na: 1e17, nd: 1e16, temperature: 300
+      va: 0.0, currentMa: 0.0, vbi: 0.89, wNm: 113, xpNm: 10, xnNm: 102,
+      vbr: 11.4, regimeLabel: 'Thermal Equilibrium', na: 1e18, nd: 1e17, temperature: 300
     };
 
     var selInfo = typeof lastSelectedId !== 'undefined' && lastSelectedId ? idToInfo(lastSelectedId) : null;
@@ -104,13 +104,15 @@
       doping: selInfo ? selInfo.doping : '',
       circuitState: {
         va: (state.va >= 0 ? '+' : '') + state.va.toFixed(2) + ' V',
-        current: state.currentMa.toFixed(2) + ' mA',
+        current: formatCurrent(state.currentMa),
         vbi: state.vbi.toFixed(2) + ' V',
         w: state.wNm.toFixed(0) + ' nm',
         xp: state.xpNm.toFixed(0) + ' nm',
         xn: state.xnNm.toFixed(0) + ' nm',
         vbr: state.vbr.toFixed(1) + ' V',
         mode: state.regimeLabel,
+        heavyDoping: !!state.heavyDoping,
+        lighterSide: state.na > state.nd * 1.01 ? 'N' : (state.nd > state.na * 1.01 ? 'P' : ''),
         na: (state.na / 1e17).toFixed(1) + '×10¹⁷ cm⁻³',
         nd: (state.nd / 1e16).toFixed(1) + '×10¹⁶ cm⁻³',
         temperature: state.temperature + ' K'
@@ -123,19 +125,23 @@
     var cs = ctx.circuitState;
 
     if (q.includes('breakdown') || q.includes('zener') || q.includes('avalanche')) {
+      if (cs.heavyDoping) return 'Both sides are doped so heavily that the junction field is already close to its breakdown value at 0 volts. Little reverse bias is needed, so the model shows breakdown at about ' + cs.vbr + '. That is only a rough figure, because a real junction like this leaks gradually by tunneling from almost 0 volts.';
       return 'In this diode, breakdown occurs at negative ' + cs.vbr + '. For breakdown under 5 volts, direct band-to-band quantum electron tunneling produces Zener breakdown with a negative temperature coefficient. Above 6 volts, energetic carriers undergo impact ionization, generating cascading avalanche electron-hole pairs with a positive temperature coefficient.';
     }
-    if (q.includes('depletion') || q.includes('width') || q.includes('barrier') || q.includes('w')) {
-      return 'The total depletion width is currently ' + cs.w + ', extending ' + cs.xp + ' into the P-side and ' + cs.xn + ' into the N-side. Because the N-side is lighter doped than the P-side, the space charge extends significantly further into the N-region to maintain equal uncompensated charge area.';
+    if (q.includes('leakage') || q.includes('reverse')) {
+      return 'In reverse bias the barrier is too high for majority carriers to cross. The small leakage comes mostly from electron-hole pairs that heat creates inside the depletion region. The field sweeps holes to the anode and electrons to the cathode. The current grows as the region widens or the diode warms.';
+    }
+    if (q.includes('depletion') || q.includes('width') || q.includes('barrier') || /\bw\b/.test(q)) {
+      return 'The total depletion width is currently ' + cs.w + ', extending ' + cs.xp + ' into the P-side and ' + cs.xn + ' into the N-side. ' + (cs.lighterSide ? 'Because the ' + cs.lighterSide + '-side is more lightly doped, the depletion region reaches further into it, so both sides uncover equal charge.' : 'Both sides have the same doping, so the depletion region is symmetric.');
     }
     if (q.includes('forward') || q.includes('shockley') || q.includes('conduction') || q.includes('current')) {
-      return 'Under forward bias of ' + cs.va + ', the external potential reduces the built-in barrier from ' + cs.vbi + ', causing exponential majority carrier diffusion across the junction. Diode current is ' + cs.current + ', following the Shockley formulation with series resistance clamping.';
+      return 'Under forward bias of ' + cs.va + ', the external potential reduces the built-in barrier from ' + cs.vbi + ', causing exponential majority carrier diffusion across the junction. Diode current is ' + cs.current + ', the sum of Shockley diffusion and a recombination part that matters below about 0.5 volts, limited by series resistance. Injected carriers recombine on the far side of the junction.';
     }
     if (q.includes('vbi') || q.includes('built-in') || q.includes('equilibrium')) {
-      return 'At thermal equilibrium, carrier diffusion establishes an internal built-in potential barrier of Vbi = ' + cs.vbi + '. This electrostatic barrier opposes further net majority carrier diffusion, resulting in zero net current at zero bias.';
+      return 'At thermal equilibrium, carrier diffusion establishes an internal built-in potential barrier of Vbi = ' + cs.vbi + '. A few carriers still cross both ways, but diffusion and drift cancel exactly, so the net current is zero.';
     }
     if (q.includes('temperature') || q.includes('temp') || q.includes('heat')) {
-      return 'At temperature ' + cs.temperature + ', thermal voltage Vt equals kT/q. Higher temperature increases intrinsic carrier concentration ni and reverse saturation current Is, while shifting forward cut-in voltage downward by approximately negative 2 millivolts per Kelvin.';
+      return 'At temperature ' + cs.temperature + ', thermal voltage Vt equals kT/q. Higher temperature increases intrinsic carrier concentration ni, so reverse leakage roughly doubles every 10 kelvin near room temperature, while shifting forward cut-in voltage downward by approximately negative 2 millivolts per Kelvin.';
     }
 
     return 'The PN diode is currently operating in ' + cs.mode + ' at VA = ' + cs.va + ' with current ' + cs.current + '. Total depletion width is ' + cs.w + ' with built-in potential ' + cs.vbi + ' and breakdown threshold ' + cs.vbr + '.';
@@ -180,7 +186,7 @@
           messages: [
             {
               role: 'system',
-              content: 'You are an expert semiconductor physics professor explaining a 3D PN Junction Diode CAD viewer. Answer concisely in 2-3 spoken sentences (40-60 words) without bullet points, asterisks, or markdown equations.'
+              content: 'You are an expert semiconductor physics professor explaining a 3D PN Junction Diode CAD viewer. Answer concisely in 2-3 spoken sentences (40-60 words) without bullet points, asterisks, or markdown equations. Stay consistent with this model: current is Shockley diffusion plus generation-recombination in the depletion region (q A ni W over 2 tau), limited by series resistance. Reverse leakage comes mostly from pairs generated in the depletion region, so it grows with W and with ni. Injected holes recombine on the N-side and injected electrons on the P-side; the lighter-doped side receives most of them. Breakdown is Zener tunneling below 5 volts, avalanche above 6 volts and mixed in between. Only electrons carry current in the metal. Current is for an ideal 1 square millimetre diode. If heavyDoping is true in the context, say that tunneling starts near 0 volts at such doping, so the breakdown voltage is only a rough figure.'
             },
             {
               role: 'user',

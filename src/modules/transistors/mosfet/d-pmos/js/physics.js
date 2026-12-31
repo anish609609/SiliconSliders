@@ -55,7 +55,7 @@
     W: { min: 40, max: 400, unit: 'nm' },
     tox: { min: 1.2, max: 10.0, unit: 'nm' },
     vsd: { min: 0.0, max: null, unit: 'V' },
-    vth: { min: 0.40, max: null, unit: 'V' },
+    vth: { min: null, max: 1.12, unit: 'V' },
     vov: { min: 0.0, max: null, unit: 'V' },
     deltaL_nm: { min: 0.0, max: null, unit: 'nm', maxFormula: '0.8 * L' },
     leff: { min: null, max: null, unit: 'nm', minFormula: '0.2 * L', maxFormula: 'L' },
@@ -238,8 +238,8 @@
     // Thicker gate oxide weakens vertical gate depletion authority -> slightly higher V_TH0.
     var vth0 = MODEL_PARAMS.vth0Base + MODEL_PARAMS.vth0ToxSlope * tox;
 
-    // Short-channel V_TH roll-off & DIBL both lower positive V_TH,p toward 0V (early turn-on),
-    // clamped >= +0.40V so V_GS = +1.20V reliably reaches full Cutoff across all supported geometries.
+    // Short-channel V_TH roll-off & DIBL both shift V_TH,p more positive (harder to deplete channel),
+    // clamped at +1.12V so V_GS = +1.20V reliably reaches full Cutoff across all supported geometries.
     var rollOff = MODEL_PARAMS.rollOffCoeff *
       Math.exp(-L / CONSTANTS.LC_ROLLOFF_NM) *
       Math.sqrt(tox / MODEL_PARAMS.toxRefNm);
@@ -248,7 +248,7 @@
       Math.sqrt(tox / MODEL_PARAMS.toxRefNm);
     var diblShift = diblEta * vsdVal;
 
-    var vth = Math.max(CLAMPS.vth.min, vth0 - rollOff - diblShift);
+    var vth = Math.min(CLAMPS.vth.max, vth0 + rollOff + diblShift);
     return {
       vth: vth,
       vth0: vth0,
@@ -385,7 +385,7 @@
         summary: 'Interactive analytical model for a normally-ON Depletion-Mode P-channel MOSFET (D-PMOS) fabricated in an N-well with positive threshold voltage VTH,p, dual-mode gate control (depletion for VGS > 0 and enhancement for VGS < 0), lower hole mobility (mu_p = 0.45 * mu_n), velocity saturation, short-channel VTH,p roll-off, DIBL, and channel-length modulation (CLM).',
         modeled: [
           'Pre-implanted P-channel positive baseline threshold voltage VTH0(tox) centered at +0.80 V for tox = 2.0 nm.',
-          'Exponential short-channel VTH,p roll-off and inverse-square DIBL shift lowering VTH,p toward 0 V, scaled by sqrt(tox / 2.0 nm).',
+          'Exponential short-channel VTH,p roll-off and inverse-square DIBL shift moving VTH,p more positive, scaled by sqrt(tox / 2.0 nm).',
           'Gate oxide capacitance Cox = eps_ox / tox and hole transconductance kp = mu_p * Cox * (W / L) with mu_p = 0.0135 m^2/(V*s).',
           'Smooth velocity saturation voltage VSD,sat = (Vov * Esat * L) / (Vov + Esat * L) with linear-regime factor 1 / (1 + VSD / (Esat * L)).',
           'Channel-length modulation lambda ~ 1/L and phenomenological drain pinch-off extension dL with effective length Leff = L - dL.',
@@ -462,7 +462,7 @@
           formula: 'rollOff = ' + MODEL_PARAMS.rollOffCoeff.toFixed(2) + ' * exp(-L / ' + CONSTANTS.LC_ROLLOFF_NM.toFixed(1) + ') * sqrt(tox / ' + MODEL_PARAMS.toxRefNm.toFixed(1) + ')  [V]',
           variables: 'L in nm; tox in nm; LC_ROLLOFF_NM = ' + CONSTANTS.LC_ROLLOFF_NM.toFixed(1) + ' nm',
           codeRef: 'computeThresholdDetails()',
-          notes: 'Non-negative magnitude subtracted from VTH0, pulling positive VTH,p closer to 0 V at short L.'
+          notes: 'Non-negative magnitude added to VTH0, making the normally-ON channel harder to deplete at short L.'
         },
         {
           id: 'eq-dibl',
@@ -472,15 +472,15 @@
           formula: 'diblEta = ' + MODEL_PARAMS.diblCoeff.toFixed(2) + ' * (' + MODEL_PARAMS.lRefNm.toFixed(1) + ' / L)^' + MODEL_PARAMS.diblLengthExp.toFixed(1) + ' * sqrt(tox / ' + MODEL_PARAMS.toxRefNm.toFixed(1) + ');  diblShift = diblEta * VSD  [V]',
           variables: 'diblEta in V/V; VSD = max(0, vsd) in V; L, tox in nm',
           codeRef: 'computeThresholdDetails()',
-          notes: 'Source-to-drain bias magnitude reduces positive VTH,p in short channels.'
+          notes: 'Source-to-drain bias shifts VTH,p more positive in short channels, raising overdrive and ISD.'
         },
         {
           id: 'eq-vth',
           number: 8,
           category: 'Short-Channel Electrostatics',
           name: 'Effective Threshold Voltage',
-          formula: 'VTH,p = max(' + CLAMPS.vth.min.toFixed(2) + ', VTH0 - rollOff - diblShift)  [V]',
-          variables: 'Floor clamp of +' + CLAMPS.vth.min.toFixed(2) + ' V ensures VGS = +1.20 V always reaches full cutoff across all geometries',
+          formula: 'VTH,p = min(' + CLAMPS.vth.max.toFixed(2) + ', VTH0 + rollOff + diblShift)  [V]',
+          variables: 'Ceiling clamp of +' + CLAMPS.vth.max.toFixed(2) + ' V ensures VGS = +1.20 V always reaches full cutoff across all geometries',
           codeRef: 'computeThresholdDetails()',
           notes: 'Combines positive implant baseline, short-channel roll-off, and DIBL.'
         },
@@ -570,10 +570,10 @@
         vsdSatMinVov: THRESHOLDS.vsdSatMinVov,
         cutoffMaxVov: THRESHOLDS.cutoffMaxVov,
         zeroBiasHalfBand: THRESHOLDS.zeroBiasHalfBand,
-        vthFloor: CLAMPS.vth.min,
+        vthCeiling: CLAMPS.vth.max,
         highlights: [
           { label: 'BASELINE VTH0', value: '+' + (MODEL_PARAMS.vth0Base + MODEL_PARAMS.vth0ToxSlope * MODEL_PARAMS.toxRefNm).toFixed(2) + ' V (tox=' + MODEL_PARAMS.toxRefNm.toFixed(0) + ' nm)', color: '#0d9488' },
-          { label: 'VTH,p FLOOR', value: '+' + CLAMPS.vth.min.toFixed(2) + ' V', color: '#be123c' },
+          { label: 'VTH,p CEILING', value: '+' + CLAMPS.vth.max.toFixed(2) + ' V', color: '#be123c' },
           { label: 'HOLE MOBILITY', value: CONSTANTS.MU_P.toFixed(4) + ' m^2/Vs', color: '#0284c7' },
           { label: 'ZERO-BIAS BAND', value: '|VGS| <= ' + THRESHOLDS.zeroBiasHalfBand.toFixed(2) + ' V', color: '#b45309' }
         ],
@@ -670,7 +670,7 @@
         { key: 'W', parameter: 'Channel width W', min: CLAMPS.W.min, max: CLAMPS.W.max, unit: 'nm', reason: 'Bounds transverse width to supported slider range (fallback 120 nm if falsy or invalid).' },
         { key: 'tox', parameter: 'Gate oxide thickness tox', min: CLAMPS.tox.min, max: CLAMPS.tox.max, unit: 'nm', reason: 'Bounds equivalent oxide thickness to supported range (fallback 2.0 nm if falsy or invalid).' },
         { key: 'vsd', parameter: 'Source-to-drain voltage VSD', min: CLAMPS.vsd.min, max: CLAMPS.vsd.max, unit: 'V', reason: 'Lower-bound clamp enforces positive VSD magnitude (UI slider max 1.80 V).' },
-        { key: 'vth', parameter: 'Threshold voltage VTH,p', min: CLAMPS.vth.min, max: CLAMPS.vth.max, unit: 'V', reason: 'Floor clamp ensures VGS = +1.20 V always reaches full cutoff across all supported geometries.' },
+        { key: 'vth', parameter: 'Threshold voltage VTH,p', min: CLAMPS.vth.min, max: CLAMPS.vth.max, unit: 'V', reason: 'Ceiling clamp ensures VGS = +1.20 V always reaches full cutoff across all supported geometries.' },
         { key: 'vov', parameter: 'Overdrive voltage VOV', min: CLAMPS.vov.min, max: CLAMPS.vov.max, unit: 'V', reason: 'Prevents negative overdrive entering current and VSD,sat expressions.' },
         { key: 'deltaL_nm', parameter: 'Pinch-off extension dL', min: CLAMPS.deltaL_nm.min, max: MODEL_PARAMS.deltaLMaxFrac + ' * L', unit: 'nm', reason: 'Caps saturation gap at ' + Math.round(MODEL_PARAMS.deltaLMaxFrac * 100) + '% of physical channel length L.' },
         { key: 'leff', parameter: 'Effective length Leff', min: MODEL_PARAMS.leffMinFrac + ' * L', max: 'L', unit: 'nm', reason: 'Maintains strictly positive residual conducting channel length >= ' + Math.round(MODEL_PARAMS.leffMinFrac * 100) + '% of L.' },
@@ -683,7 +683,7 @@
         { title: 'Zero Body Bias', detail: 'Source and N-well are assumed tied to the same reference potential (VBS = 0 V), omitting body-effect threshold modulation.' },
         { title: 'Smooth Velocity Saturation Blend', detail: 'Saturation onset uses VSD,sat = (VOV * esatL) / (VOV + esatL) with a single critical field E_SAT = 5.0e6 V/m.' },
         { title: 'Uniform Room-Temperature Electrostatics', detail: 'All parameters represent nominal fixed-temperature operation without thermal drift or self-heating feedback.' },
-        { title: 'Clamped Cutoff Stability', detail: 'Short-channel lowering of positive VTH,p from roll-off and DIBL is floored at +0.40 V so VGS = +1.20 V reliably demonstrates cutoff at all geometries.' }
+        { title: 'Clamped Cutoff Stability', detail: 'The positive VTH,p shift from short-channel roll-off and DIBL is capped at +1.12 V so VGS = +1.20 V reliably demonstrates cutoff at all geometries.' }
       ],
 
       limitations: [

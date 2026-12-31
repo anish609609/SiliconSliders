@@ -21,6 +21,16 @@ function switchWorkbenchTab(tabKey) {
 }
 window.switchWorkbenchTab = switchWorkbenchTab;
 
+// Show or hide every layer as set in LAYERS_LIST, and match its checkbox
+function restoreLayerDefaults() {
+  LAYERS_LIST.forEach(function (layer) {
+    if (groups[layer.id]) groups[layer.id].visible = layer.visible;
+    var cb = document.querySelector('#layers-body input[data-layer="' + layer.id + '"]');
+    if (cb) cb.checked = layer.visible;
+  });
+}
+window.restoreLayerDefaults = restoreLayerDefaults;
+
 function initUIPanels() {
   buildLayersList();
   buildArchitectureTree();

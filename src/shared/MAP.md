@@ -7,7 +7,9 @@
 - `materialPalette.js` -> Single source of truth for dark/light doping, dielectric, metal, carrier colors, and canonical material finishes (`MATERIAL_PALETTE`, `MATERIAL_PROPERTIES`).
 - `css/design-tokens.css` -> Global EDA CSS variables, typography (`IBM Plex Mono`, `Inter`), and glassmorphic surface tokens.
 - `css/guided-tour.css` -> 4-panel dim backdrop, non-blocking spotlight cutout, tab-pulse animation, parameter-correspondence table styles (`.ss-tour-corr-list`), glassmorphic popover, and topbar `? Tour` button styles.
-- `css/home.css` -> Landing page layout, module card grid, and responsive telemetry strip styles.
+- `css/home.css` -> Landing page layout, module card grid, responsive telemetry strip, and footer link styles (`.footer-link`, `.footer-icon` for YouTube and Instagram).
+- `icons/icon-192.png` -> Round Instagram logo (blue steel, 14, 28.085, Si, Sliders) for bookmarks, Android home screens and the homepage top bar (`.brand-logo` in `css/home.css`).
+- `icons/apple-touch-icon.png` -> 180 px version for iPhone and iPad home screens. Square on purpose, because iOS rounds the corners. The tab icon itself is `favicon.ico` in the repo root.
 - `js/guided-tour.js` -> `SiliconGuidedTour` zero-build interactive spotlight onboarding engine (6-step CAD default + `SILICON_TOUR_CONFIG` override with `descriptionHtml`, `peekContainerSelector`, `readySelector`, `onStop`, async React frame retry, and `localStorage` persistence).
 - `js/param-info-modal.js` -> `SiliconParamInfoModal` shared Chamber-style `(i)` info glyph and frosted-blur modal dialog with `Dive Deep into Theory` deep-linking (`css/param-info-modal.css`).
 - `js/physics-pdf.js` -> `SiliconPhysicsPDF` zero-dependency pure-JS PDF 1.4 generator driven by each module's `MODEL_SPEC` / `getModelSpec()` (configurable `accentHex` & filename, dynamic section numbering, optional `Textbook & Literature References` omitted when empty, WinAnsi sanitization, works on GitHub Pages, `dev-server.js`, and `file://`).

@@ -56,6 +56,7 @@ SiliconSliders/
 ├── index.html                           # Silicon Sliders Homepage (Lightweight Landing Hub)
 ├── server.js                            # Unified Node.js Server (static file server + Sarvam API proxy)
 ├── package.json                         # Unified package scripts (npm start, npm dev)
+├── CHANGELOG.md                         # Change history: what changed and why
 ├── README.md                            # Platform Master Documentation (This file)
 │
 ├── src/

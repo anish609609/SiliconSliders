@@ -41,7 +41,7 @@ var FAB_STEPS = [
   {
     step: 4,
     title: 'Active Diffusions (P+ Anode & N+ Cathode)',
-    desc: 'Selective ion implantation forms the heavily doped P+ Anode tub (Na ≈ 10¹⁷ cm⁻³) alongside the degenerate N+ Cathode ohmic contact tap.',
+    desc: 'Selective ion implantation forms the heavily doped P+ Anode tub (Na ≈ 10¹⁸ cm⁻³) alongside the degenerate N+ Cathode ohmic contact tap.',
     layers: ['substrate', 'nwell', 'passivation', 'active'],
     newLayers: ['active'],
     camPos: { x: 1.0, y: 18, z: 24 },
@@ -206,9 +206,8 @@ function stopBuildAnimation(restoreAll) {
         groups[layerKey].position.y = 0;
       }
     });
-    document.querySelectorAll('#layers-body input').forEach(function (cb) {
-      cb.checked = true;
-    });
+    if (typeof restoreLayerDefaults === 'function') restoreLayerDefaults();
+    if (typeof window.refreshExplosion === 'function') window.refreshExplosion();
     var banner = document.getElementById('tour-banner');
     if (banner) banner.style.display = 'none';
 

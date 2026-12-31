@@ -545,7 +545,7 @@ function registerDpmosParamModals() {
       title: 'Source-to-Drain Bias (V<sub>SD</sub>)',
       param: 'Lateral Source-to-Drain Hole Drift Magnitude: 0.00 V to 1.80 V',
       formula: 'Linear (V<sub>SD</sub> &lt; V<sub>SD,sat</sub>)  →  Saturation (V<sub>SD</sub> ≥ V<sub>SD,sat</sub>)',
-      increase: 'Pulls holes from P+ Source toward P+ Drain; past V<sub>SD,sat</sub>, widens drain pinch-off gap <code>ΔL</code> and lowers positive V<sub>TH,p</sub> via DIBL in short channels.',
+      increase: 'Pulls holes from P+ Source toward P+ Drain; past V<sub>SD,sat</sub>, widens drain pinch-off gap <code>ΔL</code> and shifts V<sub>TH,p</sub> more positive via DIBL in short channels, raising I<sub>SD</sub>.',
       decrease: 'Reduces lateral hole drift field and returns the channel from pinch-off saturation back into the linear region; at V<sub>SD</sub> = 0 V, holes thermally jitter in place.',
       tradeoff: 'Elevated V<sub>SD</sub> sustains saturation current but strengthens short-channel DIBL and finite channel-length modulation slope <code>λ</code>.',
       theorySection: 'dpmos-pinchoff'
@@ -555,7 +555,7 @@ function registerDpmosParamModals() {
       param: 'Physical Metallurgical Gate Length: 20 nm to 200 nm',
       formula: 'I<sub>SD</sub> ∝ 1/L   |   λ ∝ 1/L   |   V<sub>SD,sat</sub> = V<sub>OV</sub>·E<sub>sat</sub>·L / (V<sub>OV</sub> + E<sub>sat</sub>·L)',
       increase: 'Flattens saturation slope (higher output resistance r<sub>o</sub>) and suppresses DIBL and roll-off so V<sub>TH,p</sub> stays near long-channel +0.80 V.',
-      decrease: 'Boosts drive current ∝ 1/L up toward velocity saturation, steepens <code>λ</code>, and reduces V<sub>TH,p</sub> via roll-off &amp; DIBL.',
+      decrease: 'Boosts drive current ∝ 1/L up toward velocity saturation, steepens <code>λ</code>, and shifts V<sub>TH,p</sub> more positive via roll-off &amp; DIBL.',
       tradeoff: 'Short L increases hole drive capability while sacrificing output resistance and sharp high-V<sub>GS</sub> cutoff stability.',
       theorySection: 'dpmos-equations'
     },

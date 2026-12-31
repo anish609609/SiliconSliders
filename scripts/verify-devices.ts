@@ -1621,6 +1621,23 @@ function runModuleVerification(mod: ModuleSpec): { ok: boolean; errors: string[]
         assertAllFinite(st, `${mod.id} Vg=${vg.toFixed(2)} Vd=${vd.toFixed(2)}`, errors);
       }
     }
+    // Saturation current must never fall as drain bias rises (DIBL + CLM sign check)
+    if (mod.id === 'd-pmos' && ctx.DpmosPhysics) {
+      for (const L of [20, 28, 60, 180]) {
+        for (let vg = -1.0; vg <= 1.2 + 1e-6; vg += 0.2) {
+          let prevSat = null;
+          for (let vd = 0.0; vd <= 1.8 + 1e-6; vd += 0.05) {
+            const pt = ctx.DpmosPhysics.computeDpmosPoint(vg, vd, L, 120, 2.0);
+            if (pt.region !== 'SATURATION') { prevSat = null; continue; }
+            if (prevSat !== null && pt.isd < prevSat - 1e-9) {
+              errors.push(`d-pmos ISD falls with VSD in saturation (L=${L}, VGS=${vg.toFixed(2)}, VSD=${vd.toFixed(2)})`);
+              vd = 2;
+            }
+            prevSat = pt.isd;
+          }
+        }
+      }
+    }
   } else if (mod.id === 'cmos-inverter' && typeof ctx.calcCmosState === 'function') {
     const offSt = ctx.calcCmosState('off');
     if (!offSt || offSt.vin !== 'off') errors.push('cmos-inverter calcCmosState("off") invalid');
