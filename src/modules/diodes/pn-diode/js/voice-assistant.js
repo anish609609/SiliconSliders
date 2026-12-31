@@ -111,6 +111,7 @@
         xn: state.xnNm.toFixed(0) + ' nm',
         vbr: state.vbr.toFixed(1) + ' V',
         mode: state.regimeLabel,
+        lighterSide: state.na > state.nd * 1.01 ? 'N' : (state.nd > state.na * 1.01 ? 'P' : ''),
         na: (state.na / 1e17).toFixed(1) + '×10¹⁷ cm⁻³',
         nd: (state.nd / 1e16).toFixed(1) + '×10¹⁶ cm⁻³',
         temperature: state.temperature + ' K'
@@ -125,8 +126,8 @@
     if (q.includes('breakdown') || q.includes('zener') || q.includes('avalanche')) {
       return 'In this diode, breakdown occurs at negative ' + cs.vbr + '. For breakdown under 5 volts, direct band-to-band quantum electron tunneling produces Zener breakdown with a negative temperature coefficient. Above 6 volts, energetic carriers undergo impact ionization, generating cascading avalanche electron-hole pairs with a positive temperature coefficient.';
     }
-    if (q.includes('depletion') || q.includes('width') || q.includes('barrier') || q.includes('w')) {
-      return 'The total depletion width is currently ' + cs.w + ', extending ' + cs.xp + ' into the P-side and ' + cs.xn + ' into the N-side. Because the N-side is lighter doped than the P-side, the space charge extends significantly further into the N-region to maintain equal uncompensated charge area.';
+    if (q.includes('depletion') || q.includes('width') || q.includes('barrier') || /\bw\b/.test(q)) {
+      return 'The total depletion width is currently ' + cs.w + ', extending ' + cs.xp + ' into the P-side and ' + cs.xn + ' into the N-side. ' + (cs.lighterSide ? 'Because the ' + cs.lighterSide + '-side is more lightly doped, the depletion region reaches further into it, so both sides uncover equal charge.' : 'Both sides have the same doping, so the depletion region is symmetric.');
     }
     if (q.includes('forward') || q.includes('shockley') || q.includes('conduction') || q.includes('current')) {
       return 'Under forward bias of ' + cs.va + ', the external potential reduces the built-in barrier from ' + cs.vbi + ', causing exponential majority carrier diffusion across the junction. Diode current is ' + cs.current + ', following the Shockley formulation with series resistance clamping.';

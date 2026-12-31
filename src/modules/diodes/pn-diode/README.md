@@ -25,9 +25,11 @@ $$V_{BR0} = \frac{\varepsilon_s E_{crit}^2}{2 q N_{\text{eff}}} - V_{bi}, \quad 
 - **Zener Breakdown ($V_{BR} < 5\text{ V}$):** Direct band-to-band quantum mechanical tunneling; exhibits a **negative temperature coefficient** ($\frac{dV_{BR}}{dT} < 0$).
 - **Avalanche Breakdown ($V_{BR} > 6\text{ V}$):** Cascading impact ionization and secondary electron-hole pair multiplication; exhibits a **positive temperature coefficient** ($\frac{dV_{BR}}{dT} > 0$).
 
-### 5. Total Diode Current (Shockley + Breakdown)
+### 5. Total Diode Current (Shockley + Generation/Recombination + Breakdown)
 - Saturation current follows doping: $I_s = qAn_i^2\left(\frac{D_n}{L_n N_A} + \frac{D_p}{L_p N_D}\right)$.
-- Forward bias: $I = I_s \left(e^{\frac{q V_j}{n k T}} - 1\right)$ clamped smoothly by series resistance $R_s$.
+- Forward bias: $I = I_s \left(e^{\frac{q V_j}{k T}} - 1\right) + \frac{qAn_iW}{2\tau}\left(e^{\frac{q V_j}{2kT}} - 1\right)$ with $V_j = V_A - I R_s$.
+- Reverse leakage: the depletion-region term $\frac{qAn_iW}{2\tau}$ dominates at $300\text{ K}$ and grows with $W$.
+- Above 10% injection the page warns that the low-level model overestimates the current.
 - Reverse breakdown ($V_A \le -V_{BR}$): Smooth exponential turn-on leading into series-resistance linear limit without numerical divergence.
 
 ---
@@ -50,15 +52,15 @@ $$V_{BR0} = \frac{\varepsilon_s E_{crit}^2}{2 q N_{\text{eff}}} - V_{bi}, \quad 
 4. **Auto-Synced Client-Side Physics Verification PDF (`src/shared/js/physics-pdf.js`):**
    - Zero-dependency pure-JS PDF 1.4 generator reading exclusively from `DiodePhysics.getModelSpec()` in `js/physics.js` (single source of truth).
    - Accessible via the **Download Physics PDF** button in the **THEORY** tab; works 100% client-side on GitHub Pages, `dev-server.js`, and `file://`.
-   - Documents model scope, slider-to-equation mapping, all 21 physical equations, regime/breakdown thresholds, presets, physical constants, clamping bounds, assumptions, limitations, and 4 verified textbook/literature references.
+   - Documents model scope, slider-to-equation mapping, all 22 physical equations, regime/breakdown thresholds, presets, physical constants, clamping bounds, assumptions, limitations, and 4 verified textbook/literature references.
 5. **E-NMOS-Style Slider Parity (`js/param-info.js`):**
    - Cross-browser teal/green filled progress tracks (`--pct`) on all workbench sliders and self-contained inline `ⓘ` parameter info modals (`VA`, `NA`, `ND`, `T`) with governing equations, ↑/↓ physical effects, trade-offs, and `Dive Deep into Theory` deep-links.
 6. **Dynamic Carrier Flow:**
-   - Quantum electron particles (cyan), hole particles (orange), and conventional current arrows (gold).
-   - Thermal Brownian jitter in equilibrium.
-   - Forward injection across narrowed junction ($e^-$ from N $\rightarrow$ P, $h^+$ from P $\rightarrow$ N, current from Anode $\rightarrow$ Cathode).
-   - Reverse bias majority pullback with minimal leakage drift.
-   - High-field glow and rapid reverse current during Zener tunneling and Avalanche ionization.
+   - Holes are crimson, electrons saffron. Dots move only inside silicon; the metal shows current with a glow and arrows.
+   - Equilibrium: a few carriers cross each way at the same rate, so the net current is zero.
+   - Forward: injected holes recombine in the N-side and injected electrons in the P-side, in the ratio set by doping (`holeShare`).
+   - Reverse: rare pairs made in the depletion region are pulled apart, holes to the anode and electrons to the cathode.
+   - Breakdown: avalanche multiplies pairs; Zener tunneling creates them directly across the thin junction.
 7. **Sarvam AI Voice Assistant:**
    - Live spoken voice tutor powered by Sarvam AI `bulbul:v4-flash` and `sarvam-105b-conversations`.
    - Multilingual support: English (en-IN), Hindi (hi-IN), Telugu (te-IN).

@@ -6,7 +6,7 @@
  * - Built-in potential Vbi, total depletion width W, one-sided widths xp & xn.
  * - Peak electric field |Emax|, critical field Ecrit, and spatial rho(x) & E(x) profiles.
  * - Breakdown voltage VBR(T): the bias where |Emax| reaches Ecrit, with a datasheet-fitted temperature coefficient.
- * - Complete diode current I(VA) spanning forward Shockley+Rs Newton-Raphson, reverse saturation,
+ * - Complete diode current I(VA) spanning forward diffusion + recombination + Rs, reverse leakage,
  *   and smooth breakdown knee conduction.
  * - Exact C1-continuous quadratic Poisson energy band diagram (Ec, Ev, Ei, EFp, EFn) with
  *   band-to-band Zener tunneling window inversion.
@@ -29,7 +29,7 @@ var DiodePhysics = (function () {
     TAU_MINORITY: 1.0e-6,    // Minority-carrier lifetime, both sides (s)
     RS_FORWARD: 1.5,         // Forward series resistance (Ohm)
     RS_BREAKDOWN: 2.0,       // Breakdown series resistance (Ohm)
-    N_IDEALITY: 1.05         // Diode ideality factor (dimensionless)
+    N_IDEALITY: 1.0          // Ideality of the diffusion part; recombination is its own term
   };
   CONSTANTS.EPS_SI = CONSTANTS.EPS_R_SI * CONSTANTS.EPS_0;
 
@@ -46,6 +46,7 @@ var DiodePhysics = (function () {
     equilibriumAbsV: 0.05,
     zenerMaxVbr: 5.0,
     avalancheMinVbr: 6.0,
+    highInjectionRatio: 0.1, // Injected minority density / doping where low injection ends
     tempcoMax: 0.0011,       // Limit of alpha_T for high-voltage avalanche diodes (1/K)
     tempcoZeroVbr: 5.0,      // Breakdown voltage where alpha_T crosses zero (V)
     tempcoMinVbr: 2.0        // Lowest voltage used in the alpha_T fit (V)
@@ -70,8 +71,7 @@ var DiodePhysics = (function () {
     revPowerExp: 4.0,
     revMinDenom: 0.05,
     revMaxMult: 50.0,
-    nrMaxIterations: 60,
-    nrTolV: 1.0e-10,
+    solverIterations: 42,    // Bisection steps; 0.8 V / 2^42 is far below 1e-12 V
     ivDefaultPoints: 250,
     spatialDefaultSamples: 120,
     spatialSpanFactor: 1.4,
@@ -92,7 +92,7 @@ var DiodePhysics = (function () {
       unit: 'V',
       scale: 'linear',
       feedsEquations: [
-        'eq-vj', 'eq-w', 'eq-emax', 'eq-ifwd', 'eq-irev', 'eq-ibr',
+        'eq-vj', 'eq-w', 'eq-emax', 'eq-igr', 'eq-ifwd', 'eq-irev', 'eq-ibr',
         'eq-band-barrier', 'eq-band-ef', 'eq-band-profile', 'eq-band-overlap'
       ]
     },
@@ -108,7 +108,7 @@ var DiodePhysics = (function () {
       unit: 'cm^-3',
       scale: 'log10 (10^15 to 10^19)',
       feedsEquations: [
-        'eq-is', 'eq-vbi', 'eq-neff', 'eq-ecrit', 'eq-vbr0', 'eq-vbr-t',
+        'eq-is', 'eq-igr', 'eq-vbi', 'eq-neff', 'eq-ecrit', 'eq-vbr0', 'eq-vbr-t',
         'eq-w', 'eq-emax', 'eq-ifwd', 'eq-irev', 'eq-spatial', 'eq-band-ef', 'eq-band-profile'
       ]
     },
@@ -124,7 +124,7 @@ var DiodePhysics = (function () {
       unit: 'cm^-3',
       scale: 'log10 (10^15 to 10^19)',
       feedsEquations: [
-        'eq-is', 'eq-vbi', 'eq-neff', 'eq-ecrit', 'eq-vbr0', 'eq-vbr-t',
+        'eq-is', 'eq-igr', 'eq-vbi', 'eq-neff', 'eq-ecrit', 'eq-vbr0', 'eq-vbr-t',
         'eq-w', 'eq-emax', 'eq-ifwd', 'eq-irev', 'eq-spatial', 'eq-band-ef', 'eq-band-profile'
       ]
     },
@@ -140,7 +140,7 @@ var DiodePhysics = (function () {
       unit: 'K',
       scale: 'linear',
       feedsEquations: [
-        'eq-eg', 'eq-vt', 'eq-ni', 'eq-is', 'eq-vbi',
+        'eq-eg', 'eq-vt', 'eq-ni', 'eq-is', 'eq-igr', 'eq-vbi',
         'eq-vbr-t', 'eq-w', 'eq-emax', 'eq-ifwd', 'eq-irev',
         'eq-band-edges', 'eq-band-ef'
       ]
@@ -266,6 +266,36 @@ var DiodePhysics = (function () {
   }
 
   /**
+   * Generation-recombination current scale Igr(V) in Amps: carriers created (reverse) or
+   * lost (forward) through mid-gap traps inside the depletion region.
+   * Igr = q * A * ni * W(V) / (2 * tau)
+   */
+  function depletionGenerationCurrent(Vj, Na, Nd, T) {
+    return CONSTANTS.Q * CONSTANTS.DIODE_AREA * intrinsicCarrierConcentration(T) *
+      depletionWidths(Vj, Na, Nd, T).wCm / (2.0 * CONSTANTS.TAU_MINORITY);
+  }
+
+  /**
+   * Share of the diffusion current carried by holes injected into the N-side (0 to 1)
+   */
+  function holeCurrentShare(Na, Nd) {
+    var e = Math.sqrt(CONSTANTS.DN_MINORITY) / Na;
+    var h = Math.sqrt(CONSTANTS.DP_MINORITY) / Nd;
+    return h / (e + h);
+  }
+
+  /**
+   * Injected minority density at the depletion edge of the lighter side, divided by its doping.
+   * The Shockley equation needs this to stay well below 1 (low-level injection).
+   */
+  function injectionRatio(Vj, Na, Nd, T) {
+    if (Vj <= 0.0) return 0.0;
+    var ni = intrinsicCarrierConcentration(T);
+    var light = Math.min(Na, Nd);
+    return (ni * ni / (light * light)) * Math.exp(Vj / thermalVoltage(T));
+  }
+
+  /**
    * Built-in potential Vbi in Volts
    * Vbi = (kB * T / q) * ln( (NA * ND) / ni^2 )
    */
@@ -368,33 +398,42 @@ var DiodePhysics = (function () {
   }
 
   /**
-   * Forward junction voltage VD solving VA = VD + I(VD) * RS_FORWARD.
-   * The function is convex and rising, so Newton from VD = VA always converges.
+   * Junction current without series resistance, in Amps (positive for Vj > 0):
+   * diffusion (ideality 1) plus recombination in the depletion region (ideality 2).
    */
-  function solveForwardJunction(Va, Is, nVt) {
-    var Vd = Va;
-    for (var iter = 0; iter < MODEL_PARAMS.nrMaxIterations; iter++) {
-      var expTerm = Math.exp(Vd / nVt);
-      var fRes = Vd + Is * (expTerm - 1.0) * CONSTANTS.RS_FORWARD - Va;
-      var step = fRes / (1.0 + (Is / nVt) * expTerm * CONSTANTS.RS_FORWARD);
-      Vd -= step;
-      if (Math.abs(step) < MODEL_PARAMS.nrTolV) break;
+  function forwardJunctionCurrent(Vj, Is, Na, Nd, T) {
+    var Vt = thermalVoltage(T);
+    return Is * (Math.exp(Vj / (CONSTANTS.N_IDEALITY * Vt)) - 1.0) +
+      depletionGenerationCurrent(Vj, Na, Nd, T) * (Math.exp(Vj / (2.0 * Vt)) - 1.0);
+  }
+
+  /**
+   * Forward junction voltage VD solving VA = VD + I(VD) * RS_FORWARD.
+   * I(VD) only rises with VD, so bisection between 0 and VA always converges.
+   */
+  function solveForwardJunction(Va, Is, Na, Nd, T) {
+    var lo = 0.0;
+    var hi = Va;
+    for (var i = 0; i < MODEL_PARAMS.solverIterations; i++) {
+      var mid = 0.5 * (lo + hi);
+      if (mid + forwardJunctionCurrent(mid, Is, Na, Nd, T) * CONSTANTS.RS_FORWARD > Va) hi = mid;
+      else lo = mid;
     }
-    return Vd;
+    return 0.5 * (lo + hi);
   }
 
   /**
    * Total diode current I(VA) in milliamperes (mA)
-   * Forward: Shockley with series resistance. Reverse: saturation current with a soft
-   * pre-breakdown multiplier. Breakdown: smooth knee added on top of the leakage.
+   * Forward: diffusion + depletion recombination with series resistance. Reverse: diffusion +
+   * depletion generation with a soft pre-breakdown multiplier. Breakdown: smooth knee added on top of the leakage.
    */
   function diodeCurrent(Va, Na, Nd, T) {
     var Is = saturationCurrent(Na, Nd, T);
     var nVt = CONSTANTS.N_IDEALITY * thermalVoltage(T);
 
     if (Va > 0.0) {
-      var Vd = solveForwardJunction(Va, Is, nVt);
-      return Math.max(0.0, Is * (Math.exp(Vd / nVt) - 1.0) * 1000.0);
+      var Vd = solveForwardJunction(Va, Is, Na, Nd, T);
+      return Math.max(0.0, forwardJunctionCurrent(Vd, Is, Na, Nd, T) * 1000.0);
     }
 
     var Vbr = breakdownVoltage(Na, Nd, T);
@@ -402,7 +441,9 @@ var DiodePhysics = (function () {
     var ratio = Math.min(MODEL_PARAMS.revRatioMax, Vrev / Vbr);
     var mult = Math.min(MODEL_PARAMS.revMaxMult,
       1.0 / Math.max(MODEL_PARAMS.revMinDenom, 1.0 - Math.pow(ratio, MODEL_PARAMS.revPowerExp)));
-    var iAmps = Is * (1.0 - Math.exp(Va / nVt)) * mult;
+    var iGen = depletionGenerationCurrent(Math.max(Va, -Vbr), Na, Nd, T);
+    var iAmps = (Is * (1.0 - Math.exp(Va / nVt)) +
+      iGen * (1.0 - Math.exp(Va / (2.0 * thermalVoltage(T))))) * mult;
 
     if (Vrev > Vbr) {
       var deltaV = Vrev - Vbr;
@@ -464,6 +505,9 @@ var DiodePhysics = (function () {
       vj: vj,
       atBarrierLimit: widths.effectiveBarrier <= CLAMPS.effectiveBarrier.min + 1.0e-9,
       breakdownInRange: vbr <= -CLAMPS.ivSweep.min,
+      injectionRatio: injectionRatio(vj, Na, Nd, T),
+      highInjection: injectionRatio(vj, Na, Nd, T) > THRESHOLDS.highInjectionRatio,
+      holeShare: holeCurrentShare(Na, Nd),
       na: Na,
       nd: Nd,
       temperature: T,
@@ -744,7 +788,7 @@ var DiodePhysics = (function () {
         id: 'pn-diode-silicon-abrupt-1d',
         title: 'PN Junction Diode Physics Specification',
         subtitle: 'Abrupt 1D Silicon Junction - Electrostatics, Transport, Breakdown & Energy Bands',
-        version: '2.1.0',
+        version: '2.2.0',
         sourceFile: 'src/modules/diodes/pn-diode/js/physics.js',
         material: 'Silicon (Si), abrupt metallurgical step junction',
         unitSystem: 'Hybrid semiconductor CGS (cm, cm^-3, V/cm, F/cm) with SI charge/energy (C, J, eV, A, Ohm, K)',
@@ -799,7 +843,7 @@ var DiodePhysics = (function () {
           name: 'Illustrative junction area',
           value: CONSTANTS.DIODE_AREA,
           unit: 'cm^2',
-          note: '1 mm x 1 mm junction, a typical small discrete diode; sets the size of Is.'
+          note: '1 mm x 1 mm junction, a typical small discrete diode; sets the size of every current. The 3D view draws a much smaller chip layout.'
         },
         {
           key: 'RS_FORWARD',
@@ -823,7 +867,7 @@ var DiodePhysics = (function () {
           name: 'Diode ideality factor',
           value: CONSTANTS.N_IDEALITY,
           unit: 'dimensionless',
-          note: 'Fixed near-ideal factor capturing slight recombination departure from 1.0.'
+          note: 'Ideal diffusion value. Recombination in the depletion region is a separate term with ideality 2.'
         },
         {
           key: 'DN_MINORITY',
@@ -959,7 +1003,7 @@ var DiodePhysics = (function () {
             regime: 'REVERSE',
             label: 'Reverse Biased',
             condition: '-VBR < VA < -' + THRESHOLDS.equilibriumAbsV.toFixed(2) + ' V',
-            physicalMeaning: 'Potential barrier widens to (Vbi + |VA|); majority flow stops and small saturation current leaks.'
+            physicalMeaning: 'Potential barrier widens to (Vbi + |VA|); majority flow stops and a small leakage flows, mostly from pairs generated in the depletion region.'
           },
           {
             code: 'zener',
@@ -1151,28 +1195,38 @@ var DiodePhysics = (function () {
           notes: 'Occurs precisely at metallurgical junction x = 0; equals area-normalized triangular field height.'
         },
         {
-          id: 'eq-ifwd',
+          id: 'eq-igr',
           number: 13,
           category: 'Current-Voltage Transport',
-          name: 'Forward Shockley Current with Series Resistance',
-          formula: 'VA = VD + Is * (exp(VD / (n * Vt)) - 1) * RS,fwd;  I = Is * (exp(VD / (n * Vt)) - 1) * 1000  [mA]',
-          variables: 'n = ' + CONSTANTS.N_IDEALITY + '; RS,fwd = ' + CONSTANTS.RS_FORWARD + ' Ohm; solved by Newton-Raphson from VD = VA until the step is below ' + MODEL_PARAMS.nrTolV.toExponential(0) + ' V',
+          name: 'Generation-Recombination in the Depletion Region',
+          formula: 'Igr(V) = q * A * ni(T) * W(V) / (2 * tau)  [A]',
+          variables: 'W in cm; tau = ' + CONSTANTS.TAU_MINORITY.toExponential(0) + ' s; mid-gap traps with equal electron and hole lifetimes',
+          codeRef: 'depletionGenerationCurrent(Vj, Na, Nd, T)',
+          notes: 'Reverse bias: pairs created in W are swept out, so leakage grows with W. Forward bias: carriers recombine in W, which dominates at low voltage. The forward form is the usual textbook upper estimate.'
+        },
+        {
+          id: 'eq-ifwd',
+          number: 14,
+          category: 'Current-Voltage Transport',
+          name: 'Forward Current with Series Resistance',
+          formula: 'I = Is * (exp(Vj / (n * Vt)) - 1) + Igr(Vj) * (exp(Vj / (2 * Vt)) - 1),  VA = Vj + I * RS,fwd  [A]',
+          variables: 'n = ' + CONSTANTS.N_IDEALITY + '; RS,fwd = ' + CONSTANTS.RS_FORWARD + ' Ohm; solved for Vj by ' + MODEL_PARAMS.solverIterations + ' bisection steps',
           codeRef: 'diodeCurrent(Va, Na, Nd, T)',
-          notes: 'Implicit series-resistance loop prevents non-physical exponential divergence at high forward bias.'
+          notes: 'Diffusion (Shockley) plus depletion recombination. Valid for low-level injection; the panel warns when injected carriers pass ' + (THRESHOLDS.highInjectionRatio * 100) + '% of the lighter doping.'
         },
         {
           id: 'eq-irev',
-          number: 14,
+          number: 15,
           category: 'Current-Voltage Transport',
           name: 'Reverse Pre-Breakdown Current',
-          formula: 'M = 1 / max(' + MODEL_PARAMS.revMinDenom + ', 1 - (|VA|/VBR)^' + MODEL_PARAMS.revPowerExp + ');  I = -Is * (1 - exp(VA / (n * Vt))) * M * 1000  [mA]',
+          formula: 'M = 1 / max(' + MODEL_PARAMS.revMinDenom + ', 1 - (|VA|/VBR)^' + MODEL_PARAMS.revPowerExp + ');  I = -[Is * (1 - exp(VA / (n * Vt))) + Igr(VA) * (1 - exp(VA / (2 * Vt)))] * M * 1000  [mA]',
           variables: 'Applies for -VBR < VA <= 0; M = phenomenological soft pre-breakdown multiplier',
           codeRef: 'diodeCurrent(Va, Na, Nd, T)',
           notes: 'Empirical Miller-inspired curvature smoothly bends leakage upward approaching -VBR.'
         },
         {
           id: 'eq-ibr',
-          number: 15,
+          number: 16,
           category: 'Current-Voltage Transport',
           name: 'Reverse Breakdown Knee Current',
           formula: 'dV = (-VA) - VBR;  k = 1 - exp(-dV / ' + MODEL_PARAMS.kneeScaleV + ');  I = I(leakage) - (dV / RS,br + ' + MODEL_PARAMS.kneeOffsetAmps + ') * k * 1000  [mA]',
@@ -1182,7 +1236,7 @@ var DiodePhysics = (function () {
         },
         {
           id: 'eq-spatial',
-          number: 16,
+          number: 17,
           category: 'Spatial Profiles',
           name: 'Space-Charge Density & Electric Field Profiles',
           formula: 'rho(x) = -q*NA (-xp <= x < 0), +q*ND (0 <= x <= xn), 0 otherwise  [C/cm^3];  |E(x)| = (q*NA/eps_s)*(x + xp) on [-xp, 0), (q*ND/eps_s)*(xn - x) on [0, xn], 0 otherwise  [V/cm]',
@@ -1192,7 +1246,7 @@ var DiodePhysics = (function () {
         },
         {
           id: 'eq-band-edges',
-          number: 17,
+          number: 18,
           category: 'Energy Band Diagram',
           name: 'Neutral Bulk Band Edges (Symmetric Mid-Gap Reference)',
           formula: 'Ei,N = 0,  Ec,N = +Eg/2,  Ev,N = -Eg/2;  Ei,P = Vbi - Vj,  Ec,P = Ei,P + Eg/2,  Ev,P = Ei,P - Eg/2  [eV]',
@@ -1202,7 +1256,7 @@ var DiodePhysics = (function () {
         },
         {
           id: 'eq-band-ef',
-          number: 18,
+          number: 19,
           category: 'Energy Band Diagram',
           name: 'Bulk Quasi-Fermi Levels & Bias Splitting',
           formula: 'phiP = Vt * ln(NA / ni);  phiN = Vt * ln(ND / ni);  EFn = Ei,N + phiN;  EFp = EFn - Vj  [eV]',
@@ -1212,7 +1266,7 @@ var DiodePhysics = (function () {
         },
         {
           id: 'eq-band-barrier',
-          number: 19,
+          number: 20,
           category: 'Energy Band Diagram',
           name: 'Electrostatic Band Bending Barrier',
           formula: 'DeltaE = q * (Vbi - Vj) = Vbi - Vj  [eV]',
@@ -1222,7 +1276,7 @@ var DiodePhysics = (function () {
         },
         {
           id: 'eq-band-profile',
-          number: 20,
+          number: 21,
           category: 'Energy Band Diagram',
           name: 'C1-Continuous Quadratic Poisson Profile',
           formula: 'Ei(x) = DeltaE for x <= -xp;  DeltaE * (1 - (x + xp)^2 / (W * xp)) for -xp < x <= 0;  DeltaE * ((xn - x)^2 / (W * xn)) for 0 < x < xn;  0 for x >= xn.  Ec(x) = Ei(x) + Eg/2,  Ev(x) = Ei(x) - Eg/2',
@@ -1232,7 +1286,7 @@ var DiodePhysics = (function () {
         },
         {
           id: 'eq-band-overlap',
-          number: 21,
+          number: 22,
           category: 'Energy Band Diagram',
           name: 'Band-to-Band Tunneling Overlap & Window Inversion',
           formula: 'overlap = Ev,P - Ec,N = (Vbi - Vj) - Eg  [eV];  eMid = (Ec,N + Ev,P)/2;  xLeft = Ei^-1(eMid + Eg/2);  xRight = Ei^-1(eMid - Eg/2)',
@@ -1249,13 +1303,13 @@ var DiodePhysics = (function () {
           'Non-degenerate built-in potential Vbi and harmonic effective doping Neff.',
           'Full-depletion abrupt step-junction electrostatics: W, xp, xn, space-charge density rho(x), electric field |E(x)|, and peak field |Emax|.',
           'Breakdown voltage from the critical field, with a temperature coefficient fitted to datasheet values.',
-          'Piecewise I-V transport combining Newton-Raphson forward Shockley+Rs, soft reverse pre-breakdown multiplier, and smooth breakdown knee.',
+          'Piecewise I-V transport combining forward diffusion + depletion recombination + Rs, soft reverse pre-breakdown multiplier, and smooth breakdown knee.',
           'C1-continuous quadratic Poisson energy band diagram (Ec, Ev, Ei, EFp, EFn) with exact horizontal band-to-band tunneling window.'
         ],
         notModeled: [
           'Self-consistent coupled Poisson-drift-diffusion PDE solving (Scharfetter-Gummel / TCAD mesh).',
           'Degenerate Fermi-Dirac statistics, bandgap narrowing (BGN), and incomplete dopant ionization (relevant above ~1e18 cm^-3 and low T).',
-          'Shockley-Read-Hall (SRH) recombination/generation current (ideality n = 2 region at low forward bias) and Auger recombination.',
+          'Trap energy and density detail behind the single lifetime tau, surface leakage, and Auger recombination.',
           'High-level injection (Kirk/Webster effects) and doping-dependent mobility or minority carrier lifetime.',
           'Full Kane/Hurkx WKB band-to-band tunneling current integral or Chynoweth ionization integrals.',
           'Junction depletion/diffusion capacitance dynamics, AC transient recovery, self-heating, and 2D/3D edge-crowding effects.'
@@ -1281,7 +1335,7 @@ var DiodePhysics = (function () {
         },
         {
           title: 'Ideal Long-Base Saturation Current',
-          detail: 'Is follows from NA, ND and ni with fixed Dn, Dp and lifetime. Generation inside the depletion region is ignored, so real room-temperature leakage is much larger.'
+          detail: 'Is follows from NA, ND and ni with fixed Dn, Dp and lifetime. The neutral regions are assumed much longer than the diffusion lengths (about 45 um and 35 um).'
         }
       ],
 
@@ -1304,7 +1358,7 @@ var DiodePhysics = (function () {
         },
         {
           title: 'High-Level Injection',
-          detail: 'When Vj comes within 0.05 V of Vbi (light doping, hot, strong forward bias), the depletion picture stops applying and the panel says so.'
+          detail: 'The current equations assume injected carriers stay far below the doping. Past ' + (THRESHOLDS.highInjectionRatio * 100) + '% of the lighter doping the panel warns that the real current is lower. When Vj comes within 0.05 V of Vbi (light doping, hot, strong forward bias), the depletion picture stops applying and the panel says so.'
         }
       ],
 
@@ -1396,6 +1450,9 @@ var DiodePhysics = (function () {
     peakElectricField: peakElectricField,
     diodeCurrent: diodeCurrent,
     junctionVoltage: junctionVoltage,
+    depletionGenerationCurrent: depletionGenerationCurrent,
+    holeCurrentShare: holeCurrentShare,
+    injectionRatio: injectionRatio,
     breakdownTempco: breakdownTempco,
     classifyRegime: classifyRegime,
     computeState: computeState,
