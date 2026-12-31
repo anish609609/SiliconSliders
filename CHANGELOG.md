@@ -4,9 +4,9 @@ Newest first. Each entry says what changed, why, and what not to undo. Add one f
 
 ## 2026-12-31: Site icon
 
-- The homepage and all 10 module pages now show the blue steel "Si" logo in the browser tab. Before, no icon was set, so browsers showed a globe.
+- The homepage and all 10 module pages now show the round blue steel logo from the Instagram profile in the browser tab. Before, no icon was set, so browsers showed a globe.
 - Added `favicon.ico` (16, 32, 48 px), `src/shared/icons/icon-192.png` and `src/shared/icons/apple-touch-icon.png`.
-- The icons leave out the "14", the weight and "Sliders", and the tab sizes use a brighter blue without the brushed texture. Do not swap in the full logo: its small text is unreadable at tab size.
+- The owner chose the full logo with "14", "28.085", "Si" and "Sliders", even though the small text blurs at tab size. Do not simplify it to "Si" alone: that version was turned down.
 
 ## 2026-12-31: PN diode
 
