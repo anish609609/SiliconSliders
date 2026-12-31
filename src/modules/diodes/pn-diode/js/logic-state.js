@@ -6,8 +6,8 @@
 
 // Active continuous diode state variables
 var currentVa = 0.00;          // Applied bias voltage (-20.0V to +0.8V)
-var currentLogNa = 17.0;       // Log10(NA in cm^-3) (15.0 to 19.0) -> NA = 10^17 cm^-3
-var currentLogNd = 16.0;       // Log10(ND in cm^-3) (15.0 to 19.0) -> ND = 10^16 cm^-3
+var currentLogNa = 18.0;       // Log10(NA in cm^-3) (15.0 to 19.0) -> NA = 10^18 cm^-3
+var currentLogNd = 17.0;       // Log10(ND in cm^-3) (15.0 to 19.0) -> ND = 10^17 cm^-3
 var currentTemp = 300;         // Temperature in Kelvin (250K to 400K)
 
 /**
@@ -42,16 +42,16 @@ function formatDoping(val) {
 }
 
 function formatCurrent(ma) {
-  var abs = Math.abs(ma);
-  if (abs < 0.001) {
-    var pA = abs * 1.0e9;
-    return (ma < 0 ? '-' : '') + pA.toFixed(1) + ' pA';
+  var a = Math.abs(ma) * 1.0e-3;
+  var sign = ma < 0 ? '-' : '';
+  if (a < 0.5e-15) return '0 A';
+  var units = [[1.0, 'A'], [1.0e-3, 'mA'], [1.0e-6, 'μA'], [1.0e-9, 'nA'], [1.0e-12, 'pA'], [1.0e-15, 'fA']];
+  for (var i = 0; i < units.length; i++) {
+    if (a >= units[i][0] || i === units.length - 1) {
+      var v = a / units[i][0];
+      return sign + (v >= 100 ? v.toFixed(0) : (v >= 10 ? v.toFixed(1) : v.toFixed(2))) + ' ' + units[i][1];
+    }
   }
-  if (abs < 0.1) {
-    var uA = abs * 1.0e3;
-    return (ma < 0 ? '-' : '') + uA.toFixed(2) + ' μA';
-  }
-  return ma.toFixed(2) + ' mA';
 }
 
 /**
@@ -100,12 +100,12 @@ function getDiodePresets() {
       breakdownOffset: -0.5,
       reverse: -5.0,
       equilibrium: 0.0,
-      forward: 0.70
+      forward: 0.75
     },
     doping: {
-      standard: { logNa: 17.0, logNd: 16.0 },
+      standard: { logNa: 18.0, logNd: 17.0 },
       zener: { logNa: 18.5, logNd: 18.5 },
-      symmetric: { logNa: 16.0, logNd: 16.0 }
+      symmetric: { logNa: 17.0, logNd: 17.0 }
     }
   };
 
@@ -234,17 +234,23 @@ function applyDiodeState() {
   if (rXp) rXp.textContent = state.xpNm.toFixed(0) + ' nm';
   if (rXn) rXn.textContent = state.xnNm.toFixed(0) + ' nm';
   if (rEmax) rEmax.textContent = (state.emax / 1e5).toFixed(1) + '×10⁵ V/cm';
-  if (rVbr) rVbr.textContent = state.vbr.toFixed(1) + ' V (' + (state.vbr < 5 ? 'Zener' : 'Avalanche') + ')';
+  if (rVbr) rVbr.textContent = state.vbr.toFixed(1) + ' V (' + (state.vbr < 5 ? 'Zener' : (state.vbr <= 6 ? 'Mixed' : 'Avalanche')) + ')';
 
   if (rDesc) {
     if (state.regime === 'EQUILIBRIUM') {
       rDesc.textContent = 'Thermal equilibrium · Barrier Vbi = ' + state.vbi.toFixed(2) + 'V';
     } else if (state.regime === 'FORWARD') {
-      rDesc.textContent = 'Forward conduction · Carrier injection across narrowed W';
+      rDesc.textContent = state.atBarrierLimit
+        ? 'Barrier almost gone · W and bands held at the 0.05 V model limit'
+        : 'Forward conduction · ' + state.vj.toFixed(2) + ' V of the ' + state.va.toFixed(2) + ' V reaches the junction';
     } else if (state.regime === 'REVERSE') {
-      rDesc.textContent = 'Reverse bias · Depletion layer widened to ' + state.wUm.toFixed(2) + 'μm';
+      rDesc.textContent = (state.va <= -19.99 && !state.breakdownInRange)
+        ? 'No breakdown here · needs −' + state.vbr.toFixed(0) + ' V, slider stops at −20 V. Raise the lighter doping.'
+        : 'Reverse bias · Depletion layer widened to ' + (state.wNm < 1000 ? state.wNm.toFixed(0) + ' nm' : state.wUm.toFixed(2) + ' μm');
     } else if (state.regime === 'ZENER') {
       rDesc.textContent = 'Zener breakdown · Quantum band-to-band electron tunneling';
+    } else if (state.regime === 'MIXED') {
+      rDesc.textContent = 'Mixed breakdown · Tunneling and avalanche both contribute';
     } else {
       rDesc.textContent = 'Avalanche breakdown · Impact ionization carrier multiplication';
     }
@@ -417,8 +423,8 @@ function initLogicControls() {
       va: {
         title: 'Applied Bias Voltage (V<sub>A</sub>)',
         param: 'Anode-to-Cathode Terminal Potential: −20.00 V to +0.80 V (step 0.05 V)',
-        formula: 'V<sub>eff</sub> = max(V<sub>bi</sub> − V<sub>A</sub>, 0.05 V) &nbsp;|&nbsp; I ≈ I<sub>s</sub>·[exp(V<sub>j</sub> / nV<sub>t</sub>) − 1]',
-        increase: 'Lowers the electrostatic barrier (<code>V<sub>bi</sub> − V<sub>A</sub></code>), shrinks depletion width <code>W</code> and <code>|E<sub>max</sub>|</code>, and above ~0.5–0.7 V drives exponential forward majority-carrier injection limited by bulk series resistance <code>R<sub>s</sub></code>.',
+        formula: 'V<sub>j</sub> = V<sub>A</sub> − I·R<sub>s</sub> &nbsp;|&nbsp; barrier = V<sub>bi</sub> − V<sub>j</sub> &nbsp;|&nbsp; I = I<sub>s</sub>·[exp(V<sub>j</sub> / nV<sub>t</sub>) − 1]',
+        increase: 'Lowers the electrostatic barrier (<code>V<sub>bi</sub> − V<sub>j</sub></code>), shrinks depletion width <code>W</code> and <code>|E<sub>max</sub>|</code>, and above ~0.5–0.7 V injects majority carriers across the junction, where they become minority carriers. Current rises exponentially, limited by bulk series resistance <code>R<sub>s</sub></code>.',
         decrease: 'Widens the barrier to <code>V<sub>bi</sub> + |V<sub>A</sub>|</code>, expanding <code>W</code> and raising <code>|E<sub>max</sub>|</code>. Once <code>|V<sub>A</sub>| ≥ V<sub>BR</sub></code>, the junction enters reverse breakdown via Zener tunneling or Avalanche multiplication.',
         tradeoff: 'Forward overdrive reduces voltage drop per unit width but raises power dissipation (<code>P = I·V<sub>A</sub></code>) and self-heating. High reverse bias increases standoff margin and lowers junction capacitance <code>C<sub>j</sub> = ε<sub>s</sub>A/W</code>, while pushing the junction closer to critical field <code>E<sub>crit</sub></code> and breakdown.',
         theorySection: 'diode-biasing'
@@ -427,7 +433,7 @@ function initLogicControls() {
         title: 'Acceptor Doping Concentration (N<sub>A</sub>)',
         param: 'P-Side Boron Acceptor Density (log scale): 1.0×10¹⁵ to 1.0×10¹⁹ cm⁻³',
         formula: 'q·N<sub>A</sub>·x<sub>p</sub> = q·N<sub>D</sub>·x<sub>n</sub> &nbsp;|&nbsp; N<sub>eff</sub> = (N<sub>A</sub>·N<sub>D</sub>) / (N<sub>A</sub> + N<sub>D</sub>)',
-        increase: 'Raises <code>V<sub>bi</sub></code> logarithmically via <code>V<sub>t</sub>·ln(N<sub>A</sub>N<sub>D</sub>/n<sub>i</sub>²)</code>, pulls depletion penetration out of the P-side (<code>x<sub>p</sub>/x<sub>n</sub> = N<sub>D</sub>/N<sub>A</sub></code>), increases <code>N<sub>eff</sub></code>, and pushes <code>V<sub>BR</sub></code> lower toward Zener operation if <code>N<sub>D</sub></code> is also high.',
+        increase: 'Raises <code>V<sub>bi</sub></code> logarithmically via <code>V<sub>t</sub>·ln(N<sub>A</sub>N<sub>D</sub>/n<sub>i</sub>²)</code>, pulls depletion penetration out of the P-side (<code>x<sub>p</sub>/x<sub>n</sub> = N<sub>D</sub>/N<sub>A</sub></code>), increases <code>N<sub>eff</sub></code>, lowers the electron part of <code>I<sub>s</sub></code> (<code>∝ 1/N<sub>A</sub></code>), and pushes <code>V<sub>BR</sub></code> lower toward Zener operation if <code>N<sub>D</sub></code> is also high.',
         decrease: 'Extends depletion width <code>x<sub>p</sub></code> deeper into the P-side, lowers <code>V<sub>bi</sub></code> slightly, reduces peak junction field <code>|E<sub>max</sub>|</code>, and raises <code>V<sub>BR</sub></code> toward Avalanche breakdown.',
         tradeoff: 'In a one-sided P⁺N diode (<code>N<sub>A</sub> ≫ N<sub>D</sub></code>), high <code>N<sub>A</sub></code> minimizes anode contact and bulk resistance while keeping almost all depletion voltage drop in the lightly doped N-side—trading off lower breakdown voltage if both sides become heavily doped.',
         theorySection: 'diode-formation'
@@ -435,8 +441,8 @@ function initLogicControls() {
       nd: {
         title: 'Donor Doping Concentration (N<sub>D</sub>)',
         param: 'N-Side Phosphorus Donor Density (log scale): 1.0×10¹⁵ to 1.0×10¹⁹ cm⁻³',
-        formula: 'W = √[(2ε<sub>s</sub>/q)·(1/N<sub>A</sub> + 1/N<sub>D</sub>)·(V<sub>bi</sub> − V<sub>A</sub>)] &nbsp;|&nbsp; V<sub>BR0</sub> ∝ N<sub>eff</sub><sup>−0.75</sup>',
-        increase: 'Narrows <code>x<sub>n</sub></code> and total depletion width <code>W</code>, boosts peak electric field <code>|E<sub>max</sub>| = 2(V<sub>bi</sub> − V<sub>A</sub>)/W</code>, raises <code>V<sub>bi</sub></code> logarithmically, and steeply reduces <code>V<sub>BR</sub></code> (triggering band-to-band Zener tunneling when <code>V<sub>BR</sub> &lt; 5 V</code>).',
+        formula: 'W = √[(2ε<sub>s</sub>/q)·(1/N<sub>A</sub> + 1/N<sub>D</sub>)·(V<sub>bi</sub> − V<sub>j</sub>)] &nbsp;|&nbsp; V<sub>BR0</sub> = ε<sub>s</sub>E<sub>crit</sub>² / (2qN<sub>eff</sub>) − V<sub>bi</sub>',
+        increase: 'Narrows <code>x<sub>n</sub></code> and total depletion width <code>W</code>, boosts peak electric field <code>|E<sub>max</sub>| = 2(V<sub>bi</sub> − V<sub>A</sub>)/W</code>, raises <code>V<sub>bi</sub></code> logarithmically, lowers the hole part of <code>I<sub>s</sub></code> (<code>∝ 1/N<sub>D</sub></code>) so the same current needs more forward voltage, and reduces <code>V<sub>BR</sub></code> (triggering band-to-band Zener tunneling when <code>V<sub>BR</sub> &lt; 5 V</code>).',
         decrease: 'Widens <code>x<sub>n</sub></code> and total <code>W</code>, lowers junction capacitance <code>C<sub>j</sub> = ε<sub>s</sub>A/W</code>, relaxes <code>|E<sub>max</sub>|</code>, and pushes <code>V<sub>BR</sub></code> higher into the Avalanche regime.',
         tradeoff: 'Lightly doped N-regions give high reverse blocking voltage and low capacitance (ideal for power rectifiers and RF varactors), but increase quasi-neutral bulk series resistance <code>R<sub>s</sub></code>. Heavy doping yields crisp low-voltage Zener references at the cost of higher capacitance and tunneling leakage.',
         theorySection: 'diode-vbi-depletion'

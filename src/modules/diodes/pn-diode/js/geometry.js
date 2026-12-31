@@ -990,8 +990,10 @@ function updateDiode3DGeometry(state) {
 
   // Smooth physical-to-visual mapping capturing both asymmetric (NA vs ND)
   // penetration and crisp bias-driven narrowing (Va > 0) / widening (Va < 0).
-  var xpVis = Math.max(0.05, Math.min(2.10, Math.pow(xpUm, 0.78) * 2.35));
-  var xnVis = Math.max(0.06, Math.min(3.35, Math.pow(xnUm, 0.78) * 2.35));
+  // The exponential keeps the shell inside the drawn silicon but still growing at any bias.
+  function softLimit(um, max) { return max * (1.0 - Math.exp(-Math.pow(um, 0.78) * 2.35 / max)); }
+  var xpVis = Math.max(0.05, softLimit(xpUm, 2.10));
+  var xnVis = Math.max(0.06, softLimit(xnUm, 3.35));
 
   // 1. Update conformal straddling depletion shell in-place (zero Z-fighting)
   updateDepletionShellVertices(xpVis, xnVis);

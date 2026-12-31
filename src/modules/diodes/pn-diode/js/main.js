@@ -195,9 +195,9 @@ function resetAll() {
   var vaSlider = document.getElementById('va-slider');
   if (vaSlider) { vaSlider.value = 0.00; vaSlider.dispatchEvent(new Event('input')); }
   var naSlider = document.getElementById('na-slider');
-  if (naSlider) { naSlider.value = 17.0; naSlider.dispatchEvent(new Event('input')); }
+  if (naSlider) { naSlider.value = 18.0; naSlider.dispatchEvent(new Event('input')); }
   var ndSlider = document.getElementById('nd-slider');
-  if (ndSlider) { ndSlider.value = 16.0; ndSlider.dispatchEvent(new Event('input')); }
+  if (ndSlider) { ndSlider.value = 17.0; ndSlider.dispatchEvent(new Event('input')); }
   var tempSlider = document.getElementById('temp-slider');
   if (tempSlider) { tempSlider.value = 300; tempSlider.dispatchEvent(new Event('input')); }
 

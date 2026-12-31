@@ -104,7 +104,7 @@
       doping: selInfo ? selInfo.doping : '',
       circuitState: {
         va: (state.va >= 0 ? '+' : '') + state.va.toFixed(2) + ' V',
-        current: state.currentMa.toFixed(2) + ' mA',
+        current: formatCurrent(state.currentMa),
         vbi: state.vbi.toFixed(2) + ' V',
         w: state.wNm.toFixed(0) + ' nm',
         xp: state.xpNm.toFixed(0) + ' nm',

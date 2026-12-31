@@ -339,7 +339,9 @@ function rebuildFlowSimulation() {
   if (caption) {
     caption.textContent = isZener
       ? 'ZENER BREAKDOWN (VBR < 5V): Direct quantum band-to-band electron tunneling across the ultra-narrow junction sidewall! Massive reverse current.'
-      : 'AVALANCHE BREAKDOWN (VBR > 6V): Cascading impact ionization multiplication! Energetic carriers strike lattice generating secondary electron-hole pairs.';
+      : (regime === 'MIXED')
+        ? 'MIXED BREAKDOWN (VBR 5-6V): Zener tunneling and avalanche multiplication both contribute, so the breakdown voltage hardly moves with temperature.'
+        : 'AVALANCHE BREAKDOWN (VBR > 6V): Cascading impact ionization multiplication! Energetic carriers strike lattice generating secondary electron-hole pairs.';
   }
 
   var brCount = 38;

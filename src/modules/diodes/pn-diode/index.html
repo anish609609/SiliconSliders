@@ -160,9 +160,9 @@
               <span class="wb-section-title">DOPING PRESET</span>
             </div>
             <div class="seg wb-presets dp-presets doping-presets-grid" id="doping-preset-seg">
-              <button data-doping="standard" class="dp-preset-btn doping-preset-btn active" title="NA=10¹⁷, ND=10¹⁶ (Avalanche VBR > 6V)">STANDARD</button>
+              <button data-doping="standard" class="dp-preset-btn doping-preset-btn active" title="NA=10¹⁸, ND=10¹⁷ (Avalanche VBR ≈ 11 V)">STANDARD</button>
               <button data-doping="zener" class="dp-preset-btn doping-preset-btn" title="NA=3×10¹⁸, ND=3×10¹⁸ (Heavy Doping, Zener VBR < 5V)">ZENER (HEAVY)</button>
-              <button data-doping="symmetric" class="dp-preset-btn doping-preset-btn" title="NA=10¹⁶, ND=10¹⁶ (Symmetric Junction)">SYMMETRIC</button>
+              <button data-doping="symmetric" class="dp-preset-btn doping-preset-btn" title="NA=10¹⁷, ND=10¹⁷ (Symmetric Junction)">SYMMETRIC</button>
             </div>
 
             <!-- 4 Interactive Physics Sliders -->
@@ -188,9 +188,9 @@
                       <svg class="diode-info-glyph" viewBox="0 0 14 14" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><line x1="7" y1="6.2" x2="7" y2="11"></line><circle cx="7" cy="3.2" r="1.1" fill="currentColor" stroke="none"></circle></svg>
                     </button>
                   </span>
-                  <span class="dp-slider-val" id="na-val">1.0×10¹⁷ cm⁻³</span>
+                  <span class="dp-slider-val" id="na-val">1.0×10¹⁸ cm⁻³</span>
                 </div>
-                <input type="range" id="na-slider" min="15.0" max="19.0" step="0.1" value="17.0" title="Acceptor Doping NA (10^15 to 10^19 cm^-3, log scale)">
+                <input type="range" id="na-slider" min="15.0" max="19.0" step="0.1" value="18.0" title="Acceptor Doping NA (10^15 to 10^19 cm^-3, log scale)">
               </div>
 
               <div class="dp-slider-row">
@@ -201,9 +201,9 @@
                       <svg class="diode-info-glyph" viewBox="0 0 14 14" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><line x1="7" y1="6.2" x2="7" y2="11"></line><circle cx="7" cy="3.2" r="1.1" fill="currentColor" stroke="none"></circle></svg>
                     </button>
                   </span>
-                  <span class="dp-slider-val" id="nd-val">1.0×10¹⁶ cm⁻³</span>
+                  <span class="dp-slider-val" id="nd-val">1.0×10¹⁷ cm⁻³</span>
                 </div>
-                <input type="range" id="nd-slider" min="15.0" max="19.0" step="0.1" value="16.0" title="Donor Doping ND (10^15 to 10^19 cm^-3, log scale)">
+                <input type="range" id="nd-slider" min="15.0" max="19.0" step="0.1" value="17.0" title="Donor Doping ND (10^15 to 10^19 cm^-3, log scale)">
               </div>
 
               <div class="dp-slider-row">
@@ -256,32 +256,32 @@
                 </div>
                 <div class="iv-item">
                   <span class="iv-k">V<sub>bi</sub></span>
-                  <span class="iv-v" id="tele-vbi">0.78 V</span>
+                  <span class="iv-v" id="tele-vbi">0.89 V</span>
                 </div>
                 <div class="iv-item">
                   <span class="iv-k">Depletion W</span>
-                  <span class="iv-v" id="tele-w">350 nm</span>
+                  <span class="iv-v" id="tele-w">113 nm</span>
                 </div>
                 <div class="iv-item">
                   <span class="iv-k">x<sub>p</sub> (P-Side)</span>
-                  <span class="iv-v" id="tele-xp">35 nm</span>
+                  <span class="iv-v" id="tele-xp">10 nm</span>
                 </div>
                 <div class="iv-item">
                   <span class="iv-k">x<sub>n</sub> (N-Side)</span>
-                  <span class="iv-v" id="tele-xn">315 nm</span>
+                  <span class="iv-v" id="tele-xn">102 nm</span>
                 </div>
                 <div class="iv-item">
                   <span class="iv-k">|E<sub>max</sub>|</span>
-                  <span class="iv-v" id="tele-emax">4.4×10⁵ V/cm</span>
+                  <span class="iv-v" id="tele-emax">1.6×10⁵ V/cm</span>
                 </div>
                 <div class="iv-item">
                   <span class="iv-k">V<sub>BR</sub> (Breakdown)</span>
-                  <span class="iv-v" id="tele-vbr">12.4 V</span>
+                  <span class="iv-v" id="tele-vbr">11.4 V</span>
                 </div>
               </div>
               <div class="iv-state-line">
                 <span class="iv-k">STATE:</span>
-                <span class="iv-v-state" id="diode-state-desc">Thermal equilibrium · Barrier Vbi = 0.78V</span>
+                <span class="iv-v-state" id="diode-state-desc">Thermal equilibrium · Barrier Vbi = 0.89V</span>
               </div>
             </div>
           </div>
@@ -578,7 +578,7 @@
             <div class="theory-grid-2">
               <div class="theory-subcard">
                 <span class="theory-subcard-title">Forward Bias (VA &gt; 0)</span>
-                <p class="theory-subcard-desc">Positive voltage applied to the Anode (P) lowers the electrostatic barrier from <code>V<sub>bi</sub></code> to <code>(V<sub>bi</sub> - V<sub>A</sub>)</code>. The depletion width <code>W</code> contracts. Majority holes in the P-region and electrons in the N-region easily overcome the reduced barrier, diffusing exponentially into the opposing neutral regions as injected minority carriers.</p>
+                <p class="theory-subcard-desc">Positive voltage applied to the Anode (P) lowers the electrostatic barrier from <code>V<sub>bi</sub></code> to <code>(V<sub>bi</sub> - V<sub>j</sub>)</code>, where <code>V<sub>j</sub> = V<sub>A</sub> - I·R<sub>s</sub></code> is the part of the bias that reaches the junction. The depletion width <code>W</code> contracts. Majority holes in the P-region and electrons in the N-region easily overcome the reduced barrier, diffusing exponentially into the opposing neutral regions as injected minority carriers.</p>
               </div>
               <div class="theory-subcard">
                 <span class="theory-subcard-title">Reverse Bias (-VBR &lt; VA &lt; 0)</span>
@@ -609,7 +609,7 @@
           <article id="diode-breakdown" class="theory-card">
             <div class="theory-card-header">
               <h3 class="theory-card-title">5. Reverse Breakdown: Zener Tunneling vs. Avalanche Multiplication</h3>
-              <span class="theory-card-tag">Sze Empirical Formulation &amp; Tempco</span>
+              <span class="theory-card-tag">Critical Field &amp; Tempco</span>
             </div>
             <p class="theory-p">
               When reverse bias <code>|V<sub>A</sub>|</code> reaches the critical breakdown voltage <code>V<sub>BR</sub></code>, the junction enters reverse breakdown, conducting massive current with minimal increase in voltage. Two distinct quantum-physical mechanisms govern this transition:
@@ -626,7 +626,7 @@
                 <tbody>
                   <tr>
                     <td><b>Primary Mechanism</b></td>
-                    <td>Direct band-to-band quantum mechanical electron tunneling</td>
+                    <td>Band-to-band quantum mechanical electron tunneling</td>
                     <td>Impact ionization and cascading electron-hole pair multiplication</td>
                   </tr>
                   <tr>
@@ -636,18 +636,18 @@
                   </tr>
                   <tr>
                     <td><b>Doping Requirement</b></td>
-                    <td>High doping: <code>N<sub>eff</sub> &gt; 10¹⁸ cm⁻³</code></td>
-                    <td>Moderate to low doping: <code>N<sub>eff</sub> &lt; 10¹⁷ cm⁻³</code></td>
+                    <td>High doping: <code>N<sub>eff</sub> &gt; 4×10¹⁷ cm⁻³</code></td>
+                    <td>Moderate to low doping: <code>N<sub>eff</sub> &lt; 2.8×10¹⁷ cm⁻³</code></td>
                   </tr>
                   <tr>
                     <td><b>Depletion Width (W)</b></td>
-                    <td>Extremely narrow: <code>W &lt; 10–15 nm</code></td>
-                    <td>Relatively wide: <code>W &gt; 100 nm</code></td>
+                    <td>Narrow: <code>W &lt; 140 nm</code> at breakdown. Electrons tunnel only about <code>E<sub>g</sub>/qE ≈ 8–12 nm</code> of it.</td>
+                    <td>Wider: <code>W &gt; 180 nm</code> at breakdown</td>
                   </tr>
                   <tr>
                     <td><b>Electric Field Threshold</b></td>
-                    <td>Intense: <code>|E<sub>max</sub>| &gt; 10⁶ V/cm (100 MV/m)</code></td>
-                    <td>Moderate critical field: <code>E<sub>crit</sub> ≈ 3–5 × 10⁵ V/cm</code></td>
+                    <td>Intense: <code>|E<sub>max</sub>| ≈ 0.9–1.4 × 10⁶ V/cm</code></td>
+                    <td>Moderate critical field: <code>E<sub>crit</sub> ≈ 3–8 × 10⁵ V/cm</code></td>
                   </tr>
                   <tr>
                     <td><b>Temperature Coefficient (αT)</b></td>
@@ -658,8 +658,8 @@
               </table>
             </div>
             <div class="theory-formula-box">
-              <div class="theory-formula-main">Sze Empirical Formula: V<sub>BR0</sub> ≈ 60 · (E<sub>g</sub> / 1.1 eV)<sup>1.5</sup> · (N<sub>eff</sub> / 10¹⁶ cm⁻³)<sup>-0.75</sup></div>
-              <div class="theory-formula-sub">Effective Doping: N<sub>eff</sub> = (N<sub>A</sub> · N<sub>D</sub>) / (N<sub>A</sub> + N<sub>D</sub>) &nbsp;·&nbsp; V<sub>BR</sub>(T) = V<sub>BR0</sub> · [ 1 + α<sub>T</sub> · (T - 300K) ]</div>
+              <div class="theory-formula-main">Breakdown when |E<sub>max</sub>| = E<sub>crit</sub>: &nbsp;V<sub>BR0</sub> = ε<sub>s</sub>·E<sub>crit</sub>² / (2·q·N<sub>eff</sub>) - V<sub>bi</sub></div>
+              <div class="theory-formula-sub">Effective Doping: N<sub>eff</sub> = (N<sub>A</sub> · N<sub>D</sub>) / (N<sub>A</sub> + N<sub>D</sub>) &nbsp;·&nbsp; V<sub>BR</sub>(T) = V<sub>BR0</sub> · [ 1 + α<sub>T</sub> · (T - 300K) ] &nbsp;·&nbsp; α<sub>T</sub> = 0.0011 · (1 - 5 V / V<sub>BR0</sub>)</div>
             </div>
           </article>
 
@@ -840,9 +840,9 @@
           <div class="iv-modal-readouts" id="iv-modal-readouts">
             <span class="iv-m-item">V<sub>A</sub> = <b id="iv-m-va">0.00 V</b></span>
             <span class="iv-m-item">Current = <b id="iv-m-i">0.00 mA</b></span>
-            <span class="iv-m-item">V<sub>bi</sub> = <b id="iv-m-vbi">0.78 V</b></span>
-            <span class="iv-m-item">W = <b id="iv-m-w">350 nm</b></span>
-            <span class="iv-m-item">V<sub>BR</sub> = <b id="iv-m-vbr">12.4 V</b></span>
+            <span class="iv-m-item">V<sub>bi</sub> = <b id="iv-m-vbi">0.89 V</b></span>
+            <span class="iv-m-item">W = <b id="iv-m-w">113 nm</b></span>
+            <span class="iv-m-item">V<sub>BR</sub> = <b id="iv-m-vbr">11.4 V</b></span>
           </div>
         </div>
       </div>

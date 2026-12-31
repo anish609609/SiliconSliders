@@ -580,7 +580,7 @@ var View2DJunction = (function () {
     var absI = Math.abs(currentMa);
     var regime = state.regime;
 
-    var isForward = (regime === 'FORWARD' || va > 0.05);
+    var isForward = (regime === 'FORWARD');
     var isBreakdown = (regime === 'ZENER' || regime === 'AVALANCHE' || regime === 'MIXED');
 
     var pNeutralWidth = Math.max(10, xDepLeft - xAnode);
@@ -631,8 +631,9 @@ var View2DJunction = (function () {
 
       } else if (isBreakdown) {
         // Breakdown avalanche streaming
-        h.xRel += 0.015 * driftSpeed;
-        if (h.xRel > 1.0) h.xRel = 0.0;
+        // The field points N -> P, so holes drift left to the P-side
+        h.xRel -= 0.015 * driftSpeed;
+        if (h.xRel < 0.0 || h.xRel > 1.0) h.xRel = 1.0;
         var bX = xDepLeft + h.xRel * (xDepRight - xDepLeft);
         drawCarrierDot(c, bX, blockY + h.yRel * blockH, carrierRadius + 0.5, holeCoreCol, holeGlowCol);
 
@@ -675,7 +676,7 @@ var View2DJunction = (function () {
           curX_e = xDepLeft + crossFracE * (xDepRight - xDepLeft);
         } else {
           // Injected into P-side (minority electron)
-          var pFracInj = e.xRel / 0.15;
+          var pFracInj = (e.xRel + 0.25) / 0.40; // xRel 0.15 (junction edge) to -0.25 (anode)
           curX_e = xAnode + pFracInj * pNeutralWidth;
 
           if (Math.random() < 0.02) {
@@ -688,8 +689,9 @@ var View2DJunction = (function () {
 
       } else if (isBreakdown) {
         // Avalanche reverse streaming
-        e.xRel -= 0.015 * driftSpeed;
-        if (e.xRel < 0.0) e.xRel = 1.0;
+        // Electrons drift against the field, right to the N-side
+        e.xRel += 0.015 * driftSpeed;
+        if (e.xRel > 1.0 || e.xRel < 0.0) e.xRel = 0.0;
         var bXe = xDepLeft + e.xRel * (xDepRight - xDepLeft);
         drawCarrierDot(c, bXe, blockY + e.yRel * blockH, carrierRadius + 0.5, elecCoreCol, elecGlowCol);
 
@@ -807,7 +809,7 @@ var View2DJunction = (function () {
     var pillCol = '#14b8a6';
     if (state.regime === 'FORWARD') pillCol = '#10b981';
     else if (state.regime === 'REVERSE') pillCol = '#f59e0b';
-    else if (state.regime === 'ZENER' || state.regime === 'AVALANCHE') pillCol = '#ef4444';
+    else if (state.regime === 'ZENER' || state.regime === 'AVALANCHE' || state.regime === 'MIXED') pillCol = '#ef4444';
 
     c.fillStyle = pillCol;
     c.fillText('REGIME: ' + pillText.toUpperCase() + ' · VA = ' + (state.va >= 0 ? '+' : '') + state.va.toFixed(2) + 'V', w - 24, hudY);

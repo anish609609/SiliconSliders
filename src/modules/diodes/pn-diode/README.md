@@ -12,21 +12,22 @@ $$V_{bi} = \frac{kT}{q} \ln\left(\frac{N_A N_D}{n_i^2}\right)$$
 - $V_t = \frac{kT}{q} = 25.85\text{ mV}$ at $300\text{ K}$.
 
 ### 2. Depletion Width ($W$) & One-Sided Asymmetric Extensions ($x_p, x_n$)
-$$W = \sqrt{\frac{2\varepsilon_s}{q} \left(\frac{1}{N_A} + \frac{1}{N_D}\right) \max(V_{bi} - V_A, 0.05)}$$
+$$W = \sqrt{\frac{2\varepsilon_s}{q} \left(\frac{1}{N_A} + \frac{1}{N_D}\right) \max(V_{bi} - V_j, 0.05)}, \quad V_j = V_A - I R_s$$
 $$x_p = W \frac{N_D}{N_A + N_D}, \quad x_n = W \frac{N_A}{N_A + N_D}$$
 - Demonstrates space-charge neutrality ($q N_A x_p = q N_D x_n$).
 - Depletion extends significantly further into the more lightly doped side.
 
 ### 3. Peak Electric Field ($|E_{\max}|$)
-$$|E_{\max}| = \frac{q N_A x_p}{\varepsilon_s} = \frac{2(V_{bi} - V_A)}{W}$$
+$$|E_{\max}| = \frac{q N_A x_p}{\varepsilon_s} = \frac{2(V_{bi} - V_j)}{W}$$
 
-### 4. Sze Empirical Breakdown Formulation & Temperature Coefficients
-$$V_{BR0} \approx 60 \left(\frac{E_g(T)}{1.1\text{ eV}}\right)^{1.5} \left(\frac{N_{\text{eff}}}{10^{16}\text{ cm}^{-3}}\right)^{-0.75}$$
+### 4. Critical-Field Breakdown & Temperature Coefficients
+$$V_{BR0} = \frac{\varepsilon_s E_{crit}^2}{2 q N_{\text{eff}}} - V_{bi}, \quad \alpha_T = 0.0011\left(1 - \frac{5\text{ V}}{V_{BR0}}\right)$$
 - **Zener Breakdown ($V_{BR} < 5\text{ V}$):** Direct band-to-band quantum mechanical tunneling; exhibits a **negative temperature coefficient** ($\frac{dV_{BR}}{dT} < 0$).
 - **Avalanche Breakdown ($V_{BR} > 6\text{ V}$):** Cascading impact ionization and secondary electron-hole pair multiplication; exhibits a **positive temperature coefficient** ($\frac{dV_{BR}}{dT} > 0$).
 
 ### 5. Total Diode Current (Shockley + Breakdown)
-- Forward bias: $I = I_s \left(e^{\frac{q V_A}{n k T}} - 1\right)$ clamped smoothly by series resistance $R_s$.
+- Saturation current follows doping: $I_s = qAn_i^2\left(\frac{D_n}{L_n N_A} + \frac{D_p}{L_p N_D}\right)$.
+- Forward bias: $I = I_s \left(e^{\frac{q V_j}{n k T}} - 1\right)$ clamped smoothly by series resistance $R_s$.
 - Reverse breakdown ($V_A \le -V_{BR}$): Smooth exponential turn-on leading into series-resistance linear limit without numerical divergence.
 
 ---
@@ -45,11 +46,11 @@ $$V_{BR0} \approx 60 \left(\frac{E_g(T)}{1.1\text{ eV}}\right)^{1.5} \left(\frac
 3. **Triple Interactive Graphs (Inline & Expandable Modal):**
    - **I-V Curve:** Full sweep from $-20\text{ V}$ to $+0.8\text{ V}$ with vertical $-V_{BR}$ line, measured-width collision-free region labels, and click/drag operating point marker.
    - **$\rho(x)$ & $E(x)$ Profile:** Step space-charge profile and triangular electric field profile with critical field $E_{\text{crit}}$ threshold.
-   - **Band Diagram:** Live $C^1$-continuous Poisson energy band diagram ($E_c, E_v, E_i$, flat $E_F$ or split quasi-Fermi levels $E_{Fp}/E_{Fn}$ separated by $qV_A$), adaptive linear/log vertical scaling with explicit scale badge, proportional asymmetric $[-x_p, +x_n]$ framing, and a two-tier **Band-to-Band Tunneling** indicator (subtle overlap strip when $E_{c,N} < E_{v,P}$, upgrading to an animated wave arrow during Zener breakdown).
+   - **Band Diagram:** Live $C^1$-continuous Poisson energy band diagram ($E_c, E_v, E_i$, flat $E_F$ or split quasi-Fermi levels $E_{Fp}/E_{Fn}$ separated by $qV_j$), adaptive linear/log vertical scaling with explicit scale badge, proportional asymmetric $[-x_p, +x_n]$ framing, and a two-tier **Band-to-Band Tunneling** indicator (subtle overlap strip when $E_{c,N} < E_{v,P}$, upgrading to an animated wave arrow during Zener breakdown).
 4. **Auto-Synced Client-Side Physics Verification PDF (`src/shared/js/physics-pdf.js`):**
    - Zero-dependency pure-JS PDF 1.4 generator reading exclusively from `DiodePhysics.getModelSpec()` in `js/physics.js` (single source of truth).
    - Accessible via the **Download Physics PDF** button in the **THEORY** tab; works 100% client-side on GitHub Pages, `dev-server.js`, and `file://`.
-   - Documents model scope, slider-to-equation mapping, all 20 physical equations, regime/breakdown thresholds, presets, physical constants, clamping bounds, assumptions, limitations, and 4 verified textbook/literature references.
+   - Documents model scope, slider-to-equation mapping, all 21 physical equations, regime/breakdown thresholds, presets, physical constants, clamping bounds, assumptions, limitations, and 4 verified textbook/literature references.
 5. **E-NMOS-Style Slider Parity (`js/param-info.js`):**
    - Cross-browser teal/green filled progress tracks (`--pct`) on all workbench sliders and self-contained inline `ⓘ` parameter info modals (`VA`, `NA`, `ND`, `T`) with governing equations, ↑/↓ physical effects, trade-offs, and `Dive Deep into Theory` deep-links.
 6. **Dynamic Carrier Flow:**

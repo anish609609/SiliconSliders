@@ -5,7 +5,7 @@
  * - Exported MODEL_SPEC / getModelSpec() consumed directly by the PDF specification generator.
  * - Built-in potential Vbi, total depletion width W, one-sided widths xp & xn.
  * - Peak electric field |Emax|, critical field Ecrit, and spatial rho(x) & E(x) profiles.
- * - Sze empirical breakdown voltage VBR(T) with temperature coefficient and regime classification.
+ * - Breakdown voltage VBR(T): the bias where |Emax| reaches Ecrit, with a datasheet-fitted temperature coefficient.
  * - Complete diode current I(VA) spanning forward Shockley+Rs Newton-Raphson, reverse saturation,
  *   and smooth breakdown knee conduction.
  * - Exact C1-continuous quadratic Poisson energy band diagram (Ec, Ev, Ei, EFp, EFn) with
@@ -23,35 +23,32 @@ var DiodePhysics = (function () {
     EPS_0: 8.854187817e-14,  // Vacuum permittivity (F/cm)
     EPS_R_SI: 11.7,          // Silicon relative permittivity (dimensionless)
     EPS_SI: 11.7 * 8.854187817e-14, // Silicon permittivity (F/cm)
-    DIODE_AREA: 1.0e-4,      // Illustrative junction area (cm^2) = 100 um x 100 um
+    DIODE_AREA: 1.0e-2,      // Junction area (cm^2) = 1 mm x 1 mm
+    DN_MINORITY: 20.0,       // Electron diffusion coefficient in the P-side (cm^2/s)
+    DP_MINORITY: 12.0,       // Hole diffusion coefficient in the N-side (cm^2/s)
+    TAU_MINORITY: 1.0e-6,    // Minority-carrier lifetime, both sides (s)
     RS_FORWARD: 1.5,         // Forward series resistance (Ohm)
     RS_BREAKDOWN: 2.0,       // Breakdown series resistance (Ohm)
-    N_IDEALITY: 1.05,        // Diode ideality factor (dimensionless)
-    IS_REF: 1.0e-12          // Reference saturation current at 300 K (A)
+    N_IDEALITY: 1.05         // Diode ideality factor (dimensionless)
   };
   CONSTANTS.EPS_SI = CONSTANTS.EPS_R_SI * CONSTANTS.EPS_0;
 
   var CLAMPS = {
-    ni: { min: 1.0e8, max: 1.0e13, unit: 'cm^-3' },
-    Is: { min: 1.0e-16, max: 1.0e-7, unit: 'A' },
-    vbi: { min: 0.50, max: 1.15, unit: 'V' },
+    ni: { min: 1.0e6, max: 1.0e14, unit: 'cm^-3' },
+    vbi: { min: 0.05, max: 1.15, unit: 'V' },
     effectiveBarrier: { min: 0.05, max: null, unit: 'V' },
     wCm: { min: 1.0e-7, max: 5.0e-3, unit: 'cm' },
-    vbr: { min: 2.5, max: 100.0, unit: 'V' },
-    ivSweep: { min: -20.0, max: 0.80, unit: 'V' },
-    nrExpArg: { min: null, max: 40.0, unit: 'dimensionless' },
-    finalExpArg: { min: null, max: 45.0, unit: 'dimensionless' }
+    vbr: { min: 0.1, max: 1000.0, unit: 'V' },
+    ivSweep: { min: -20.0, max: 0.80, unit: 'V' }
   };
 
   var THRESHOLDS = {
     equilibriumAbsV: 0.05,
     zenerMaxVbr: 5.0,
     avalancheMinVbr: 6.0,
-    tempcoZenerFactor: -0.0018,
-    tempcoZenerMinDelta: 0.3,
-    tempcoAvalancheFactor: 0.0012,
-    tempcoAvalancheMaxDelta: 3.0,
-    tempcoRefVbr: 5.0
+    tempcoMax: 0.0011,       // Limit of alpha_T for high-voltage avalanche diodes (1/K)
+    tempcoZeroVbr: 5.0,      // Breakdown voltage where alpha_T crosses zero (V)
+    tempcoMinVbr: 2.0        // Lowest voltage used in the alpha_T fit (V)
   };
 
   var MODEL_PARAMS = {
@@ -61,18 +58,11 @@ var DiodePhysics = (function () {
     niPrefactor: 5.29e15,
     niTempExp: 1.5,
     refTempK: 300.0,
-    isTempExp: 3.0,
-    vbiLowArgFallback: 0.55,
-    vbrCoeff: 60.0,
-    vbrEgRef: 1.10,
-    vbrEgExp: 1.5,
-    vbrNeffRef: 1.0e16,
-    vbrNeffExp: -0.75,
     ecritBase: 4.0e5,
     ecritNeffRef: 1.0e16,
     ecritMinNeff: 1.0e14,
     ecritLogSlope: 1.0 / 3.0,
-    ecritMinDenom: 0.2,
+    ecritMinDenom: 0.29,
     kneeScaleV: 0.12,
     kneeMaxExpArg: 25.0,
     kneeOffsetAmps: 0.002,
@@ -80,9 +70,8 @@ var DiodePhysics = (function () {
     revPowerExp: 4.0,
     revMinDenom: 0.05,
     revMaxMult: 50.0,
-    nrInitVdCap: 0.72,
-    nrIterations: 4,
-    nrMaxStepV: 0.1,
+    nrMaxIterations: 60,
+    nrTolV: 1.0e-10,
     ivDefaultPoints: 250,
     spatialDefaultSamples: 120,
     spatialSpanFactor: 1.4,
@@ -103,7 +92,7 @@ var DiodePhysics = (function () {
       unit: 'V',
       scale: 'linear',
       feedsEquations: [
-        'eq-w', 'eq-emax', 'eq-ifwd', 'eq-irev', 'eq-ibr',
+        'eq-vj', 'eq-w', 'eq-emax', 'eq-ifwd', 'eq-irev', 'eq-ibr',
         'eq-band-barrier', 'eq-band-ef', 'eq-band-profile', 'eq-band-overlap'
       ]
     },
@@ -115,12 +104,12 @@ var DiodePhysics = (function () {
       min: 15.0,
       max: 19.0,
       step: 0.1,
-      defaultValue: 17.0,
+      defaultValue: 18.0,
       unit: 'cm^-3',
       scale: 'log10 (10^15 to 10^19)',
       feedsEquations: [
-        'eq-vbi', 'eq-neff', 'eq-vbr0', 'eq-vbr-t', 'eq-ecrit',
-        'eq-w', 'eq-emax', 'eq-spatial', 'eq-band-ef', 'eq-band-profile'
+        'eq-is', 'eq-vbi', 'eq-neff', 'eq-ecrit', 'eq-vbr0', 'eq-vbr-t',
+        'eq-w', 'eq-emax', 'eq-ifwd', 'eq-irev', 'eq-spatial', 'eq-band-ef', 'eq-band-profile'
       ]
     },
     {
@@ -131,12 +120,12 @@ var DiodePhysics = (function () {
       min: 15.0,
       max: 19.0,
       step: 0.1,
-      defaultValue: 16.0,
+      defaultValue: 17.0,
       unit: 'cm^-3',
       scale: 'log10 (10^15 to 10^19)',
       feedsEquations: [
-        'eq-vbi', 'eq-neff', 'eq-vbr0', 'eq-vbr-t', 'eq-ecrit',
-        'eq-w', 'eq-emax', 'eq-spatial', 'eq-band-ef', 'eq-band-profile'
+        'eq-is', 'eq-vbi', 'eq-neff', 'eq-ecrit', 'eq-vbr0', 'eq-vbr-t',
+        'eq-w', 'eq-emax', 'eq-ifwd', 'eq-irev', 'eq-spatial', 'eq-band-ef', 'eq-band-profile'
       ]
     },
     {
@@ -152,7 +141,7 @@ var DiodePhysics = (function () {
       scale: 'linear',
       feedsEquations: [
         'eq-eg', 'eq-vt', 'eq-ni', 'eq-is', 'eq-vbi',
-        'eq-vbr0', 'eq-vbr-t', 'eq-ifwd', 'eq-irev',
+        'eq-vbr-t', 'eq-w', 'eq-emax', 'eq-ifwd', 'eq-irev',
         'eq-band-edges', 'eq-band-ef'
       ]
     }
@@ -167,7 +156,7 @@ var DiodePhysics = (function () {
         vaFormula: '-(VBR + 0.5)',
         vaOffset: -0.5,
         unit: 'V',
-        description: 'Biases 0.5 V past -VBR into reverse breakdown (Zener, Mixed, or Avalanche depending on doping).'
+        description: 'Biases 0.5 V past -VBR. If VBR is beyond the -20 V slider limit, the bias stops at -20 V and the panel says so.'
       },
       {
         id: 'reverse',
@@ -186,7 +175,7 @@ var DiodePhysics = (function () {
       {
         id: 'forward',
         label: 'FORWARD',
-        va: 0.70,
+        va: 0.75,
         unit: 'V',
         description: 'Forward conduction above the Si turn-on knee with series-resistance limiting.'
       }
@@ -195,11 +184,11 @@ var DiodePhysics = (function () {
       {
         id: 'standard',
         label: 'STANDARD',
-        logNa: 17.0,
-        logNd: 16.0,
-        na: Math.pow(10, 17.0),
-        nd: Math.pow(10, 16.0),
-        description: 'Asymmetric P+N junction; depletion extends mainly into N-side, Avalanche breakdown (> 6 V).'
+        logNa: 18.0,
+        logNd: 17.0,
+        na: Math.pow(10, 18.0),
+        nd: Math.pow(10, 17.0),
+        description: 'Asymmetric P+N junction (10:1); depletion extends mainly into N-side, Avalanche breakdown near 12 V.'
       },
       {
         id: 'zener',
@@ -208,16 +197,16 @@ var DiodePhysics = (function () {
         logNd: 18.5,
         na: Math.pow(10, 18.5),
         nd: Math.pow(10, 18.5),
-        description: 'Heavily doped symmetric junction; ultra-narrow W and high field, Zener breakdown (< 5 V).'
+        description: 'Heavily doped symmetric junction; ultra-narrow W and high field, Zener breakdown near 3 V.'
       },
       {
         id: 'symmetric',
         label: 'SYMMETRIC',
-        logNa: 16.0,
-        logNd: 16.0,
-        na: Math.pow(10, 16.0),
-        nd: Math.pow(10, 16.0),
-        description: 'Matched acceptor and donor doping; symmetric xp = xn depletion widths, Avalanche breakdown.'
+        logNa: 17.0,
+        logNd: 17.0,
+        na: Math.pow(10, 17.0),
+        nd: Math.pow(10, 17.0),
+        description: 'Matched acceptor and donor doping; symmetric xp = xn depletion widths, Avalanche breakdown near 17 V.'
       }
     ]
   };
@@ -232,7 +221,6 @@ var DiodePhysics = (function () {
   var RS_FORWARD = CONSTANTS.RS_FORWARD;
   var RS_BREAKDOWN = CONSTANTS.RS_BREAKDOWN;
   var N_IDEALITY = CONSTANTS.N_IDEALITY;
-  var IS_REF = CONSTANTS.IS_REF;
 
   // ---------------------------------------------------------------------------
   // Core Semiconductor Physics Functions
@@ -266,17 +254,15 @@ var DiodePhysics = (function () {
   }
 
   /**
-   * Reverse saturation current Is(T) in Amps
+   * Saturation current Is(NA, ND, T) in Amps, ideal long-base diode:
+   * Is = q * A * ni^2 * ( Dn / (Ln * NA) + Dp / (Lp * ND) ),  L = sqrt(D * tau)
+   * The lighter-doped side dominates, because it holds more minority carriers.
    */
-  function saturationCurrent(T) {
-    var Tref = MODEL_PARAMS.refTempK;
-    var EgRef = siliconBandgap(Tref);
-    var EgT = siliconBandgap(T);
-    var Vt = thermalVoltage(T);
-    var isT = CONSTANTS.IS_REF *
-      Math.pow(T / Tref, MODEL_PARAMS.isTempExp) *
-      Math.exp(-(EgT / Vt - EgRef / thermalVoltage(Tref)));
-    return Math.max(CLAMPS.Is.min, Math.min(CLAMPS.Is.max, isT));
+  function saturationCurrent(Na, Nd, T) {
+    var ni = intrinsicCarrierConcentration(T);
+    var vn = Math.sqrt(CONSTANTS.DN_MINORITY / CONSTANTS.TAU_MINORITY); // Dn / Ln (cm/s)
+    var vp = Math.sqrt(CONSTANTS.DP_MINORITY / CONSTANTS.TAU_MINORITY); // Dp / Lp (cm/s)
+    return CONSTANTS.Q * CONSTANTS.DIODE_AREA * ni * ni * (vn / Na + vp / Nd);
   }
 
   /**
@@ -287,7 +273,7 @@ var DiodePhysics = (function () {
     var Vt = thermalVoltage(T);
     var ni = intrinsicCarrierConcentration(T);
     var arg = (Na * Nd) / (ni * ni);
-    if (arg <= 1.0) return MODEL_PARAMS.vbiLowArgFallback;
+    if (arg <= 1.0) return CLAMPS.vbi.min;
     var vbi = Vt * Math.log(arg);
     return Math.max(CLAMPS.vbi.min, Math.min(CLAMPS.vbi.max, vbi));
   }
@@ -300,34 +286,7 @@ var DiodePhysics = (function () {
   }
 
   /**
-   * Empirical Sze breakdown voltage VBR in Volts for abrupt Silicon junctions:
-   * VBR0 = 60 * (Eg / 1.10)^1.5 * (Neff / 10^16)^-0.75
-   * With temperature coefficient: negative for Zener (< 5V), positive for Avalanche (> 6V).
-   */
-  function breakdownVoltage(Na, Nd, T) {
-    var Eg = siliconBandgap(T);
-    var Neff = effectiveDoping(Na, Nd);
-    var baseVbr = MODEL_PARAMS.vbrCoeff *
-      Math.pow(Eg / MODEL_PARAMS.vbrEgRef, MODEL_PARAMS.vbrEgExp) *
-      Math.pow(Neff / MODEL_PARAMS.vbrNeffRef, MODEL_PARAMS.vbrNeffExp);
-
-    var alphaT = 0.0;
-    if (baseVbr < THRESHOLDS.zenerMaxVbr) {
-      alphaT = THRESHOLDS.tempcoZenerFactor *
-        Math.max(THRESHOLDS.tempcoZenerMinDelta, THRESHOLDS.tempcoRefVbr - baseVbr);
-    } else if (baseVbr > THRESHOLDS.avalancheMinVbr) {
-      alphaT = THRESHOLDS.tempcoAvalancheFactor *
-        Math.min(THRESHOLDS.tempcoAvalancheMaxDelta, baseVbr - THRESHOLDS.tempcoRefVbr);
-    } else {
-      alphaT = 0.0;
-    }
-
-    var vbr = baseVbr * (1.0 + alphaT * (T - MODEL_PARAMS.refTempK));
-    return Math.max(CLAMPS.vbr.min, Math.min(CLAMPS.vbr.max, vbr));
-  }
-
-  /**
-   * Critical electric field Ecrit in V/cm
+   * Critical electric field in V/cm at 300 K (Sze fit), capped where tunneling takes over.
    */
   function criticalField(Na, Nd) {
     var Neff = effectiveDoping(Na, Nd);
@@ -337,14 +296,43 @@ var DiodePhysics = (function () {
   }
 
   /**
+   * Breakdown voltage at 300 K: the reverse bias at which the peak field reaches Ecrit.
+   * VBR0 = eps_s * Ecrit^2 / (2 * q * Neff) - Vbi(300 K)
+   */
+  function breakdownVoltage300(Na, Nd) {
+    var ec = criticalField(Na, Nd);
+    var total = CONSTANTS.EPS_SI * ec * ec / (2.0 * CONSTANTS.Q * effectiveDoping(Na, Nd));
+    return Math.max(CLAMPS.vbr.min, total - builtInPotential(Na, Nd, MODEL_PARAMS.refTempK));
+  }
+
+  /**
+   * Breakdown temperature coefficient alpha_T in 1/K, one smooth curve:
+   * negative below 5 V (Zener), zero at 5 V, positive above (avalanche).
+   */
+  function breakdownTempco(vbr0) {
+    return THRESHOLDS.tempcoMax *
+      (1.0 - THRESHOLDS.tempcoZeroVbr / Math.max(THRESHOLDS.tempcoMinVbr, vbr0));
+  }
+
+  /**
+   * Breakdown voltage VBR(T) in Volts: VBR0 * (1 + alpha_T * (T - 300))
+   */
+  function breakdownVoltage(Na, Nd, T) {
+    var vbr0 = breakdownVoltage300(Na, Nd);
+    var vbr = vbr0 * (1.0 + breakdownTempco(vbr0) * (T - MODEL_PARAMS.refTempK));
+    return Math.max(CLAMPS.vbr.min, Math.min(CLAMPS.vbr.max, vbr));
+  }
+
+  /**
    * Depletion widths under full depletion approximation:
-   * W = sqrt( (2 * eps_s / q) * (1/NA + 1/ND) * max(Vbi - VA, minBarrier) )
+   * W = sqrt( (2 * eps_s / q) * (1/NA + 1/ND) * max(Vbi - Vj, minBarrier) )
    * xp = W * ND / (NA + ND)
    * xn = W * NA / (NA + ND)
+   * Vj is the voltage across the junction itself (see junctionVoltage), not the terminal bias.
    */
-  function depletionWidths(Va, Na, Nd, T) {
+  function depletionWidths(Vj, Na, Nd, T) {
     var vbi = builtInPotential(Na, Nd, T);
-    var effectiveBarrier = Math.max(CLAMPS.effectiveBarrier.min, vbi - Va);
+    var effectiveBarrier = Math.max(CLAMPS.effectiveBarrier.min, vbi - Vj);
     var dopingFactor = (1.0 / Na) + (1.0 / Nd);
     var W_cm = Math.sqrt((2.0 * CONSTANTS.EPS_SI / CONSTANTS.Q) * dopingFactor * effectiveBarrier);
 
@@ -373,57 +361,65 @@ var DiodePhysics = (function () {
    * Peak electric field magnitude |Emax| in V/cm
    * |Emax| = (q * NA * xp) / eps_s = (2 * effectiveBarrier) / W
    */
-  function peakElectricField(Va, Na, Nd, T) {
-    var widths = depletionWidths(Va, Na, Nd, T);
+  function peakElectricField(Vj, Na, Nd, T) {
+    var widths = depletionWidths(Vj, Na, Nd, T);
     var emax = (2.0 * widths.effectiveBarrier) / widths.wCm;
     return Math.max(0.0, emax);
   }
 
   /**
+   * Forward junction voltage VD solving VA = VD + I(VD) * RS_FORWARD.
+   * The function is convex and rising, so Newton from VD = VA always converges.
+   */
+  function solveForwardJunction(Va, Is, nVt) {
+    var Vd = Va;
+    for (var iter = 0; iter < MODEL_PARAMS.nrMaxIterations; iter++) {
+      var expTerm = Math.exp(Vd / nVt);
+      var fRes = Vd + Is * (expTerm - 1.0) * CONSTANTS.RS_FORWARD - Va;
+      var step = fRes / (1.0 + (Is / nVt) * expTerm * CONSTANTS.RS_FORWARD);
+      Vd -= step;
+      if (Math.abs(step) < MODEL_PARAMS.nrTolV) break;
+    }
+    return Vd;
+  }
+
+  /**
    * Total diode current I(VA) in milliamperes (mA)
-   * Combines Shockley forward conduction with implicit series resistance (Newton-Raphson),
-   * reverse saturation with soft pre-breakdown multiplier, and smooth breakdown knee.
+   * Forward: Shockley with series resistance. Reverse: saturation current with a soft
+   * pre-breakdown multiplier. Breakdown: smooth knee added on top of the leakage.
    */
   function diodeCurrent(Va, Na, Nd, T) {
-    var Is = saturationCurrent(T);
-    var Vt = thermalVoltage(T);
-    var Vbr = breakdownVoltage(Na, Nd, T);
-    var nVt = CONSTANTS.N_IDEALITY * Vt;
+    var Is = saturationCurrent(Na, Nd, T);
+    var nVt = CONSTANTS.N_IDEALITY * thermalVoltage(T);
 
-    // Case 1: Reverse Breakdown (VA <= -VBR)
+    if (Va > 0.0) {
+      var Vd = solveForwardJunction(Va, Is, nVt);
+      return Math.max(0.0, Is * (Math.exp(Vd / nVt) - 1.0) * 1000.0);
+    }
+
+    var Vbr = breakdownVoltage(Na, Nd, T);
     var Vrev = -Va;
-    if (Vrev >= Vbr) {
+    var ratio = Math.min(MODEL_PARAMS.revRatioMax, Vrev / Vbr);
+    var mult = Math.min(MODEL_PARAMS.revMaxMult,
+      1.0 / Math.max(MODEL_PARAMS.revMinDenom, 1.0 - Math.pow(ratio, MODEL_PARAMS.revPowerExp)));
+    var iAmps = Is * (1.0 - Math.exp(Va / nVt)) * mult;
+
+    if (Vrev > Vbr) {
       var deltaV = Vrev - Vbr;
       var kneeFactor = 1.0 - Math.exp(-Math.min(deltaV / MODEL_PARAMS.kneeScaleV, MODEL_PARAMS.kneeMaxExpArg));
-      var iBreakdownAmps = (deltaV / CONSTANTS.RS_BREAKDOWN) * kneeFactor +
-        MODEL_PARAMS.kneeOffsetAmps * kneeFactor;
-      return -iBreakdownAmps * 1000.0;
+      iAmps += (deltaV / CONSTANTS.RS_BREAKDOWN + MODEL_PARAMS.kneeOffsetAmps) * kneeFactor;
     }
+    return iAmps > 0.0 ? -iAmps * 1000.0 : 0.0;
+  }
 
-    // Case 2: Normal Reverse Bias (-VBR < VA <= 0)
-    if (Va <= 0.0) {
-      var revRatio = Vrev / Vbr;
-      var preBreakdownMult = 1.0 / Math.max(
-        MODEL_PARAMS.revMinDenom,
-        1.0 - Math.pow(Math.min(MODEL_PARAMS.revRatioMax, revRatio), MODEL_PARAMS.revPowerExp)
-      );
-      preBreakdownMult = Math.min(MODEL_PARAMS.revMaxMult, preBreakdownMult);
-      var iRevAmps = -Is * (1.0 - Math.exp(Va / nVt)) * preBreakdownMult;
-      return iRevAmps * 1000.0;
-    }
-
-    // Case 3: Forward Bias (VA > 0), solved via Newton-Raphson for VA = VD + I(VD) * RS_FORWARD
-    var Vd = Math.min(Va, MODEL_PARAMS.nrInitVdCap);
-    for (var iter = 0; iter < MODEL_PARAMS.nrIterations; iter++) {
-      var expTerm = Math.exp(Math.min(Vd / nVt, CLAMPS.nrExpArg.max));
-      var fCurrent = Is * (expTerm - 1.0);
-      var fRes = Vd + fCurrent * CONSTANTS.RS_FORWARD - Va;
-      var fDeriv = 1.0 + (Is / nVt) * expTerm * CONSTANTS.RS_FORWARD;
-      var step = fRes / fDeriv;
-      Vd -= Math.max(-MODEL_PARAMS.nrMaxStepV, Math.min(MODEL_PARAMS.nrMaxStepV, step));
-    }
-    var iFwdAmps = Is * (Math.exp(Math.min(Vd / nVt, CLAMPS.finalExpArg.max)) - 1.0);
-    return Math.max(0.0, iFwdAmps * 1000.0);
+  /**
+   * Voltage across the junction: terminal bias minus the series-resistance drop.
+   * Capped so at least 0.05 V of barrier remains, the limit of the depletion model.
+   */
+  function junctionVoltage(Va, Na, Nd, T) {
+    var iA = diodeCurrent(Va, Na, Nd, T) * 1.0e-3;
+    var vj = Va - iA * (Va > 0.0 ? CONSTANTS.RS_FORWARD : CONSTANTS.RS_BREAKDOWN);
+    return Math.min(vj, builtInPotential(Na, Nd, T) - CLAMPS.effectiveBarrier.min);
   }
 
   /**
@@ -453,10 +449,11 @@ var DiodePhysics = (function () {
    * Complete telemetry state snapshot
    */
   function computeState(Va, Na, Nd, T) {
-    var widths = depletionWidths(Va, Na, Nd, T);
-    var emax = peakElectricField(Va, Na, Nd, T);
+    var vj = junctionVoltage(Va, Na, Nd, T);
+    var widths = depletionWidths(vj, Na, Nd, T);
+    var emax = peakElectricField(vj, Na, Nd, T);
     var vbr = breakdownVoltage(Na, Nd, T);
-    var ecrit = criticalField(Na, Nd);
+    var ecrit = peakElectricField(-vbr, Na, Nd, T);
     var currentMa = diodeCurrent(Va, Na, Nd, T);
     var regimeInfo = classifyRegime(Va, Na, Nd, T);
     var Eg = siliconBandgap(T);
@@ -464,6 +461,9 @@ var DiodePhysics = (function () {
 
     return {
       va: Va,
+      vj: vj,
+      atBarrierLimit: widths.effectiveBarrier <= CLAMPS.effectiveBarrier.min + 1.0e-9,
+      breakdownInRange: vbr <= -CLAMPS.ivSweep.min,
       na: Na,
       nd: Nd,
       temperature: T,
@@ -517,7 +517,8 @@ var DiodePhysics = (function () {
    * across [-1.4 * xp, +1.4 * xn]
    */
   function computeSpatialProfiles(Va, Na, Nd, T, numSamples) {
-    var widths = depletionWidths(Va, Na, Nd, T);
+    var vj = junctionVoltage(Va, Na, Nd, T);
+    var widths = depletionWidths(vj, Na, Nd, T);
     var xp = widths.xpCm;
     var xn = widths.xnCm;
     var totalSpan = xp + xn;
@@ -559,8 +560,8 @@ var DiodePhysics = (function () {
       xpNm: widths.xpNm,
       xnNm: widths.xnNm,
       wNm: widths.wNm,
-      emax: peakElectricField(Va, Na, Nd, T),
-      ecrit: criticalField(Na, Nd)
+      emax: peakElectricField(vj, Na, Nd, T),
+      ecrit: peakElectricField(-breakdownVoltage(Na, Nd, T), Na, Nd, T)
     };
   }
 
@@ -568,18 +569,19 @@ var DiodePhysics = (function () {
    * Compute C1-continuous quadratic Poisson energy band diagram (in eV) across
    * [-1.55 * xpNm, +1.55 * xnNm].
    * Reference: neutral N-side intrinsic level eiN = 0.0 eV so ecN = +Eg/2, evN = -Eg/2.
-   * Quasi-Fermi levels satisfy EFn - EFp = VA (i.e. q * VA in eV) identically.
+   * Quasi-Fermi levels satisfy EFn - EFp = Vj (the junction voltage) identically.
    */
   function computeBandDiagram(Va, Na, Nd, T, numSamples) {
     var Eg = siliconBandgap(T);
     var halfEg = Eg * 0.5;
     var Vt = thermalVoltage(T);
     var ni = intrinsicCarrierConcentration(T);
-    var widths = depletionWidths(Va, Na, Nd, T);
+    var vj = junctionVoltage(Va, Na, Nd, T);
+    var widths = depletionWidths(vj, Na, Nd, T);
     var regimeInfo = classifyRegime(Va, Na, Nd, T);
 
     var vbi = widths.vbi;
-    var barrierEv = vbi - Va;
+    var barrierEv = vbi - vj;
     var effectiveBarrierEv = widths.effectiveBarrier;
 
     // Neutral N-side reference (x >= xn)
@@ -591,7 +593,7 @@ var DiodePhysics = (function () {
     var phiP = Vt * Math.log(Na / ni);
     var phiN = Vt * Math.log(Nd / ni);
     var efn = eiN + phiN;
-    var efp = efn - Va; // Guarantees efn - efp === Va identically
+    var efp = efn - vj; // Guarantees efn - efp === Vj identically
 
     // Neutral P-side levels (x <= -xp)
     var eiP = barrierEv;
@@ -612,7 +614,6 @@ var DiodePhysics = (function () {
 
     // Exact signed C1-continuous quadratic Poisson profile
     // Continuous in value and first derivative at x = -xp, x = 0, and x = +xn
-    // for both barrierEv >= 0 and barrierEv < 0 (e.g. VA > Vbi).
     function evalEi(xNm) {
       if (xNm <= -safeXp) return barrierEv;
       if (xNm >= safeXn) return 0.0;
@@ -694,6 +695,7 @@ var DiodePhysics = (function () {
 
     return {
       va: Va,
+      vj: vj,
       na: Na,
       nd: Nd,
       temperature: T,
@@ -713,7 +715,7 @@ var DiodePhysics = (function () {
       evP: evP,
       efn: efn,
       efp: efp,
-      qVa: efn - efp,
+      qVj: efn - efp,
       xpNm: xpNm,
       xnNm: xnNm,
       wNm: wNm,
@@ -727,7 +729,7 @@ var DiodePhysics = (function () {
       regimeLabel: regimeInfo.label,
       regimeCode: regimeInfo.code,
       vbr: regimeInfo.vbr,
-      emax: peakElectricField(Va, Na, Nd, T),
+      emax: peakElectricField(vj, Na, Nd, T),
       points: points
     };
   }
@@ -742,7 +744,7 @@ var DiodePhysics = (function () {
         id: 'pn-diode-silicon-abrupt-1d',
         title: 'PN Junction Diode Physics Specification',
         subtitle: 'Abrupt 1D Silicon Junction - Electrostatics, Transport, Breakdown & Energy Bands',
-        version: '2.0.0',
+        version: '2.1.0',
         sourceFile: 'src/modules/diodes/pn-diode/js/physics.js',
         material: 'Silicon (Si), abrupt metallurgical step junction',
         unitSystem: 'Hybrid semiconductor CGS (cm, cm^-3, V/cm, F/cm) with SI charge/energy (C, J, eV, A, Ohm, K)',
@@ -797,7 +799,7 @@ var DiodePhysics = (function () {
           name: 'Illustrative junction area',
           value: CONSTANTS.DIODE_AREA,
           unit: 'cm^2',
-          note: '100 um x 100 um nominal die area (documented; Is uses IS_REF directly).'
+          note: '1 mm x 1 mm junction, a typical small discrete diode; sets the size of Is.'
         },
         {
           key: 'RS_FORWARD',
@@ -824,12 +826,28 @@ var DiodePhysics = (function () {
           note: 'Fixed near-ideal factor capturing slight recombination departure from 1.0.'
         },
         {
-          key: 'IS_REF',
-          symbol: 'Is,ref',
-          name: 'Reference saturation current (300 K)',
-          value: CONSTANTS.IS_REF,
-          unit: 'A',
-          note: 'Fixed 300 K scale factor (1 pA) decoupled from NA/ND doping sliders.'
+          key: 'DN_MINORITY',
+          symbol: 'Dn',
+          name: 'Electron diffusion coefficient (P-side)',
+          value: CONSTANTS.DN_MINORITY,
+          unit: 'cm^2/s',
+          note: 'Fixed typical value; real Dn falls as NA rises.'
+        },
+        {
+          key: 'DP_MINORITY',
+          symbol: 'Dp',
+          name: 'Hole diffusion coefficient (N-side)',
+          value: CONSTANTS.DP_MINORITY,
+          unit: 'cm^2/s',
+          note: 'Fixed typical value; real Dp falls as ND rises.'
+        },
+        {
+          key: 'TAU_MINORITY',
+          symbol: 'tau',
+          name: 'Minority-carrier lifetime',
+          value: CONSTANTS.TAU_MINORITY,
+          unit: 's',
+          note: 'Fixed 1 us on both sides; real lifetime falls with doping and defects.'
         }
       ],
 
@@ -843,28 +861,20 @@ var DiodePhysics = (function () {
           reason: 'Prevents floating-point underflow/overflow at extreme temperatures.'
         },
         {
-          key: 'Is',
-          parameter: 'Reverse saturation current Is(T)',
-          min: CLAMPS.Is.min,
-          max: CLAMPS.Is.max,
-          unit: CLAMPS.Is.unit,
-          reason: 'Keeps thermal scaling bounded across 250-400 K without numerical collapse.'
-        },
-        {
           key: 'vbi',
           parameter: 'Built-in potential Vbi',
           min: CLAMPS.vbi.min,
           max: CLAMPS.vbi.max,
           unit: CLAMPS.vbi.unit,
-          reason: 'Caps non-degenerate Boltzmann Vbi below the Silicon bandgap limit (fallback 0.55 V if arg <= 1).'
+          reason: 'Safety bounds only; not reached anywhere in the slider ranges.'
         },
         {
           key: 'effectiveBarrier',
-          parameter: 'Effective barrier max(Vbi - VA, min)',
+          parameter: 'Effective barrier max(Vbi - Vj, min)',
           min: CLAMPS.effectiveBarrier.min,
           max: CLAMPS.effectiveBarrier.max,
           unit: CLAMPS.effectiveBarrier.unit,
-          reason: 'Lower-bound only; keeps depletion width W > 0 and |Emax| finite when VA approaches or exceeds Vbi.'
+          reason: 'Lower-bound only; keeps depletion width W > 0 and |Emax| finite when Vj approaches Vbi (high-level injection).'
         },
         {
           key: 'wCm',
@@ -880,7 +890,7 @@ var DiodePhysics = (function () {
           min: CLAMPS.vbr.min,
           max: CLAMPS.vbr.max,
           unit: CLAMPS.vbr.unit,
-          reason: 'Constrains empirical Sze power-law extrapolation to realistic Si breakdown diodes.'
+          reason: 'Lower bound reached only when both sides are doped near 1e19 cm^-3 (backward-diode limit).'
         },
         {
           key: 'ivSweep',
@@ -889,22 +899,6 @@ var DiodePhysics = (function () {
           max: CLAMPS.ivSweep.max,
           unit: CLAMPS.ivSweep.unit,
           reason: 'Defines interactive slider and sampled I-V plot voltage domain.'
-        },
-        {
-          key: 'nrExpArg',
-          parameter: 'Newton-Raphson exp(VD / (n * Vt)) argument',
-          min: CLAMPS.nrExpArg.min,
-          max: CLAMPS.nrExpArg.max,
-          unit: CLAMPS.nrExpArg.unit,
-          reason: 'Upper cap prevents Infinity/NaN inside forward-bias Jacobian evaluation.'
-        },
-        {
-          key: 'finalExpArg',
-          parameter: 'Final forward current exp(VD / (n * Vt)) argument',
-          min: CLAMPS.finalExpArg.min,
-          max: CLAMPS.finalExpArg.max,
-          unit: CLAMPS.finalExpArg.unit,
-          reason: 'Upper cap ensures strictly finite current output after Newton-Raphson convergence.'
         }
       ],
 
@@ -914,10 +908,9 @@ var DiodePhysics = (function () {
         equilibriumAbsV: THRESHOLDS.equilibriumAbsV,
         zenerMaxVbr: THRESHOLDS.zenerMaxVbr,
         avalancheMinVbr: THRESHOLDS.avalancheMinVbr,
-        tempcoZenerFactor: THRESHOLDS.tempcoZenerFactor,
-        tempcoZenerMinDelta: THRESHOLDS.tempcoZenerMinDelta,
-        tempcoAvalancheFactor: THRESHOLDS.tempcoAvalancheFactor,
-        tempcoAvalancheMaxDelta: THRESHOLDS.tempcoAvalancheMaxDelta,
+        tempcoMax: THRESHOLDS.tempcoMax,
+        tempcoZeroVbr: THRESHOLDS.tempcoZeroVbr,
+        tempcoMinVbr: THRESHOLDS.tempcoMinVbr,
         highlights: [
           {
             label: 'EQUILIBRIUM |VA|',
@@ -935,20 +928,17 @@ var DiodePhysics = (function () {
             color: 'accent'
           },
           {
-            label: 'ZENER TEMPCO',
-            value: THRESHOLDS.tempcoZenerFactor + ' /K',
+            label: 'TEMPCO AT 3.3 V',
+            value: (breakdownTempco(3.3) * 100).toFixed(3) + ' %/K',
             color: 'rose'
           },
           {
-            label: 'AVALANCHE TEMPCO',
-            value: (THRESHOLDS.tempcoAvalancheFactor > 0 ? '+' : '') + THRESHOLDS.tempcoAvalancheFactor + ' /K',
+            label: 'TEMPCO AT 15 V',
+            value: '+' + (breakdownTempco(15) * 100).toFixed(3) + ' %/K',
             color: 'violet'
           }
         ],
-        footnote: 'Zener alpha_T = ' + THRESHOLDS.tempcoZenerFactor +
-          ' * max(' + THRESHOLDS.tempcoZenerMinDelta + ', ' + THRESHOLDS.tempcoRefVbr + ' - VBR0)   |   Avalanche alpha_T = ' +
-          (THRESHOLDS.tempcoAvalancheFactor > 0 ? '+' : '') + THRESHOLDS.tempcoAvalancheFactor +
-          ' * min(' + THRESHOLDS.tempcoAvalancheMaxDelta + ', VBR0 - ' + THRESHOLDS.tempcoRefVbr + ')',
+        footnote: 'alpha_T = ' + THRESHOLDS.tempcoMax + ' * (1 - ' + THRESHOLDS.tempcoZeroVbr + ' / VBR0), fitted to the BZX84 Zener diode datasheet range.',
         regimes: [
           {
             code: 'equilibrium',
@@ -962,7 +952,7 @@ var DiodePhysics = (function () {
             regime: 'FORWARD',
             label: 'Forward Biased',
             condition: 'VA > +' + THRESHOLDS.equilibriumAbsV.toFixed(2) + ' V',
-            physicalMeaning: 'Potential barrier lowered to (Vbi - VA); depletion narrows and exponential minority injection flows.'
+            physicalMeaning: 'Potential barrier lowered to (Vbi - Vj); depletion narrows and exponential minority injection flows.'
           },
           {
             code: 'reverse',
@@ -983,7 +973,7 @@ var DiodePhysics = (function () {
             regime: 'MIXED',
             label: 'Mixed Breakdown',
             condition: 'VA <= -VBR and ' + THRESHOLDS.zenerMaxVbr.toFixed(1) + ' V <= VBR <= ' + THRESHOLDS.avalancheMinVbr.toFixed(1) + ' V',
-            physicalMeaning: 'Transition regime where Zener tunneling and Avalanche impact ionization compete (alpha_T = 0).'
+            physicalMeaning: 'Transition regime where Zener tunneling and Avalanche impact ionization compete (alpha_T near 0).'
           },
           {
             code: 'avalanche',
@@ -1068,17 +1058,17 @@ var DiodePhysics = (function () {
           formula: 'ni(T) = clamp(' + MODEL_PARAMS.niPrefactor.toExponential(2) + ' * T^' + MODEL_PARAMS.niTempExp + ' * exp(-Eg(T) / (2 * Vt(T))), ' + CLAMPS.ni.min.toExponential(1) + ', ' + CLAMPS.ni.max.toExponential(1) + ')  [cm^-3]',
           variables: 'Eg(T) in eV; Vt(T) in V (numerically equal to kB*T in eV); ni in cm^-3',
           codeRef: 'intrinsicCarrierConcentration(T)',
-          notes: 'Semi-empirical Si intrinsic concentration formula; clamped to prevent underflow/overflow.'
+          notes: 'Semi-empirical Si intrinsic concentration formula; the clamp is not reached between 250 K and 400 K.'
         },
         {
           id: 'eq-is',
           number: 4,
           category: 'Material & Temperature',
-          name: 'Reverse Saturation Current Scaling',
-          formula: 'Is(T) = clamp(Is,ref * (T / 300)^' + MODEL_PARAMS.isTempExp + ' * exp(-(Eg(T)/Vt(T) - Eg(300)/Vt(300))), ' + CLAMPS.Is.min.toExponential(1) + ', ' + CLAMPS.Is.max.toExponential(1) + ')  [A]',
-          variables: 'Is,ref = ' + CONSTANTS.IS_REF.toExponential(1) + ' A at 300 K; T in K',
-          codeRef: 'saturationCurrent(T)',
-          notes: 'Captures dominant T^3 * exp(-Eg/kT) thermal drift; independent of NA, ND sliders.'
+          name: 'Saturation Current from Doping (Long-Base Diode)',
+          formula: 'Is = q * A * ni(T)^2 * (Dn / (Ln * NA) + Dp / (Lp * ND)),  Ln = sqrt(Dn * tau),  Lp = sqrt(Dp * tau)  [A]',
+          variables: 'A = ' + CONSTANTS.DIODE_AREA + ' cm^2; Dn = ' + CONSTANTS.DN_MINORITY + ', Dp = ' + CONSTANTS.DP_MINORITY + ' cm^2/s; tau = ' + CONSTANTS.TAU_MINORITY.toExponential(0) + ' s',
+          codeRef: 'saturationCurrent(Na, Nd, T)',
+          notes: 'The lighter-doped side dominates. Temperature enters through ni^2, which follows T^3 * exp(-Eg/kT).'
         },
         {
           id: 'eq-vbi',
@@ -1086,7 +1076,7 @@ var DiodePhysics = (function () {
           category: 'Electrostatics & Depletion',
           name: 'Built-In Potential',
           formula: 'Vbi = clamp(Vt(T) * ln((NA * ND) / ni(T)^2), ' + CLAMPS.vbi.min.toFixed(2) + ', ' + CLAMPS.vbi.max.toFixed(2) + ')  [V]',
-          variables: 'NA, ND = acceptor and donor densities (cm^-3); fallback = ' + MODEL_PARAMS.vbiLowArgFallback.toFixed(2) + ' V if NA*ND <= ni^2',
+          variables: 'NA, ND = acceptor and donor densities (cm^-3)',
           codeRef: 'builtInPotential(Na, Nd, T)',
           notes: 'Non-degenerate Boltzmann law equilibrium barrier across the abrupt junction.'
         },
@@ -1098,27 +1088,27 @@ var DiodePhysics = (function () {
           formula: 'Neff = (NA * ND) / (NA + ND)  [cm^-3]',
           variables: 'NA, ND in cm^-3; equals half of doping when NA = ND, approaches lighter side when asymmetric',
           codeRef: 'effectiveDoping(Na, Nd)',
-          notes: 'Harmonic-combination impurity concentration used by Sze breakdown and Ecrit fits.'
+          notes: 'Harmonic-combination impurity concentration that sets the peak field, Ecrit and VBR.'
         },
         {
           id: 'eq-vbr0',
           number: 7,
           category: 'Breakdown Modeling',
-          name: 'Sze Uncorrected Breakdown Voltage',
-          formula: 'VBR0 = ' + MODEL_PARAMS.vbrCoeff.toFixed(1) + ' * (Eg(T) / ' + MODEL_PARAMS.vbrEgRef.toFixed(2) + ')^' + MODEL_PARAMS.vbrEgExp + ' * (Neff / ' + MODEL_PARAMS.vbrNeffRef.toExponential(1) + ')^(' + MODEL_PARAMS.vbrNeffExp + ')  [V]',
-          variables: 'Eg(T) in eV; Neff in cm^-3',
-          codeRef: 'breakdownVoltage(Na, Nd, T)',
-          notes: 'Empirical Sze abrupt-junction power-law scaling prior to temperature-coefficient adjustment.'
+          name: 'Breakdown Voltage at 300 K',
+          formula: 'VBR0 = eps_s * Ecrit^2 / (2 * q * Neff) - Vbi(300 K)  [V]',
+          variables: 'Ecrit in V/cm; Neff in cm^-3',
+          codeRef: 'breakdownVoltage300(Na, Nd)',
+          notes: 'Breakdown is defined as the reverse bias where the peak field |Emax| reaches Ecrit, so the field graph touches its Ecrit line exactly at -VBR.'
         },
         {
           id: 'eq-vbr-t',
           number: 8,
           category: 'Breakdown Modeling',
           name: 'Breakdown Temperature Coefficient & VBR(T)',
-          formula: 'alpha_T = ' + THRESHOLDS.tempcoZenerFactor + ' * max(' + THRESHOLDS.tempcoZenerMinDelta + ', ' + THRESHOLDS.tempcoRefVbr.toFixed(1) + ' - VBR0) if VBR0 < ' + THRESHOLDS.zenerMaxVbr.toFixed(1) + '; +' + THRESHOLDS.tempcoAvalancheFactor + ' * min(' + THRESHOLDS.tempcoAvalancheMaxDelta + ', VBR0 - ' + THRESHOLDS.tempcoRefVbr.toFixed(1) + ') if VBR0 > ' + THRESHOLDS.avalancheMinVbr.toFixed(1) + '; else 0.  VBR = clamp(VBR0 * (1 + alpha_T * (T - 300)), ' + CLAMPS.vbr.min.toFixed(1) + ', ' + CLAMPS.vbr.max.toFixed(1) + ')  [V]',
+          formula: 'alpha_T = ' + THRESHOLDS.tempcoMax + ' * (1 - ' + THRESHOLDS.tempcoZeroVbr.toFixed(1) + ' / max(' + THRESHOLDS.tempcoMinVbr.toFixed(1) + ', VBR0));  VBR(T) = VBR0 * (1 + alpha_T * (T - 300))  [V]',
           variables: 'alpha_T in 1/K; T in K; VBR in V',
           codeRef: 'breakdownVoltage(Na, Nd, T)',
-          notes: 'Negative tempco captures bandgap-narrowing-assisted Zener tunneling; positive tempco captures phonon-scattering reduction of impact ionization.'
+          notes: 'One smooth curve fitted to the BZX84 datasheet: negative for tunneling (Zener), zero at 5 V, positive for avalanche.'
         },
         {
           id: 'eq-ecrit',
@@ -1128,61 +1118,71 @@ var DiodePhysics = (function () {
           formula: 'Ecrit = ' + MODEL_PARAMS.ecritBase.toExponential(1) + ' / max(' + MODEL_PARAMS.ecritMinDenom + ', 1 - (1/3) * log10(max(' + MODEL_PARAMS.ecritMinNeff.toExponential(1) + ', Neff) / ' + MODEL_PARAMS.ecritNeffRef.toExponential(1) + '))  [V/cm]',
           variables: 'Neff in cm^-3; Ecrit in V/cm',
           codeRef: 'criticalField(Na, Nd)',
-          notes: 'Phenomenological critical field scaling with doping; rises strongly above Neff = 1e17 cm^-3.'
+          notes: 'Sze fit for avalanche, capped at 1.38e6 V/cm where tunneling takes over. The Ecrit line on the graph also shifts slightly with temperature to match VBR(T).'
+        },
+        {
+          id: 'eq-vj',
+          number: 10,
+          category: 'Electrostatics & Depletion',
+          name: 'Junction Voltage',
+          formula: 'Vj = min(VA - I * RS, Vbi - ' + CLAMPS.effectiveBarrier.min.toFixed(2) + ')  [V]',
+          variables: 'RS = ' + CONSTANTS.RS_FORWARD + ' Ohm forward, ' + CONSTANTS.RS_BREAKDOWN + ' Ohm in breakdown; I from the current equations',
+          codeRef: 'junctionVoltage(Va, Na, Nd, T)',
+          notes: 'Only the voltage left after the series-resistance drop changes the depletion region and bands.'
         },
         {
           id: 'eq-w',
-          number: 10,
+          number: 11,
           category: 'Electrostatics & Depletion',
           name: 'Total & One-Sided Depletion Widths',
-          formula: 'Veff = max(' + CLAMPS.effectiveBarrier.min.toFixed(2) + ', Vbi - VA);  W = clamp(sqrt((2 * eps_s / q) * (1/NA + 1/ND) * Veff), ' + CLAMPS.wCm.min.toExponential(1) + ', ' + CLAMPS.wCm.max.toExponential(1) + ');  xp = W * ND/(NA + ND);  xn = W * NA/(NA + ND)  [cm]',
+          formula: 'Veff = max(' + CLAMPS.effectiveBarrier.min.toFixed(2) + ', Vbi - Vj);  W = sqrt((2 * eps_s / q) * (1/NA + 1/ND) * Veff);  xp = W * ND/(NA + ND);  xn = W * NA/(NA + ND)  [cm]',
           variables: 'eps_s = ' + CONSTANTS.EPS_SI.toExponential(4) + ' F/cm; q*NA*xp = q*ND*xn enforces space-charge neutrality',
           codeRef: 'depletionWidths(Va, Na, Nd, T)',
           notes: 'Abrupt full-depletion approximation; outputs converted to cm, um (*1e4), and nm (*1e7).'
         },
         {
           id: 'eq-emax',
-          number: 11,
+          number: 12,
           category: 'Electrostatics & Depletion',
           name: 'Peak Electric Field Magnitude',
           formula: '|Emax| = (2 * Veff) / W = (q * NA * xp) / eps_s  [V/cm]',
-          variables: 'Veff = max(' + CLAMPS.effectiveBarrier.min.toFixed(2) + ', Vbi - VA) (V); W in cm',
+          variables: 'Veff = max(' + CLAMPS.effectiveBarrier.min.toFixed(2) + ', Vbi - Vj) (V); W in cm',
           codeRef: 'peakElectricField(Va, Na, Nd, T)',
           notes: 'Occurs precisely at metallurgical junction x = 0; equals area-normalized triangular field height.'
         },
         {
           id: 'eq-ifwd',
-          number: 12,
+          number: 13,
           category: 'Current-Voltage Transport',
           name: 'Forward Shockley Current with Series Resistance',
-          formula: 'VA = VD + Is(T) * (exp(min(VD / (n * Vt), ' + CLAMPS.nrExpArg.max + ')) - 1) * RS,fwd;  I = Is(T) * (exp(min(VD / (n * Vt), ' + CLAMPS.finalExpArg.max + ')) - 1) * 1000  [mA]',
-          variables: 'n = ' + CONSTANTS.N_IDEALITY + '; RS,fwd = ' + CONSTANTS.RS_FORWARD + ' Ohm; solved via ' + MODEL_PARAMS.nrIterations + ' clamped Newton-Raphson steps (|dVD| <= ' + MODEL_PARAMS.nrMaxStepV + ' V, init VD = min(VA, ' + MODEL_PARAMS.nrInitVdCap + '))',
+          formula: 'VA = VD + Is * (exp(VD / (n * Vt)) - 1) * RS,fwd;  I = Is * (exp(VD / (n * Vt)) - 1) * 1000  [mA]',
+          variables: 'n = ' + CONSTANTS.N_IDEALITY + '; RS,fwd = ' + CONSTANTS.RS_FORWARD + ' Ohm; solved by Newton-Raphson from VD = VA until the step is below ' + MODEL_PARAMS.nrTolV.toExponential(0) + ' V',
           codeRef: 'diodeCurrent(Va, Na, Nd, T)',
           notes: 'Implicit series-resistance loop prevents non-physical exponential divergence at high forward bias.'
         },
         {
           id: 'eq-irev',
-          number: 13,
+          number: 14,
           category: 'Current-Voltage Transport',
           name: 'Reverse Pre-Breakdown Current',
-          formula: 'M = min(' + MODEL_PARAMS.revMaxMult + ', 1 / max(' + MODEL_PARAMS.revMinDenom + ', 1 - min(' + MODEL_PARAMS.revRatioMax + ', |VA|/VBR)^' + MODEL_PARAMS.revPowerExp + '));  I = -Is(T) * (1 - exp(VA / (n * Vt))) * M * 1000  [mA]',
+          formula: 'M = 1 / max(' + MODEL_PARAMS.revMinDenom + ', 1 - (|VA|/VBR)^' + MODEL_PARAMS.revPowerExp + ');  I = -Is * (1 - exp(VA / (n * Vt))) * M * 1000  [mA]',
           variables: 'Applies for -VBR < VA <= 0; M = phenomenological soft pre-breakdown multiplier',
           codeRef: 'diodeCurrent(Va, Na, Nd, T)',
           notes: 'Empirical Miller-inspired curvature smoothly bends leakage upward approaching -VBR.'
         },
         {
           id: 'eq-ibr',
-          number: 14,
+          number: 15,
           category: 'Current-Voltage Transport',
           name: 'Reverse Breakdown Knee Current',
-          formula: 'dV = (-VA) - VBR;  k = 1 - exp(-min(dV / ' + MODEL_PARAMS.kneeScaleV + ', ' + MODEL_PARAMS.kneeMaxExpArg + '));  I = -((dV / RS,br) * k + ' + MODEL_PARAMS.kneeOffsetAmps + ' * k) * 1000  [mA]',
+          formula: 'dV = (-VA) - VBR;  k = 1 - exp(-dV / ' + MODEL_PARAMS.kneeScaleV + ');  I = I(leakage) - (dV / RS,br + ' + MODEL_PARAMS.kneeOffsetAmps + ') * k * 1000  [mA]',
           variables: 'Applies for VA <= -VBR; RS,br = ' + CONSTANTS.RS_BREAKDOWN + ' Ohm; negative sign indicates cathode-to-anode flow',
           codeRef: 'diodeCurrent(Va, Na, Nd, T)',
           notes: 'Smooth knee transition into linear RS,br slope without infinite conductance discontinuity.'
         },
         {
           id: 'eq-spatial',
-          number: 15,
+          number: 16,
           category: 'Spatial Profiles',
           name: 'Space-Charge Density & Electric Field Profiles',
           formula: 'rho(x) = -q*NA (-xp <= x < 0), +q*ND (0 <= x <= xn), 0 otherwise  [C/cm^3];  |E(x)| = (q*NA/eps_s)*(x + xp) on [-xp, 0), (q*ND/eps_s)*(xn - x) on [0, xn], 0 otherwise  [V/cm]',
@@ -1192,37 +1192,37 @@ var DiodePhysics = (function () {
         },
         {
           id: 'eq-band-edges',
-          number: 16,
+          number: 17,
           category: 'Energy Band Diagram',
           name: 'Neutral Bulk Band Edges (Symmetric Mid-Gap Reference)',
-          formula: 'Ei,N = 0,  Ec,N = +Eg/2,  Ev,N = -Eg/2;  Ei,P = Vbi - VA,  Ec,P = Ei,P + Eg/2,  Ev,P = Ei,P - Eg/2  [eV]',
+          formula: 'Ei,N = 0,  Ec,N = +Eg/2,  Ev,N = -Eg/2;  Ei,P = Vbi - Vj,  Ec,P = Ei,P + Eg/2,  Ev,P = Ei,P - Eg/2  [eV]',
           variables: 'Neutral N-side intrinsic level anchored at 0 eV; Eg = siliconBandgap(T)',
           codeRef: 'computeBandDiagram(Va, Na, Nd, T, numSamples)',
           notes: 'Assumes non-degenerate symmetric density of states (Ei exactly midway between Ec and Ev).'
         },
         {
           id: 'eq-band-ef',
-          number: 17,
+          number: 18,
           category: 'Energy Band Diagram',
           name: 'Bulk Quasi-Fermi Levels & Bias Splitting',
-          formula: 'phiP = Vt * ln(NA / ni);  phiN = Vt * ln(ND / ni);  EFn = Ei,N + phiN;  EFp = EFn - VA  [eV]',
-          variables: 'EFn - EFp = VA numerically (= q * VA in eV) identically across all biases',
+          formula: 'phiP = Vt * ln(NA / ni);  phiN = Vt * ln(ND / ni);  EFn = Ei,N + phiN;  EFp = EFn - Vj  [eV]',
+          variables: 'EFn - EFp = Vj numerically (= q * Vj in eV)',
           codeRef: 'computeBandDiagram(Va, Na, Nd, T, numSamples)',
-          notes: 'Flat quasi-Fermi level representation; coincides with single EF at VA = 0 when Vbi is unclamped.'
+          notes: 'Flat quasi-Fermi levels; they coincide as a single EF at VA = 0.'
         },
         {
           id: 'eq-band-barrier',
-          number: 18,
+          number: 19,
           category: 'Energy Band Diagram',
           name: 'Electrostatic Band Bending Barrier',
-          formula: 'DeltaE = q * (Vbi - VA) = Vbi - VA  [eV]',
-          variables: 'Signed barrier used for Poisson band bending; clamped effectiveBarrier = max(' + CLAMPS.effectiveBarrier.min.toFixed(2) + ', Vbi - VA) used for W',
+          formula: 'DeltaE = q * (Vbi - Vj) = Vbi - Vj  [eV]',
+          variables: 'Always at least 0.05 eV, the same barrier used for W',
           codeRef: 'computeBandDiagram(Va, Na, Nd, T, numSamples)',
-          notes: 'Signed barrier transitions smoothly if VA > Vbi without introducing a discontinuity or NaN.'
+          notes: 'Uses the junction voltage, so the bands never tilt the wrong way at high forward bias.'
         },
         {
           id: 'eq-band-profile',
-          number: 19,
+          number: 20,
           category: 'Energy Band Diagram',
           name: 'C1-Continuous Quadratic Poisson Profile',
           formula: 'Ei(x) = DeltaE for x <= -xp;  DeltaE * (1 - (x + xp)^2 / (W * xp)) for -xp < x <= 0;  DeltaE * ((xn - x)^2 / (W * xn)) for 0 < x < xn;  0 for x >= xn.  Ec(x) = Ei(x) + Eg/2,  Ev(x) = Ei(x) - Eg/2',
@@ -1232,10 +1232,10 @@ var DiodePhysics = (function () {
         },
         {
           id: 'eq-band-overlap',
-          number: 20,
+          number: 21,
           category: 'Energy Band Diagram',
           name: 'Band-to-Band Tunneling Overlap & Window Inversion',
-          formula: 'overlap = Ev,P - Ec,N = (Vbi - VA) - Eg  [eV];  eMid = (Ec,N + Ev,P)/2;  xLeft = Ei^-1(eMid + Eg/2);  xRight = Ei^-1(eMid - Eg/2)',
+          formula: 'overlap = Ev,P - Ec,N = (Vbi - Vj) - Eg  [eV];  eMid = (Ec,N + Ev,P)/2;  xLeft = Ei^-1(eMid + Eg/2);  xRight = Ei^-1(eMid - Eg/2)',
           variables: 'Active overlap flag when VA < 0 and overlap > 0; Zener tunneling flag when regime == ZENER and overlap > 0',
           codeRef: 'computeBandDiagram(Va, Na, Nd, T, numSamples)',
           notes: 'Analytic parabola inversion ensures horizontal tunneling path satisfies Ev(xLeft) = Ec(xRight) = eMid.'
@@ -1245,10 +1245,10 @@ var DiodePhysics = (function () {
       scope: {
         summary: 'Interactive 1D abrupt Silicon PN junction educational simulator balancing textbook analytical accuracy with real-time numerical stability across extreme slider combinations.',
         modeled: [
-          'Temperature-dependent Silicon bandgap Eg(T) via Varshni law, thermal voltage Vt(T), intrinsic density ni(T), and saturation current Is(T).',
+          'Temperature-dependent Silicon bandgap Eg(T) via Varshni law, thermal voltage Vt(T), intrinsic density ni(T), and doping-dependent saturation current Is(NA, ND, T).',
           'Non-degenerate built-in potential Vbi and harmonic effective doping Neff.',
           'Full-depletion abrupt step-junction electrostatics: W, xp, xn, space-charge density rho(x), electric field |E(x)|, and peak field |Emax|.',
-          'Empirical Sze abrupt-junction breakdown voltage VBR(T) with negative Zener and positive Avalanche temperature coefficients.',
+          'Breakdown voltage from the critical field, with a temperature coefficient fitted to datasheet values.',
           'Piecewise I-V transport combining Newton-Raphson forward Shockley+Rs, soft reverse pre-breakdown multiplier, and smooth breakdown knee.',
           'C1-continuous quadratic Poisson energy band diagram (Ec, Ev, Ei, EFp, EFn) with exact horizontal band-to-band tunneling window.'
         ],
@@ -1277,11 +1277,11 @@ var DiodePhysics = (function () {
         },
         {
           title: 'Quasi-Neutral Flat Quasi-Fermi Levels',
-          detail: 'EFp and EFn are drawn flat across their respective bulk and depletion spans with exact separation EFn - EFp = q*VA.'
+          detail: 'EFp and EFn are drawn flat across their respective bulk and depletion spans with exact separation EFn - EFp = q*Vj.'
         },
         {
-          title: 'Decoupled Reference Saturation Current',
-          detail: 'Is(T) scales purely from IS_REF = 1 pA with temperature rather than being recomputed from doping-dependent Dn, Dp, Ln, Lp.'
+          title: 'Ideal Long-Base Saturation Current',
+          detail: 'Is follows from NA, ND and ni with fixed Dn, Dp and lifetime. Generation inside the depletion region is ignored, so real room-temperature leakage is much larger.'
         }
       ],
 
@@ -1292,19 +1292,19 @@ var DiodePhysics = (function () {
         },
         {
           title: 'Hard Clamps at Extremes',
-          detail: 'Vbi, W, ni, Is, VBR, and exponential arguments are clamped for numerical stability; exact curves saturate at clamp rails.'
+          detail: 'The barrier is held at 0.05 V or more, and VBR at 0.1 V or more. The other clamps are not reached in the slider ranges.'
         },
         {
           title: 'Simplified Breakdown Current Law',
           detail: 'Post-breakdown I(VA) uses a smooth empirical knee into RS_BREAKDOWN rather than physical tunneling or avalanche multiplication integrals.'
         },
         {
-          title: 'Mixed Breakdown Transition & Tempco Step',
-          detail: 'The alpha_T formula switches piecewise at VBR0 = 5.0 V and 6.0 V, creating a small slope step rather than a smooth blending spline.'
+          title: 'Breakdown Above 1e18 cm^-3',
+          detail: 'The critical field is capped rather than calculated from a tunneling integral, so Zener voltages are approximate.'
         },
         {
-          title: 'No Spatial Band Continuity Past VA >= Vbi',
-          detail: 'Under strong forward bias (VA > Vbi), effectiveBarrier clamps W at 0.05 V while the signed Poisson parabola reverses curvature smoothly.'
+          title: 'High-Level Injection',
+          detail: 'When Vj comes within 0.05 V of Vbi (light doping, hot, strong forward bias), the depletion picture stops applying and the panel says so.'
         }
       ],
 
@@ -1382,7 +1382,6 @@ var DiodePhysics = (function () {
     RS_FORWARD: RS_FORWARD,
     RS_BREAKDOWN: RS_BREAKDOWN,
     N_IDEALITY: N_IDEALITY,
-    IS_REF: IS_REF,
 
     // Physics functions (all original exports preserved)
     siliconBandgap: siliconBandgap,
@@ -1396,6 +1395,8 @@ var DiodePhysics = (function () {
     depletionWidths: depletionWidths,
     peakElectricField: peakElectricField,
     diodeCurrent: diodeCurrent,
+    junctionVoltage: junctionVoltage,
+    breakdownTempco: breakdownTempco,
     classifyRegime: classifyRegime,
     computeState: computeState,
     generateIVCurve: generateIVCurve,
