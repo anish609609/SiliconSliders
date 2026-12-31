@@ -609,7 +609,7 @@
               <div class="theory-formula-sub">I<sub>s</sub>(T) = q·A · [ (D<sub>p</sub>·p<sub>n0</sub> / L<sub>p</sub>) + (D<sub>n</sub>·n<sub>p0</sub> / L<sub>n</sub>) ] ∝ T³ · exp(-E<sub>g</sub> / kT) &nbsp;·&nbsp; I<sub>gr</sub> = q·A·n<sub>i</sub>·W / 2τ</div>
             </div>
             <p class="theory-p">
-              <b>Two slopes:</b> below about 0.5 V the recombination term leads and current rises tenfold every 120 mV (ideality 2). Above it diffusion leads and current rises tenfold every 60 mV (ideality 1). In reverse bias the second term becomes generation: pairs created in the depletion region give about 240 pA at −5 V, against 6 fA from diffusion alone.<br><br><b>Low-level injection:</b> both terms assume injected carriers stay far below the doping. The panel warns when the injected density at the depletion edge, <code>(n<sub>i</sub>² / N<sub>light</sub>)·exp(q·V<sub>j</sub> / kT)</code>, passes 10% of the lighter doping <code>N<sub>light</sub></code>. Beyond that the real current is lower than shown.<br><br><b>High Current Series Resistance (Rs):</b> At high forward biases (<code>V<sub>A</sub> &gt; 0.7 V</code>), substantial current produces an ohmic voltage drop across the quasi-neutral bulk silicon and metal contact interfaces: <code>V<sub>junction</sub> = V<sub>A</sub> - I · R<sub>s</sub></code>. This transitions the exponential I-V curve into a linear series-resistance slope, preventing non-physical infinite current.
+              <b>Two slopes:</b> below about 0.5 V the recombination term leads and current rises tenfold every 120 mV (ideality 2). Above it diffusion leads and current rises tenfold every 60 mV (ideality 1). In reverse bias the second term becomes generation: pairs created in the depletion region give about 240 pA at −5 V, against 6 fA from diffusion alone. This leakage grows with <code>W</code>, so it rises slowly with reverse bias, and it follows <code>n<sub>i</sub></code>, so it roughly doubles for every 10 K near room temperature.<br><br><b>Low-level injection:</b> both terms assume injected carriers stay far below the doping. The panel warns when the injected density at the depletion edge, <code>(n<sub>i</sub>² / N<sub>light</sub>)·exp(q·V<sub>j</sub> / kT)</code>, passes 10% of the lighter doping <code>N<sub>light</sub></code>. Beyond that the real current is lower than shown.<br><br><b>High Current Series Resistance (Rs):</b> At high forward biases (<code>V<sub>A</sub> &gt; 0.7 V</code>), substantial current produces an ohmic voltage drop across the quasi-neutral bulk silicon and metal contact interfaces: <code>V<sub>junction</sub> = V<sub>A</sub> - I · R<sub>s</sub></code>. This transitions the exponential I-V curve into a linear series-resistance slope, preventing non-physical infinite current.
             </p>
           </article>
 
@@ -736,6 +736,9 @@
             <p class="theory-p">
               Moving any Explode slider hides the 3D carriers, because a device in pieces carries no current.
             </p>
+            <p class="theory-p">
+              <b>What the model leaves out:</b> graded junctions, the drop in mobility and lifetime with heavy doping, bandgap narrowing above about 10¹⁸ cm⁻³, the bend in the I-V curve at high injection (the panel warns instead), self-heating and switching. Each would add accuracy but would hide the direct link between one slider and one visible effect. Current is for an ideal 1 mm × 1 mm diode with long neutral regions, not the small chip drawn in 3D.
+            </p>
           </article>
         </div>
       </div>
@@ -751,7 +754,7 @@
       <!-- Top-Left Status Stack -->
       <div class="hud-top-left-stack" id="top-left-hud">
         <div class="hud-item" id="crumb">PN JUNCTION DIODE <span id="crumb-sel"></span></div>
-        <div class="hud-item" id="flow-caption">CARRIER FLOW: In equilibrium (VA = 0V), thermal jitter only with zero net current.</div>
+        <div class="hud-item" id="flow-caption">EQUILIBRIUM (VA = 0 V): a few carriers cross each way at the same rate, so the net current is zero.</div>
         <div class="hud-item" id="axis-indicator">
           <div><b>X</b> — Anode (P) · Cathode (N) axis</div>
           <div><b>Y</b> — Physical layer vertical thickness</div>

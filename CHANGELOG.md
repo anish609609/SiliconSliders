@@ -7,6 +7,9 @@ Newest first. Each entry says what changed, why, and what not to undo. Add one f
 **Docs and Theory tab**
 - Theory tab: added the zero-bias balance, the hole-share formula, the 10% injection test, the 5-6 V mixed breakdown range, and section 7 on reading the 3D and 2D views.
 - Added this file, plus matching rules in `AGENTS.md` and the module `MAP.md`.
+- Voice tutor (`js/` and `api/`): the prompt now states the model, and offline answers cover leakage and recombination. Update both when the physics changes.
+- Temperature pop-up and Theory section 4: leakage follows `ni` (about double per 10 K), saturation current follows `ni^2`.
+- Theory section 7 lists what the model leaves out on purpose: equations a student can solve by hand, one visible effect per slider.
 
 **Carrier motion in 3D and 2D (`59a5b8c`)**
 - 3D dots now stay inside silicon and pass under the trench oxide. Metal and silicide glow, with current arrows above the pads. Before, dots were drawn where carriers cannot be.
@@ -29,6 +32,13 @@ Newest first. Each entry says what changed, why, and what not to undo. Add one f
 - `Is` follows `NA`, `ND` and `ni`. This replaced a fixed 1 pA reference (`IS_REF`, removed). Junction area is now 1 mm x 1 mm.
 - `W`, `Emax` and the bands use `Vj = VA - I*Rs`.
 - Default doping is `NA = 1e18`, `ND = 1e17` cm^-3.
+
+**Reference numbers to check against (300 K, Standard preset unless stated)**
+
+- `Vbi` 0.894 V; `W` 113 nm at 0 V and 290 nm at -5 V
+- `VBR` 11.4 V Standard, 16.8 V Symmetric, 2.9 V Zener
+- Current -237 pA at -5 V (-125 nA at 400 K); 0.078, 2.97 and 12.1 mA at 0.60, 0.70 and 0.75 V
+- Hole share 89% Standard, 44% Symmetric; voltage for 1 mA moves about -2.0 mV/K
 
 ## 2026-12-31: Depletion-mode PMOS (`79819a9`)
 
