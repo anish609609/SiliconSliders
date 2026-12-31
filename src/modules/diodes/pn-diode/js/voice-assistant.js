@@ -127,7 +127,7 @@
       return 'In this diode, breakdown occurs at negative ' + cs.vbr + '. For breakdown under 5 volts, direct band-to-band quantum electron tunneling produces Zener breakdown with a negative temperature coefficient. Above 6 volts, energetic carriers undergo impact ionization, generating cascading avalanche electron-hole pairs with a positive temperature coefficient.';
     }
     if (q.includes('leakage') || q.includes('reverse')) {
-      return 'In reverse bias the barrier is too high for majority carriers to cross. The small leakage comes mostly from electron-hole pairs that heat creates inside the depletion region. The field sweeps holes to the anode and electrons to the cathode. At ' + cs.va + ' the current is ' + cs.current + ', and it grows as the region widens or the diode warms.';
+      return 'In reverse bias the barrier is too high for majority carriers to cross. The small leakage comes mostly from electron-hole pairs that heat creates inside the depletion region. The field sweeps holes to the anode and electrons to the cathode. The current grows as the region widens or the diode warms.';
     }
     if (q.includes('depletion') || q.includes('width') || q.includes('barrier') || /\bw\b/.test(q)) {
       return 'The total depletion width is currently ' + cs.w + ', extending ' + cs.xp + ' into the P-side and ' + cs.xn + ' into the N-side. ' + (cs.lighterSide ? 'Because the ' + cs.lighterSide + '-side is more lightly doped, the depletion region reaches further into it, so both sides uncover equal charge.' : 'Both sides have the same doping, so the depletion region is symmetric.');

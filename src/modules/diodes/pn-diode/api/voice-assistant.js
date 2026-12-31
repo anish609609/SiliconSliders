@@ -19,7 +19,7 @@ function getFallbackExplanation(question, context, lang) {
     return `In this PN diode, reverse breakdown occurs when the applied bias reaches negative ${vbr}. If breakdown is below 5 volts, high electric field causes quantum mechanical band-to-band tunneling known as Zener breakdown. Above 6 volts, accelerated carriers strike silicon lattice atoms causing impact ionization and avalanche multiplication.`;
   }
   if (qLower.includes('leakage') || qLower.includes('reverse')) {
-    return `In reverse bias (currently ${va}), the barrier is too high for majority carriers to cross. The small leakage, now ${current}, comes mostly from electron-hole pairs that heat creates inside the depletion region. The field sweeps holes to the anode and electrons to the cathode, and the current grows as the region widens or the diode warms.`;
+    return `In reverse bias, the barrier is too high for majority carriers to cross. The small leakage comes mostly from electron-hole pairs that heat creates inside the depletion region. The field sweeps holes to the anode and electrons to the cathode, and the current grows as the region widens or the diode warms.`;
   }
   if (qLower.includes('depletion') || qLower.includes('width') || qLower.includes('space charge')) {
     return `The space-charge depletion region forms at the metallurgical junction as mobile electrons and holes diffuse across, uncovering uncompensated ionized donor cations on the N-side and acceptor anions on the P-side. Under forward bias it contracts, while under reverse bias it widens to support the increased barrier potential.`;
