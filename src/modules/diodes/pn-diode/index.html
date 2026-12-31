@@ -675,6 +675,12 @@
             <p class="theory-p">
               <b>Between 5 and 6 V</b> both mechanisms create pairs, and the breakdown voltage hardly moves with temperature. In every case the field pulls each new pair apart: the hole goes to the anode and the electron to the cathode.
             </p>
+            <p class="theory-p">
+              <b>Why 10¹⁹ on both sides breaks down almost at once:</b> heavy doping squeezes the built-in barrier into about 17 nm. The field is then already 1.29 × 10⁶ V/cm at 0 V, 93% of the 1.38 × 10⁶ V/cm limit, so about 0.16 V of reverse bias is enough. The trend is real, but the number is not exact: a real junction this heavy has no sharp knee and leaks by tunneling from almost 0 V. The panel warns when <code>V<sub>BR0</sub></code> falls below 2.4 V, about 3.6 × 10¹⁸ cm⁻³ on both sides, because standard Zener diodes stop there.
+            </p>
+            <p class="theory-p">
+              <b>Tunnel diodes:</b> with both sides doped to about 10¹⁹–10²⁰ cm⁻³, electrons can also tunnel at small forward bias. Current rises, falls and then rises again, giving the bump that Leo Esaki discovered. This model does not include that bump.
+            </p>
           </article>
 
           <!-- Section 6: Electric Field & Capacitance -->
@@ -740,7 +746,7 @@
               Moving any Explode slider hides the 3D carriers, because a device in pieces carries no current.
             </p>
             <p class="theory-p">
-              <b>What the model leaves out:</b> graded junctions, the drop in mobility and lifetime with heavy doping, bandgap narrowing above about 10¹⁸ cm⁻³, the bend in the I-V curve at high injection (the panel warns instead), self-heating and switching. Each would add accuracy but would hide the direct link between one slider and one visible effect. Current is for an ideal 1 mm × 1 mm diode with long neutral regions, not the small chip drawn in 3D.
+              <b>What the model leaves out:</b> graded junctions, the drop in mobility and lifetime with heavy doping, bandgap narrowing above about 10¹⁸ cm⁻³, the bend in the I-V curve at high injection and the gradual tunneling current at very heavy doping (the panel warns about both), the tunnel-diode bump, self-heating and switching. Each would add accuracy but would hide the direct link between one slider and one visible effect. Current is for an ideal 1 mm × 1 mm diode with long neutral regions, not the small chip drawn in 3D.
             </p>
           </article>
         </div>

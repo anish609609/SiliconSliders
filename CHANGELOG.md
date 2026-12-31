@@ -9,6 +9,13 @@ Newest first. Each entry says what changed, why, and what not to undo. Add one f
 - The owner chose the full logo with "14", "28.085", "Si" and "Sliders", even though the small text blurs at tab size. Do not simplify it to "Si" alone: that version was turned down.
 - The homepage top bar shows the same logo left of "SiliconSliders" (`.brand-logo`, 40 px, 36 px on phones).
 
+## 2026-12-31: PN diode heavy-doping warning (`MODEL_SPEC` 2.3.0)
+
+- The panel warns when the 300 K breakdown voltage falls below 2.4 V (about 3.6e18 cm^-3 on both sides, or `ND` 2.2e18 with `NA` 1e19), and shows `VBR` with "≈". No calculated value changed.
+- Why: at 1e19 on both sides the field is already 93% of `Ecrit` at 0 V, so the model gives `VBR` = 0.16 V. The trend is real, but such junctions leak by tunneling from almost 0 V and have no sharp knee.
+- Why 2.4 V: it is the lowest part in the BZX84 datasheet the breakdown model is checked against. The Zener preset (2.9 V) does not trigger the warning, on purpose. Do not raise the limit past 2.9 V.
+- Theory section 5 explains the 0.16 V result and the tunnel-diode bump, which is not modelled. The doping pop-ups, voice tutor, PDF and module docs match.
+
 ## 2026-12-31: PN diode
 
 **Docs and Theory tab**

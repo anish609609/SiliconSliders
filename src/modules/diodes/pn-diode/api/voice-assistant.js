@@ -16,6 +16,9 @@ function getFallbackExplanation(question, context, lang) {
   const qLower = (question || '').toLowerCase();
 
   if (qLower.includes('breakdown') || qLower.includes('zener') || qLower.includes('avalanche')) {
+    if (context && context.circuitState && context.circuitState.heavyDoping) {
+      return `Both sides are doped so heavily that the junction field is already close to its breakdown value at 0 volts. Little reverse bias is needed, so the model shows breakdown at about ${vbr}. That is only a rough figure, because a real junction like this leaks gradually by tunneling from almost 0 volts.`;
+    }
     return `In this PN diode, reverse breakdown occurs when the applied bias reaches negative ${vbr}. If breakdown is below 5 volts, high electric field causes quantum mechanical band-to-band tunneling known as Zener breakdown. Above 6 volts, accelerated carriers strike silicon lattice atoms causing impact ionization and avalanche multiplication.`;
   }
   if (qLower.includes('leakage') || qLower.includes('reverse')) {
@@ -68,7 +71,7 @@ module.exports = async function handler(req, res) {
         messages: [
           {
             role: 'system',
-            content: 'You are an expert semiconductor physicist explaining a 3D PN Junction Diode CAD model. Answer in 2-3 concise spoken sentences (~45-60 words) without bullet points, asterisks, or markdown equations. Stay consistent with this model: current is Shockley diffusion plus generation-recombination in the depletion region (q A ni W over 2 tau), limited by series resistance. Reverse leakage comes mostly from pairs generated in the depletion region, so it grows with W and with ni. Injected holes recombine on the N-side and injected electrons on the P-side; the lighter-doped side receives most of them. Breakdown is Zener tunneling below 5 volts, avalanche above 6 volts and mixed in between. Only electrons carry current in the metal. Current is for an ideal 1 square millimetre diode.'
+            content: 'You are an expert semiconductor physicist explaining a 3D PN Junction Diode CAD model. Answer in 2-3 concise spoken sentences (~45-60 words) without bullet points, asterisks, or markdown equations. Stay consistent with this model: current is Shockley diffusion plus generation-recombination in the depletion region (q A ni W over 2 tau), limited by series resistance. Reverse leakage comes mostly from pairs generated in the depletion region, so it grows with W and with ni. Injected holes recombine on the N-side and injected electrons on the P-side; the lighter-doped side receives most of them. Breakdown is Zener tunneling below 5 volts, avalanche above 6 volts and mixed in between. Only electrons carry current in the metal. Current is for an ideal 1 square millimetre diode. If heavyDoping is true in the context, say that tunneling starts near 0 volts at such doping, so the breakdown voltage is only a rough figure.'
           },
           {
             role: 'user',

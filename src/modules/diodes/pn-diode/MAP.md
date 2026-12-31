@@ -45,6 +45,7 @@
 - **Carrier dots (2D):** forward carriers cross and recombine on the other side; reverse pairs start in the depletion region; at 0 V equal numbers cross each way. Dot counts show direction and trend, not real density.
 - **Junction voltage:** `W`, `Emax`, the bands and injection use `Vj = VA - I*Rs` (`junctionVoltage`), never `VA` directly.
 - **Two current terms:** `N_IDEALITY` stays 1.0 because recombination (ideality 2) is its own term, `depletionGenerationCurrent`. Do not raise it to imitate recombination.
+- **Heavy-doping warning:** `state.heavyDoping` is true when `VBR0 < THRESHOLDS.heavyDopingVbr` (2.4 V). It changes the panel text, not the numbers. It depends on doping only, so moving `VA` or `T` never toggles it.
 - **Layer defaults:** use `restoreLayerDefaults()` (reads `LAYERS_LIST[].visible`) instead of ticking every layer on, or the ion layer turns on by mistake. Explode Y resets to 0%, since carriers show only when assembled.
 - **Theory tab must follow the model:** sections `#diode-biasing`, `#diode-shockley`, `#diode-breakdown` and `#diode-pictures` in `index.html` quote equations and numbers from `physics.js` and the carrier rules from `flow.js` / `view-2d-junction.js`. They are hand-written, unlike the PDF, so update them in the same commit.
 - **Past changes:** see `CHANGELOG.md` at the repo root before changing physics or carrier motion.

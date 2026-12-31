@@ -111,6 +111,7 @@
         xn: state.xnNm.toFixed(0) + ' nm',
         vbr: state.vbr.toFixed(1) + ' V',
         mode: state.regimeLabel,
+        heavyDoping: !!state.heavyDoping,
         lighterSide: state.na > state.nd * 1.01 ? 'N' : (state.nd > state.na * 1.01 ? 'P' : ''),
         na: (state.na / 1e17).toFixed(1) + '×10¹⁷ cm⁻³',
         nd: (state.nd / 1e16).toFixed(1) + '×10¹⁶ cm⁻³',
@@ -124,6 +125,7 @@
     var cs = ctx.circuitState;
 
     if (q.includes('breakdown') || q.includes('zener') || q.includes('avalanche')) {
+      if (cs.heavyDoping) return 'Both sides are doped so heavily that the junction field is already close to its breakdown value at 0 volts. Little reverse bias is needed, so the model shows breakdown at about ' + cs.vbr + '. That is only a rough figure, because a real junction like this leaks gradually by tunneling from almost 0 volts.';
       return 'In this diode, breakdown occurs at negative ' + cs.vbr + '. For breakdown under 5 volts, direct band-to-band quantum electron tunneling produces Zener breakdown with a negative temperature coefficient. Above 6 volts, energetic carriers undergo impact ionization, generating cascading avalanche electron-hole pairs with a positive temperature coefficient.';
     }
     if (q.includes('leakage') || q.includes('reverse')) {
@@ -184,7 +186,7 @@
           messages: [
             {
               role: 'system',
-              content: 'You are an expert semiconductor physics professor explaining a 3D PN Junction Diode CAD viewer. Answer concisely in 2-3 spoken sentences (40-60 words) without bullet points, asterisks, or markdown equations. Stay consistent with this model: current is Shockley diffusion plus generation-recombination in the depletion region (q A ni W over 2 tau), limited by series resistance. Reverse leakage comes mostly from pairs generated in the depletion region, so it grows with W and with ni. Injected holes recombine on the N-side and injected electrons on the P-side; the lighter-doped side receives most of them. Breakdown is Zener tunneling below 5 volts, avalanche above 6 volts and mixed in between. Only electrons carry current in the metal. Current is for an ideal 1 square millimetre diode.'
+              content: 'You are an expert semiconductor physics professor explaining a 3D PN Junction Diode CAD viewer. Answer concisely in 2-3 spoken sentences (40-60 words) without bullet points, asterisks, or markdown equations. Stay consistent with this model: current is Shockley diffusion plus generation-recombination in the depletion region (q A ni W over 2 tau), limited by series resistance. Reverse leakage comes mostly from pairs generated in the depletion region, so it grows with W and with ni. Injected holes recombine on the N-side and injected electrons on the P-side; the lighter-doped side receives most of them. Breakdown is Zener tunneling below 5 volts, avalanche above 6 volts and mixed in between. Only electrons carry current in the metal. Current is for an ideal 1 square millimetre diode. If heavyDoping is true in the context, say that tunneling starts near 0 volts at such doping, so the breakdown voltage is only a rough figure.'
             },
             {
               role: 'user',

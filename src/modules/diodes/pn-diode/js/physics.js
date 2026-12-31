@@ -47,6 +47,7 @@ var DiodePhysics = (function () {
     zenerMaxVbr: 5.0,
     avalancheMinVbr: 6.0,
     highInjectionRatio: 0.1, // Injected minority density / doping where low injection ends
+    heavyDopingVbr: 2.4,     // VBR0 (V) below which the breakdown fit has no real Zener part behind it
     tempcoMax: 0.0011,       // Limit of alpha_T for high-voltage avalanche diodes (1/K)
     tempcoZeroVbr: 5.0,      // Breakdown voltage where alpha_T crosses zero (V)
     tempcoMinVbr: 2.0        // Lowest voltage used in the alpha_T fit (V)
@@ -507,6 +508,7 @@ var DiodePhysics = (function () {
       breakdownInRange: vbr <= -CLAMPS.ivSweep.min,
       injectionRatio: injectionRatio(vj, Na, Nd, T),
       highInjection: injectionRatio(vj, Na, Nd, T) > THRESHOLDS.highInjectionRatio,
+      heavyDoping: breakdownVoltage300(Na, Nd) < THRESHOLDS.heavyDopingVbr,
       holeShare: holeCurrentShare(Na, Nd),
       na: Na,
       nd: Nd,
@@ -788,7 +790,7 @@ var DiodePhysics = (function () {
         id: 'pn-diode-silicon-abrupt-1d',
         title: 'PN Junction Diode Physics Specification',
         subtitle: 'Abrupt 1D Silicon Junction - Electrostatics, Transport, Breakdown & Energy Bands',
-        version: '2.2.0',
+        version: '2.3.0',
         sourceFile: 'src/modules/diodes/pn-diode/js/physics.js',
         material: 'Silicon (Si), abrupt metallurgical step junction',
         unitSystem: 'Hybrid semiconductor CGS (cm, cm^-3, V/cm, F/cm) with SI charge/energy (C, J, eV, A, Ohm, K)',
@@ -955,6 +957,7 @@ var DiodePhysics = (function () {
         tempcoMax: THRESHOLDS.tempcoMax,
         tempcoZeroVbr: THRESHOLDS.tempcoZeroVbr,
         tempcoMinVbr: THRESHOLDS.tempcoMinVbr,
+        heavyDopingVbr: THRESHOLDS.heavyDopingVbr,
         highlights: [
           {
             label: 'EQUILIBRIUM |VA|',
@@ -1355,6 +1358,10 @@ var DiodePhysics = (function () {
         {
           title: 'Breakdown Above 1e18 cm^-3',
           detail: 'The critical field is capped rather than calculated from a tunneling integral, so Zener voltages are approximate.'
+        },
+        {
+          title: 'Tunneling Near 0 V at Very Heavy Doping',
+          detail: 'When VBR0 falls below ' + THRESHOLDS.heavyDopingVbr + ' V (about 3.6e18 cm^-3 on both sides), the panel warns that VBR is only a rough figure. Real junctions this heavy leak by tunneling from almost 0 V, with no sharp knee. The tunnel-diode current bump in forward bias (both sides about 1e19 - 1e20 cm^-3) is not modelled.'
         },
         {
           title: 'High-Level Injection',

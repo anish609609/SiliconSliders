@@ -234,23 +234,31 @@ function applyDiodeState() {
   if (rXp) rXp.textContent = state.xpNm.toFixed(0) + ' nm';
   if (rXn) rXn.textContent = state.xnNm.toFixed(0) + ' nm';
   if (rEmax) rEmax.textContent = (state.emax / 1e5).toFixed(1) + '×10⁵ V/cm';
-  if (rVbr) rVbr.textContent = state.vbr.toFixed(1) + ' V (' + (state.vbr < 5 ? 'Zener' : (state.vbr <= 6 ? 'Mixed' : 'Avalanche')) + ')';
+  if (rVbr) rVbr.textContent = (state.heavyDoping ? '≈ ' : '') + state.vbr.toFixed(1) + ' V (' + (state.vbr < 5 ? 'Zener' : (state.vbr <= 6 ? 'Mixed' : 'Avalanche')) + ')';
 
   if (rDesc) {
     if (state.regime === 'EQUILIBRIUM') {
-      rDesc.textContent = 'Thermal equilibrium · Barrier Vbi = ' + state.vbi.toFixed(2) + 'V';
+      rDesc.textContent = state.heavyDoping
+        ? 'Very heavy doping · tunneling starts near 0 V, so breakdown at ' + state.vbr.toFixed(1) + ' V is only a rough figure'
+        : 'Thermal equilibrium · Barrier Vbi = ' + state.vbi.toFixed(2) + 'V';
     } else if (state.regime === 'FORWARD') {
       rDesc.textContent = state.atBarrierLimit
         ? 'Barrier almost gone · W and bands held at the 0.05 V model limit'
         : state.highInjection
           ? 'High injection · carriers reach ' + (state.injectionRatio < 1 ? Math.round(state.injectionRatio * 100) + '% of' : state.injectionRatio.toFixed(1) + '× ') + ' the lighter doping, so the real current is lower'
-          : 'Forward conduction · ' + state.vj.toFixed(2) + ' V of the ' + state.va.toFixed(2) + ' V reaches the junction';
+          : state.heavyDoping
+            ? 'Very heavy doping · a real diode also tunnels at low forward bias, which this model leaves out'
+            : 'Forward conduction · ' + state.vj.toFixed(2) + ' V of the ' + state.va.toFixed(2) + ' V reaches the junction';
     } else if (state.regime === 'REVERSE') {
       rDesc.textContent = (state.va <= -19.99 && !state.breakdownInRange)
         ? 'No breakdown here · needs −' + state.vbr.toFixed(0) + ' V, slider stops at −20 V. Raise the lighter doping.'
-        : 'Reverse bias · Depletion layer widened to ' + (state.wNm < 1000 ? state.wNm.toFixed(0) + ' nm' : state.wUm.toFixed(2) + ' μm');
+        : state.heavyDoping
+          ? 'Very heavy doping · tunneling starts near 0 V, so the real leakage is higher'
+          : 'Reverse bias · Depletion layer widened to ' + (state.wNm < 1000 ? state.wNm.toFixed(0) + ' nm' : state.wUm.toFixed(2) + ' μm');
     } else if (state.regime === 'ZENER') {
-      rDesc.textContent = 'Zener breakdown · Quantum band-to-band electron tunneling';
+      rDesc.textContent = state.heavyDoping
+        ? 'Very heavy doping · the field at 0 V is already ' + Math.round(100 * Math.sqrt(state.vbi / (state.vbi + state.vbr))) + '% of the breakdown field, so little reverse bias is needed. Real current rises gradually, so ' + state.vbr.toFixed(1) + ' V is only a rough figure'
+        : 'Zener breakdown · Quantum band-to-band electron tunneling';
     } else if (state.regime === 'MIXED') {
       rDesc.textContent = 'Mixed breakdown · Tunneling and avalanche both contribute';
     } else {
@@ -437,7 +445,7 @@ function initLogicControls() {
         formula: 'q·N<sub>A</sub>·x<sub>p</sub> = q·N<sub>D</sub>·x<sub>n</sub> &nbsp;|&nbsp; N<sub>eff</sub> = (N<sub>A</sub>·N<sub>D</sub>) / (N<sub>A</sub> + N<sub>D</sub>)',
         increase: 'Raises <code>V<sub>bi</sub></code> logarithmically via <code>V<sub>t</sub>·ln(N<sub>A</sub>N<sub>D</sub>/n<sub>i</sub>²)</code>, pulls depletion penetration out of the P-side (<code>x<sub>p</sub>/x<sub>n</sub> = N<sub>D</sub>/N<sub>A</sub></code>), increases <code>N<sub>eff</sub></code>, lowers the electron part of <code>I<sub>s</sub></code> (<code>∝ 1/N<sub>A</sub></code>), and pushes <code>V<sub>BR</sub></code> lower toward Zener operation if <code>N<sub>D</sub></code> is also high.',
         decrease: 'Extends depletion width <code>x<sub>p</sub></code> deeper into the P-side, lowers <code>V<sub>bi</sub></code> slightly, reduces peak junction field <code>|E<sub>max</sub>|</code>, and raises <code>V<sub>BR</sub></code> toward Avalanche breakdown.',
-        tradeoff: 'In a one-sided P⁺N diode (<code>N<sub>A</sub> ≫ N<sub>D</sub></code>), high <code>N<sub>A</sub></code> minimizes anode contact and bulk resistance while keeping almost all depletion voltage drop in the lightly doped N-side—trading off lower breakdown voltage if both sides become heavily doped.',
+        tradeoff: 'In a one-sided P⁺N diode (<code>N<sub>A</sub> ≫ N<sub>D</sub></code>), high <code>N<sub>A</sub></code> minimizes anode contact and bulk resistance while keeping almost all depletion voltage drop in the lightly doped N-side—trading off lower breakdown voltage if both sides become heavily doped. Above about 3.6×10¹⁸ on both sides, tunneling starts near 0 V and the panel warns that <code>V<sub>BR</sub></code> is only rough.',
         theorySection: 'diode-formation'
       },
       nd: {
@@ -446,7 +454,7 @@ function initLogicControls() {
         formula: 'W = √[(2ε<sub>s</sub>/q)·(1/N<sub>A</sub> + 1/N<sub>D</sub>)·(V<sub>bi</sub> − V<sub>j</sub>)] &nbsp;|&nbsp; V<sub>BR0</sub> = ε<sub>s</sub>E<sub>crit</sub>² / (2qN<sub>eff</sub>) − V<sub>bi</sub>',
         increase: 'Narrows <code>x<sub>n</sub></code> and total depletion width <code>W</code>, boosts peak electric field <code>|E<sub>max</sub>| = 2(V<sub>bi</sub> − V<sub>j</sub>)/W</code>, raises <code>V<sub>bi</sub></code> logarithmically, lowers the hole part of <code>I<sub>s</sub></code> (<code>∝ 1/N<sub>D</sub></code>) so the same current needs more forward voltage, and reduces <code>V<sub>BR</sub></code> (triggering band-to-band Zener tunneling when <code>V<sub>BR</sub> &lt; 5 V</code>).',
         decrease: 'Widens <code>x<sub>n</sub></code> and total <code>W</code>, lowers junction capacitance <code>C<sub>j</sub> = ε<sub>s</sub>A/W</code>, relaxes <code>|E<sub>max</sub>|</code>, and pushes <code>V<sub>BR</sub></code> higher into the Avalanche regime.',
-        tradeoff: 'Lightly doped N-regions give high reverse blocking voltage and low capacitance (ideal for power rectifiers and RF varactors), but increase quasi-neutral bulk series resistance <code>R<sub>s</sub></code>. Heavy doping yields crisp low-voltage Zener references at the cost of higher capacitance and tunneling leakage.',
+        tradeoff: 'Lightly doped N-regions give high reverse blocking voltage and low capacitance (ideal for power rectifiers and RF varactors), but increase quasi-neutral bulk series resistance <code>R<sub>s</sub></code>. Heavy doping yields crisp low-voltage Zener references at the cost of higher capacitance and tunneling leakage. Above about 3.6×10¹⁸ on both sides, tunneling starts near 0 V and the panel warns that <code>V<sub>BR</sub></code> is only rough.',
         theorySection: 'diode-vbi-depletion'
       },
       temp: {
