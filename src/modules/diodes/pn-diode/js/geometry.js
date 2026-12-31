@@ -76,6 +76,8 @@ var P_TUB_W = 6.4;  // P+ Anode tub width X (-8.0 to -1.6, center -4.8)
 var P_TUB_L = 9.0;  // P+ Anode tub length Z (-4.5 to +4.5)
 var P_TUB_D = 1.6;  // P+ Anode tub depth Y (-1.6 to 0.0)
 
+var STI_DEPTH = 0.8; // Trench oxide depth Y (-0.8 to 0.0)
+
 var N_TAP_W = 5.6;  // N+ Cathode tap width X (+2.0 to +7.6, center +4.8)
 var N_TAP_L = 9.0;  // N+ Cathode tap length Z (-4.5 to +4.5)
 var N_TAP_D = 1.3;  // N+ Cathode tap depth Y (-1.3 to 0.0)
@@ -242,6 +244,8 @@ function updateDepletionShellVertices(xpVis, xnVis) {
       if (cosT > 0 && xnRight > xnLat) {
         ptOut[0] += (xnRight - xnLat) * (cosT * cosT) * (0.35 + 0.65 * rFactor);
       }
+      // Beside the trench there is oxide, not silicon, so the N-side depletion region starts below it
+      if (yOut > -STI_DEPTH) ptOut[0] = Math.max(-baseHx, Math.min(baseHx, ptOut[0]));
       var oIdx = (i * DEP_PERIM + j) * 3;
       arr[oIdx] = ptOut[0];
       arr[oIdx + 1] = yOut;
@@ -544,7 +548,7 @@ function buildDiodeGeometry() {
     roughness: 0.40,
     metalness: 0.20,
     transparent: true,
-    opacity: 0.86,
+    opacity: 0.40, // see-through, so the carriers inside are visible
     depthWrite: false,
     side: THREE.DoubleSide,
     polygonOffset: true,
@@ -557,7 +561,7 @@ function buildDiodeGeometry() {
     roughness: 0.40,
     metalness: 0.20,
     transparent: true,
-    opacity: 0.86,
+    opacity: 0.40, // see-through, so the carriers inside are visible
     depthWrite: false,
     side: THREE.DoubleSide,
     polygonOffset: true,
@@ -641,7 +645,7 @@ function buildDiodeGeometry() {
 
   var subEdges = new THREE.LineSegments(
     new THREE.EdgesGeometry(subGeo),
-    new THREE.LineBasicMaterial({ color: 0xffffff, transparent: true, opacity: 0.18 })
+    new THREE.LineBasicMaterial({ color: 0xffffff, transparent: true, opacity: 0.18, depthWrite: false })
   );
   subEdges.raycast = function () {};
   subMesh.add(subEdges);
@@ -663,7 +667,7 @@ function buildDiodeGeometry() {
 
   var wellEdges = new THREE.LineSegments(
     new THREE.EdgesGeometry(wellGeo),
-    new THREE.LineBasicMaterial({ color: 0x10b981, transparent: true, opacity: 0.35 })
+    new THREE.LineBasicMaterial({ color: 0x10b981, transparent: true, opacity: 0.35, depthWrite: false })
   );
   wellEdges.raycast = function () {};
   nwellMesh.add(wellEdges);
@@ -687,7 +691,7 @@ function buildDiodeGeometry() {
 
   var pEdges = new THREE.LineSegments(
     new THREE.EdgesGeometry(pTubGeo),
-    new THREE.LineBasicMaterial({ color: 0xffedd5, transparent: true, opacity: 0.32 })
+    new THREE.LineBasicMaterial({ color: 0xffedd5, transparent: true, opacity: 0.32, depthWrite: false })
   );
   pEdges.raycast = function () {};
   pTubMesh.add(pEdges);
@@ -708,7 +712,7 @@ function buildDiodeGeometry() {
 
   var nEdges = new THREE.LineSegments(
     new THREE.EdgesGeometry(nTapGeo),
-    new THREE.LineBasicMaterial({ color: 0xe0f2fe, transparent: true, opacity: 0.32 })
+    new THREE.LineBasicMaterial({ color: 0xe0f2fe, transparent: true, opacity: 0.32, depthWrite: false })
   );
   nEdges.raycast = function () {};
   nTapMesh.add(nEdges);
@@ -760,9 +764,9 @@ function buildDiodeGeometry() {
   // 5. HIGH-FIELD BREAKDOWN GLOW MESH
   // =========================================================================
   // Concentrated along the high-curvature junction sidewalls & bottom perimeter
-  var glowGeo = new THREE.BoxGeometry(1.6, P_TUB_D + 0.4, P_TUB_L + 0.4);
+  var glowGeo = new THREE.BoxGeometry(1.4, 0.9, P_TUB_L - 0.4);
   breakdownGlowMesh = new THREE.Mesh(glowGeo, diodeMaterials.breakdownGlow);
-  breakdownGlowMesh.position.set(-1.6, -P_TUB_D / 2, 0);
+  breakdownGlowMesh.position.set(-1.7, -STI_DEPTH - 0.5, 0);
   registerDiodeMesh(breakdownGlowMesh, 'breakdownGlow', 'field');
 
   // =========================================================================
@@ -919,12 +923,12 @@ function buildDiodeGeometry() {
   // =========================================================================
   // 10. 3D FLOATING TERMINAL LABELS
   // =========================================================================
-  lblAnode = makeLabelSprite('ANODE (A)', '#ea580c', 'P+ Anode Terminal (VA)');
+  lblAnode = makeLabelSprite('ANODE (A)', '#2563eb', 'P+ Anode Terminal (VA)');
   lblAnode.position.set(-4.8, viaH + padH + 1.8, 0);
   groups.labels.add(lblAnode);
   interactiveLabels.push(lblAnode);
 
-  lblCathode = makeLabelSprite('CATHODE (K)', '#1d4ed8', 'N+ Cathode Terminal (GND)');
+  lblCathode = makeLabelSprite('CATHODE (K)', '#15803d', 'N+ Cathode Terminal (GND)');
   lblCathode.position.set(4.8, viaH + padH + 1.8, 0);
   groups.labels.add(lblCathode);
   interactiveLabels.push(lblCathode);
@@ -941,16 +945,28 @@ function buildDiodeGeometry() {
 var ionPTexture = null;
 var ionNTexture = null;
 
-var ION_COLS_X = 3;
-var ION_ROWS_Y = 3;
+// Sites along the junction where it touches N-well silicon: both side walls below the trench, and
+// the bottom. n is the outward normal (toward the N-side). Equal numbers of - and + ions, because
+// q*NA*xp = q*ND*xn.
+var ION_SITES = [
+  { x: -1.72, y: -1.05, nx: 1, ny: 0 },
+  { x: -1.95, y: -1.42, nx: 0.8, ny: -0.6 },
+  { x: -3.0, y: -1.6, nx: 0, ny: -1 },
+  { x: -3.9, y: -1.6, nx: 0, ny: -1 },
+  { x: -4.8, y: -1.6, nx: 0, ny: -1 },
+  { x: -5.7, y: -1.6, nx: 0, ny: -1 },
+  { x: -6.6, y: -1.6, nx: 0, ny: -1 },
+  { x: -7.65, y: -1.42, nx: -0.8, ny: -0.6 },
+  { x: -7.88, y: -1.05, nx: -1, ny: 0 }
+];
 var ION_PLANES_Z = 4;
-var TOTAL_IONS_PER_SIDE = ION_COLS_X * ION_ROWS_Y * ION_PLANES_Z; // 36
+var TOTAL_IONS_PER_SIDE = ION_SITES.length * ION_PLANES_Z; // 36
 
 function buildIonMarkers() {
-  if (!ionPTexture) ionPTexture = createIonTexture('−', '#ea580c', '#ffffff');
-  if (!ionNTexture) ionNTexture = createIonTexture('+', '#1d4ed8', '#ffffff');
+  if (!ionPTexture) ionPTexture = createIonTexture('−', '#1d4ed8', '#ffffff');
+  if (!ionNTexture) ionNTexture = createIonTexture('+', '#15803d', '#ffffff');
 
-  // Pre-create 36 sprites per side arranged in an orderly crystallographic lattice
+  // Pre-create 36 sprites per side; updateDiode3DGeometry places them along the junction
   for (var i = 0; i < TOTAL_IONS_PER_SIDE; i++) {
     var pMat = new THREE.SpriteMaterial({
       map: ionPTexture,
@@ -960,7 +976,8 @@ function buildIonMarkers() {
       opacity: 0.75
     });
     var pSprite = new THREE.Sprite(pMat);
-    pSprite.scale.set(0.44, 0.44, 1.0);
+    pSprite.scale.set(0.34, 0.34, 1.0);
+    pSprite.renderOrder = 50; // after the translucent silicon, before the carrier dots
     pSprite.userData = { id: 'fixedIonsP', layerId: 'fixedIonsP', layerKey: 'ions', idx: i };
     fixedIonsPGroup.add(pSprite);
 
@@ -972,7 +989,8 @@ function buildIonMarkers() {
       opacity: 0.75
     });
     var nSprite = new THREE.Sprite(nMat);
-    nSprite.scale.set(0.44, 0.44, 1.0);
+    nSprite.scale.set(0.34, 0.34, 1.0);
+    nSprite.renderOrder = 50; // after the translucent silicon, before the carrier dots
     nSprite.userData = { id: 'fixedIonsN', layerId: 'fixedIonsN', layerKey: 'ions', idx: i };
     fixedIonsNGroup.add(nSprite);
   }
@@ -998,60 +1016,30 @@ function updateDiode3DGeometry(state) {
   // 1. Update conformal straddling depletion shell in-place (zero Z-fighting)
   updateDepletionShellVertices(xpVis, xnVis);
 
-  // 2. Position Fixed Space-Charge Ions in an Orderly Lattice
-  // 3 columns in X, 3 rows in Y, 4 planes in Z
-  var pSprites = fixedIonsPGroup.children;
-  var nSprites = fixedIonsNGroup.children;
-
+  // 2. Fixed ions: minus just inside the junction, plus just outside it, both in silicon
   var zCoords = [-3.0, -1.0, 1.0, 3.0];
-  var yCoords = [-0.35, -0.80, -1.25];
-
-  for (var i = 0; i < pSprites.length; i++) {
-    var sp = pSprites[i];
-    var colX = i % ION_COLS_X;                     // 0, 1, 2
-    var rowY = Math.floor(i / ION_COLS_X) % ION_ROWS_Y; // 0, 1, 2
-    var planeZ = Math.floor(i / (ION_COLS_X * ION_ROWS_Y)); // 0, 1, 2, 3
-
-    // P-side negative ions (Acceptors NA-): extend left from metallurgical junction (X = -1.6)
-    var fracP = (colX + 0.5) / ION_COLS_X;
-    var xPosP = -1.6 - fracP * xpVis;
-    var yPosP = yCoords[rowY];
-    var zPosP = zCoords[planeZ];
-
-    sp.position.set(xPosP, yPosP, zPosP);
-    // Smooth fade in / out based on depletion penetration
-    var pVisRatio = xpVis / (0.15 + (colX / ION_COLS_X) * 0.8);
-    var pAlpha = Math.max(0.0, Math.min(0.85, pVisRatio * 0.8));
-    sp.material.opacity = pAlpha;
-    sp.visible = pAlpha > 0.05;
+  function placeIons(sprites, isN) {
+    for (var i = 0; i < sprites.length; i++) {
+      var site = ION_SITES[i % ION_SITES.length];
+      var reach;
+      if (!isN) reach = -Math.max(0.2, 0.5 * Math.min(xpVis, 1.15));
+      else if (site.nx > 0.9) reach = Math.max(0.2, 0.5 * xnVis);
+      else reach = Math.max(0.2, 0.5 * Math.min(xnVis * 0.65, 1.25));
+      sprites[i].position.set(site.x + site.nx * reach, site.y + site.ny * reach, zCoords[Math.floor(i / ION_SITES.length)]);
+      sprites[i].material.opacity = 0.9;
+      sprites[i].visible = true;
+    }
   }
-
-  for (var j = 0; j < nSprites.length; j++) {
-    var sn = nSprites[j];
-    var colXn = j % ION_COLS_X;
-    var rowYn = Math.floor(j / ION_COLS_X) % ION_ROWS_Y;
-    var planeZn = Math.floor(j / (ION_COLS_X * ION_ROWS_Y));
-
-    // N-side positive ions (Donors ND+): extend right from metallurgical junction (X = -1.6)
-    var fracN = (colXn + 0.5) / ION_COLS_X;
-    var xPosN = -1.6 + fracN * xnVis;
-    var yPosN = yCoords[rowYn];
-    var zPosN = zCoords[planeZn];
-
-    sn.position.set(xPosN, yPosN, zPosN);
-    var nVisRatio = xnVis / (0.15 + (colXn / ION_COLS_X) * 1.2);
-    var nAlpha = Math.max(0.0, Math.min(0.85, nVisRatio * 0.8));
-    sn.material.opacity = nAlpha;
-    sn.visible = nAlpha > 0.05;
-  }
+  placeIons(fixedIonsPGroup.children, false);
+  placeIons(fixedIonsNGroup.children, true);
 
   // 3. High-Field Breakdown Glow
   if (breakdownGlowMesh) {
     var isBreakdown = (state.regime === 'ZENER' || state.regime === 'AVALANCHE' || state.regime === 'MIXED');
     if (isBreakdown) {
       breakdownGlowMesh.visible = true;
-      breakdownGlowMesh.scale.set(1.0 + xnVis * 0.4, 1.0 + xnVis * 0.25, 1.0);
-      breakdownGlowMesh.position.set(-1.6 + xnVis * 0.2, -P_TUB_D / 2 - xnVis * 0.1, 0);
+      breakdownGlowMesh.scale.set(1.0 + xnVis * 0.4, 1.0, 1.0);
+      breakdownGlowMesh.position.set(-1.7 + xnVis * 0.2, -STI_DEPTH - 0.5, 0);
 
       var glowColor = (state.regime === 'ZENER') ? 0xf43f5e : 0x8b5cf6;
       diodeMaterials.breakdownGlow.color.setHex(glowColor);

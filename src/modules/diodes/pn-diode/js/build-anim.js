@@ -206,9 +206,8 @@ function stopBuildAnimation(restoreAll) {
         groups[layerKey].position.y = 0;
       }
     });
-    document.querySelectorAll('#layers-body input').forEach(function (cb) {
-      cb.checked = true;
-    });
+    if (typeof restoreLayerDefaults === 'function') restoreLayerDefaults();
+    if (typeof window.refreshExplosion === 'function') window.refreshExplosion();
     var banner = document.getElementById('tour-banner');
     if (banner) banner.style.display = 'none';
 

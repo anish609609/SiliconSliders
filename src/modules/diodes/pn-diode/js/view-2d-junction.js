@@ -14,13 +14,18 @@ var View2DJunction = (function () {
   var hoveredRegion = null; // 'anode' | 'cathode' | 'p-neutral' | 'n-neutral' | 'depletion'
 
   // Carrier simulation pool
-  var holes = [];
-  var electrons = [];
+  var carriers = [];        // { kind: 'h' | 'e', region: 'P' | 'D' | 'N', u, y, mode }
+  var simState = null;
+  var simRegime = null;
+  var simClock = {};
+  var sparksAt = [];
+  var tunnelMarks = [];
+  var lastSimTime = 0;
   var currentParticles = [];
   var recombinationSparks = [];
-  var lastMinoritySpawn = 0;
 
   var NUM_MAJORITY = 54;
+  var MAX_CARRIERS = 210;
   var NUM_CURRENT = 60;
 
   function init() {
@@ -42,29 +47,14 @@ var View2DJunction = (function () {
   }
 
   function initCarrierPool() {
-    holes = [];
-    electrons = [];
+    carriers = [];
     currentParticles = [];
     recombinationSparks = [];
 
+    // Evenly spread places with some scatter: majority holes in P, majority electrons in N
     for (var i = 0; i < NUM_MAJORITY; i++) {
-      holes.push({
-        xRel: Math.random(),
-        yRel: 0.12 + Math.random() * 0.76,
-        vx: (Math.random() - 0.5) * 0.8,
-        vy: (Math.random() - 0.5) * 0.6,
-        phase: Math.random() * Math.PI * 2,
-        state: 'neutral' // 'neutral' | 'crossing'
-      });
-
-      electrons.push({
-        xRel: Math.random(),
-        yRel: 0.12 + Math.random() * 0.76,
-        vx: (Math.random() - 0.5) * 0.8,
-        vy: (Math.random() - 0.5) * 0.6,
-        phase: Math.random() * Math.PI * 2,
-        state: 'neutral'
-      });
+      carriers.push(newCarrier('h', 'P', (i + Math.random()) / NUM_MAJORITY, randY()));
+      carriers.push(newCarrier('e', 'N', (i + Math.random()) / NUM_MAJORITY, randY()));
     }
 
     for (var j = 0; j < NUM_CURRENT; j++) {
@@ -240,28 +230,28 @@ var View2DJunction = (function () {
     // -------------------------------------------------------------------------
     // 2. BACKGROUND SEMICONDUCTOR BLOCKS (P-SIDE & N-SIDE)
     // -------------------------------------------------------------------------
-    // Left Half: P-Type Neutral Region (Orange/Amber family)
+    // Left Half: P-Type Neutral Region (blue = P-type everywhere in the app)
     var pGrad = ctx.createLinearGradient(xAnode, blockY, xMid, blockY);
     if (isLight) {
-      pGrad.addColorStop(0, '#fed7aa');
-      pGrad.addColorStop(1, '#ffedd5');
+      pGrad.addColorStop(0, '#bfdbfe');
+      pGrad.addColorStop(1, '#dbeafe');
     } else {
-      pGrad.addColorStop(0, '#7c2d12');
-      pGrad.addColorStop(1, '#9a3412');
+      pGrad.addColorStop(0, '#172554');
+      pGrad.addColorStop(1, '#1e3a8a');
     }
     ctx.fillStyle = pGrad;
     ctx.beginPath();
     ctx.rect(xAnode, blockY, halfW, blockH);
     ctx.fill();
 
-    // Right Half: N-Type Neutral Region (Blue family)
+    // Right Half: N-Type Neutral Region (green = N-type)
     var nGrad = ctx.createLinearGradient(xMid, blockY, xCathode, blockY);
     if (isLight) {
-      nGrad.addColorStop(0, '#e0f2fe');
-      nGrad.addColorStop(1, '#bfdbfe');
+      nGrad.addColorStop(0, '#dcfce7');
+      nGrad.addColorStop(1, '#bbf7d0');
     } else {
-      nGrad.addColorStop(0, '#1e3a8a');
-      nGrad.addColorStop(1, '#172554');
+      nGrad.addColorStop(0, '#14532d');
+      nGrad.addColorStop(1, '#052e16');
     }
     ctx.fillStyle = nGrad;
     ctx.beginPath();
@@ -281,7 +271,7 @@ var View2DJunction = (function () {
     ctx.fillRect(xDepLeft, blockY, xDepRight - xDepLeft, blockH);
 
     // Subtle edge boundary glow / stroke
-    ctx.strokeStyle = (hoveredRegion === 'depletion') ? 'var(--accent, #5fd9c4)' : (isLight ? '#64748b' : '#475569');
+    ctx.strokeStyle = (hoveredRegion === 'depletion') ? '#5fd9c4' : (isLight ? '#64748b' : '#475569');
     ctx.lineWidth = (hoveredRegion === 'depletion') ? 2.5 : 1.5;
     ctx.strokeRect(xDepLeft, blockY, xDepRight - xDepLeft, blockH);
 
@@ -308,37 +298,14 @@ var View2DJunction = (function () {
     // -------------------------------------------------------------------------
     // 4. ORDERLY FIXED SPACE-CHARGE IONS GRID
     // -------------------------------------------------------------------------
-    var ionRows = 4;
-    var ionRadius = Math.min(10.5, Math.max(7.5, blockH * 0.038));
-    var ySpacing = blockH / (ionRows + 1);
-
-    // P-Side Acceptor Ions NA- (-) inside [-xp, 0]
-    var pCols = Math.max(1, Math.min(8, Math.floor(xpVis / (ionRadius * 2.5))));
-    var pColSpacing = xpVis / (pCols + 0.5);
-
-    for (var pc = 0; pc < pCols; pc++) {
-      var ionX_p = xMid - (pc + 0.75) * pColSpacing;
-      var alphaP = Math.min(1.0, (xMid - ionX_p) / Math.max(1, xpVis));
-
-      for (var pr = 1; pr <= ionRows; pr++) {
-        var ionY_p = blockY + pr * ySpacing;
-        drawIonBadge(ctx, ionX_p, ionY_p, ionRadius, '−', '#ea580c', alphaP, isLight);
-      }
-    }
-
-    // N-Side Donor Ions ND+ (+) inside [0, +xn]
-    var nCols = Math.max(1, Math.min(8, Math.floor(xnVis / (ionRadius * 2.5))));
-    var nColSpacing = xnVis / (nCols + 0.5);
-
-    for (var nc = 0; nc < nCols; nc++) {
-      var ionX_n = xMid + (nc + 0.75) * nColSpacing;
-      var alphaN = Math.min(1.0, (ionX_n - xMid) / Math.max(1, xnVis));
-
-      for (var nr = 1; nr <= ionRows; nr++) {
-        var ionY_n = blockY + nr * ySpacing;
-        drawIonBadge(ctx, ionX_n, ionY_n, ionRadius, '+', '#1d4ed8', alphaN, isLight);
-      }
-    }
+    // Same number of minus and plus ions, because q*NA*xp = q*ND*xn. The heavier-doped side is
+    // thinner, so its ions sit closer together. The count follows the uncovered charge (~ sqrt of
+    // the barrier) as the bias changes.
+    var barrierRatio = Math.max(0.05, state.vbi - state.vj) / state.vbi;
+    var ionCount = Math.max(4, Math.min(44, Math.round(12 * Math.sqrt(barrierRatio))));
+    var ionRadius = 5;
+    drawIonSheet(ctx, xDepLeft, xMid, blockY, blockH, ionCount, ionRadius, '−', '#1d4ed8');
+    drawIonSheet(ctx, xMid, xDepRight, blockY, blockH, ionCount, ionRadius, '+', '#15803d');
 
     // -------------------------------------------------------------------------
     // 5. ELECTRIC FIELD INDICATOR (N -> P) INSIDE DEPLETION ZONE
@@ -346,12 +313,12 @@ var View2DJunction = (function () {
     var fieldSpan = xDepRight - xDepLeft;
     if (fieldSpan > 34) {
       var eFrac = Math.min(1.0, state.emax / 1.0e6);
-      var eAlpha = 0.25 + 0.65 * eFrac;
+      var eAlpha = 0.55 + 0.45 * eFrac;
       var arrowY = blockY + blockH - 24;
 
       ctx.save();
-      ctx.strokeStyle = isLight ? '#0d9488' : '#14b8a6';
-      ctx.fillStyle = isLight ? '#0d9488' : '#14b8a6';
+      ctx.strokeStyle = '#5eead4';
+      ctx.fillStyle = '#5eead4';
       ctx.globalAlpha = eAlpha;
       ctx.lineWidth = 1.8 + eFrac * 1.5;
 
@@ -372,11 +339,12 @@ var View2DJunction = (function () {
       ctx.closePath();
       ctx.fill();
 
-      // Field label
-      ctx.font = '600 9.5px "IBM Plex Mono", monospace';
+      // Field label, below the dimension brackets
+      ctx.globalAlpha = 1;
+      ctx.fillStyle = isLight ? '#0f766e' : '#5eead4';
+      ctx.font = '600 10px "IBM Plex Mono", monospace';
       ctx.textAlign = 'center';
-      var eLabel = '← E-FIELD (N → P) · |Emax| = ' + (state.emax / 1e5).toFixed(1) + '×10⁵ V/cm';
-      ctx.fillText(eLabel, (arrowStartX + arrowEndX) / 2, arrowY - 6);
+      ctx.fillText('← E-FIELD (N → P) · |Emax| = ' + (state.emax / 1e5).toFixed(1) + '×10⁵ V/cm', xMid, blockY + blockH + 80);
       ctx.restore();
     }
 
@@ -439,32 +407,26 @@ var View2DJunction = (function () {
     ctx.font = 'bold 13px "IBM Plex Mono", monospace';
     ctx.textAlign = 'center';
 
-    // P-Region Label (Left Neutral)
-    var pTextX = (xAnode + xDepLeft) / 2;
-    if (pTextX > xAnode + 30) {
-      ctx.fillStyle = isLight ? '#ea580c' : '#fb923c';
-      ctx.fillText('P-TYPE SILICON', pTextX, blockY + 28);
-      ctx.font = '600 10.5px "IBM Plex Mono", monospace';
-      ctx.fillStyle = isLight ? '#9a3412' : '#fdba74';
-      ctx.fillText('NA = ' + formatDopingShort(state.na), pTextX, blockY + 44);
-    }
-
-    // N-Region Label (Right Neutral)
-    ctx.font = 'bold 13px "IBM Plex Mono", monospace';
-    var nTextX = (xCathode + xDepRight) / 2;
-    if (nTextX < xCathode - 30) {
-      ctx.fillStyle = isLight ? '#1d4ed8' : '#60a5fa';
-      ctx.fillText('N-TYPE SILICON', nTextX, blockY + 28);
-      ctx.font = '600 10.5px "IBM Plex Mono", monospace';
-      ctx.fillStyle = isLight ? '#1e3a8a' : '#93c5fd';
-      ctx.fillText('ND = ' + formatDopingShort(state.nd), nTextX, blockY + 44);
-    }
+    // Above the block, at its two ends, so dots and a wide depletion region never cover them
+    ctx.textAlign = 'left';
+    ctx.fillStyle = isLight ? '#1d4ed8' : '#60a5fa';
+    ctx.fillText('P-TYPE SILICON', xAnode, blockY - 32);
+    ctx.textAlign = 'right';
+    ctx.fillStyle = isLight ? '#15803d' : '#4ade80';
+    ctx.fillText('N-TYPE SILICON', xCathode, blockY - 32);
+    ctx.font = '600 10.5px "IBM Plex Mono", monospace';
+    ctx.textAlign = 'left';
+    ctx.fillStyle = isLight ? '#1e3a8a' : '#93c5fd';
+    ctx.fillText('NA = ' + formatDopingShort(state.na), xAnode, blockY - 16);
+    ctx.textAlign = 'right';
+    ctx.fillStyle = isLight ? '#14532d' : '#86efac';
+    ctx.fillText('ND = ' + formatDopingShort(state.nd), xCathode, blockY - 16);
 
     // Metallurgical Junction Label at top of center line
     ctx.font = 'bold 10px "IBM Plex Mono", monospace';
     ctx.fillStyle = isLight ? '#475569' : '#cbd5e1';
     ctx.textAlign = 'center';
-    ctx.fillText('x = 0 (Metallurgical Junction)', xMid, blockY - 20);
+    ctx.fillText(blockW > 560 ? 'x = 0 (Metallurgical Junction)' : 'x = 0', xMid, blockY - 20);
 
     // -------------------------------------------------------------------------
     // 9. CAD-STYLE DIMENSION BRACKETS (xp, xn, W)
@@ -473,10 +435,10 @@ var View2DJunction = (function () {
     var bracketY2 = blockY + blockH + 54; // Master bracket W
 
     // 9a. Bracket for xp (P-Side width)
-    drawCadBracket(ctx, xDepLeft, xMid, bracketY1, 'xp = ' + state.xpNm.toFixed(0) + ' nm', '#ea580c', isLight);
+    drawCadBracket(ctx, xDepLeft, xMid, bracketY1, 'xp = ' + state.xpNm.toFixed(0) + ' nm', isLight ? '#1d4ed8' : '#60a5fa', isLight, false, 'left');
 
     // 9b. Bracket for xn (N-Side width)
-    drawCadBracket(ctx, xMid, xDepRight, bracketY1, 'xn = ' + state.xnNm.toFixed(0) + ' nm', '#1d4ed8', isLight);
+    drawCadBracket(ctx, xMid, xDepRight, bracketY1, 'xn = ' + state.xnNm.toFixed(0) + ' nm', isLight ? '#15803d' : '#4ade80', isLight, false, 'right');
 
     // 9c. Master Bracket for total W
     var wText = 'W = xp + xn = ' + (state.wNm < 1000 ? state.wNm.toFixed(0) + ' nm' : state.wUm.toFixed(2) + ' μm') + ' (Depletion Width)';
@@ -494,6 +456,22 @@ var View2DJunction = (function () {
   // ---------------------------------------------------------------------------
   // HELPER: Fixed Ion Badges
   // ---------------------------------------------------------------------------
+  // Spreads `count` ions evenly over one side of the depletion region
+  function drawIonSheet(c, x1, x2, yTop, h, count, r, sign, col) {
+    var w = x2 - x1;
+    var maxRows = Math.max(1, Math.floor((h - 8) / (r * 2 + 1)));
+    var cols = Math.max(1, Math.ceil(count / maxRows), Math.min(count, Math.round(Math.sqrt(count * w / h))));
+    var placed = 0;
+    for (var k = 0; k < cols; k++) {
+      var inCol = Math.round((k + 1) * count / cols) - placed;
+      placed += inCol;
+      for (var m = 0; m < inCol; m++) {
+        var shift = cols > 1 ? (k % 2 ? 0.25 : -0.25) : 0;
+        drawIonBadge(c, x1 + (k + 0.5) * w / cols, yTop + (m + 0.5 + shift) * h / inCol, r, sign, col, 0.95);
+      }
+    }
+  }
+
   function drawIonBadge(c, x, y, r, sign, col, alpha, isLight) {
     c.save();
     c.globalAlpha = Math.max(0.08, Math.min(0.95, alpha));
@@ -521,7 +499,7 @@ var View2DJunction = (function () {
   // ---------------------------------------------------------------------------
   // HELPER: CAD Dimension Bracket
   // ---------------------------------------------------------------------------
-  function drawCadBracket(c, x1, x2, y, label, col, isLight, isBold) {
+  function drawCadBracket(c, x1, x2, y, label, col, isLight, isBold, outside) {
     var span = Math.abs(x2 - x1);
     if (span < 4) return;
 
@@ -566,28 +544,277 @@ var View2DJunction = (function () {
     c.font = (isBold ? 'bold ' : '500 ') + '10px "IBM Plex Mono", monospace';
     c.textAlign = 'center';
     c.textBaseline = 'bottom';
-    c.fillText(label, (leftX + rightX) / 2, y - 3);
+    if (outside && c.measureText(label).width > span - 8) {
+      // Too narrow for its label: write it beside the bracket instead
+      c.textAlign = (outside === 'left') ? 'right' : 'left';
+      c.textBaseline = 'middle';
+      c.fillText(label, outside === 'left' ? leftX - 8 : rightX + 8, y);
+    } else {
+      c.fillText(label, (leftX + rightX) / 2, y - 3);
+    }
 
     c.restore();
   }
 
   // ---------------------------------------------------------------------------
-  // HELPER: Mobile Carriers Simulation
+  // HELPER: Mobile Carriers
+  //
+  // An illustration driven by the model, not a particle simulation. Rules:
+  //  - Every carrier jiggles at random; the bias only changes how many cross and which way.
+  //  - Holes enter and leave at the P contact, electrons at the N contact, never the other one.
+  //  - Diffusion: a majority carrier crosses, wanders, then recombines on the far side.
+  //  - Drift: pairs are created by heat, tunneling or impact and the field pulls them apart
+  //    (holes to P, electrons to N).
+  //  - VA = 0: both flows run at the same rate, so the net current is zero.
+  // A carrier's place is a region ('P' | 'D' | 'N') and u, 0 to 1 from left to right in it.
   // ---------------------------------------------------------------------------
-  function renderMobileCarriers(c, state, xAnode, xMid, xCathode, xDepLeft, xDepRight, blockY, blockH, isLight) {
-    var va = state.va;
-    var currentMa = state.currentMa;
-    var absI = Math.abs(currentMa);
+  function gauss() {
+    return (Math.random() + Math.random() + Math.random() - 1.5) * 1.15;
+  }
+
+  function newCarrier(kind, region, u, y, mode) {
+    return {
+      kind: kind, region: region, u: u, y: y, home: u, homeY: y, mode: mode || 'majority',
+      jx: 0, jy: 0, vx: 0, vy: 0, fade: mode ? 0.0 : 1.0, target: 0, gen: 0
+    };
+  }
+
+  function randY() { return 0.09 + Math.random() * 0.82; }
+
+  // Holes always head for P (left) and electrons for N (right) when the field moves them
+  function driftDir(kind) { return kind === 'h' ? -1 : 1; }
+  function homeRegion(kind) { return kind === 'h' ? 'P' : 'N'; }
+
+  function majority(kind) {
+    return carriers.filter(function (c) { return c.kind === kind && c.mode === 'majority' && !c.dead; });
+  }
+
+  // A majority carrier near the junction leaves to cross; its replacement walks in from its own contact
+  function startDiffusion(kind) {
+    var pool = majority(kind);
+    if (!pool.length) return;
+    var pick = null;
+    for (var i = 0; i < 6; i++) {
+      var c = pool[Math.floor(Math.random() * pool.length)];
+      if (!pick || (kind === 'h' ? c.home > pick.home : c.home < pick.home)) pick = c;
+    }
+    pick.mode = 'diffuse';
+    var span = Math.min(0.85, 0.08 - 0.28 * Math.log(1 - Math.random())); // exponential decay from the edge
+    pick.target = (kind === 'h') ? span : 1 - span;
+    // At VA = 0 the contact supplies nothing: a carrier swept back takes the empty place
+    if (simState.regime !== 'EQUILIBRIUM') refillFromContact(kind, pick.home, pick.homeY);
+  }
+
+  function refillFromContact(kind, home, homeY) {
+    var r = newCarrier(kind, homeRegion(kind), kind === 'h' ? 0 : 1, homeY, 'majority');
+    r.home = home;
+    r.fade = 0.0;
+    r.jx = (r.u - home); // starts at the contact, then relaxes to the vacated place
+    carriers.push(r);
+  }
+
+  // Recombination: the minority carrier and one nearby majority carrier disappear together
+  function recombine(c) {
+    var partnerKind = c.kind === 'h' ? 'e' : 'h';
+    var best = null, bestD = 1e9;
+    majority(partnerKind).forEach(function (m) {
+      var d = Math.abs(m.home + m.jx - c.u) + Math.abs(m.y - c.y);
+      if (d < bestD) { bestD = d; best = m; }
+    });
+    c.dead = true;
+    if (best) {
+      best.dead = true;
+      if (simState.regime !== 'EQUILIBRIUM') refillFromContact(partnerKind, best.home, best.homeY);
+    }
+  }
+
+  // Heat creates a pair. In equilibrium it is a minority carrier just outside the depletion region
+  // (balancing one that diffused across); in reverse bias the pair appears inside it.
+  function generatePair(region, u, y, gen) {
+    ['h', 'e'].forEach(function (kind) {
+      var c = newCarrier(kind, region, u + driftDir(kind) * 0.012, y, 'drift');
+      c.fade = 0.35;
+      c.gen = gen || 0;
+      carriers.push(c);
+    });
+  }
+
+  function startEquilibriumReturn(kind) {
+    // Minority carrier made by heat close to the edge, swept home by the field
+    var c = newCarrier(kind, kind === 'h' ? 'N' : 'P', kind === 'h' ? 0.03 + Math.random() * 0.16 : 0.97 - Math.random() * 0.16, randY(), 'drift');
+    carriers.push(c);
+    var partner = newCarrier(kind === 'h' ? 'e' : 'h', c.region, c.u, c.y, 'majority');
+    partner.fade = 0.0;
+    carriers.push(partner);
+  }
+
+  function trimMajority(kind) {
+    var pool = majority(kind);
+    var slack = simState.regime === 'EQUILIBRIUM' ? 9 : 2;
+    if (pool.length > NUM_MAJORITY + slack) pool[Math.floor(Math.random() * pool.length)].dead = true;
+    else if (pool.length < NUM_MAJORITY - slack) refillFromContact(kind, Math.random(), randY());
+  }
+
+  function due(key, ratePerSec, dt) {
+    simClock[key] = (simClock[key] || 0) + ratePerSec * dt;
+    if (simClock[key] < 1) return false;
+    simClock[key] -= 1;
+    if (simClock[key] > 1) simClock[key] = 0;
+    return true;
+  }
+
+  // Dots per second for a current, on a log scale so that uA and mA are both visible
+  function eventRate(absMa) {
+    return 1 + 13 * Math.max(0, Math.min(1, (Math.log10(Math.max(1e-9, absMa)) + 3) / 4.2));
+  }
+
+  function scheduleEvents(state, dt) {
     var regime = state.regime;
+    if (regime === 'EQUILIBRIUM') {
+      if (due('eqh', 0.9, dt)) { startDiffusion('h'); startEquilibriumReturn('h'); }
+      if (due('eqe', 0.9, dt)) { startDiffusion('e'); startEquilibriumReturn('e'); }
+      return;
+    }
+    if (regime === 'FORWARD') {
+      var rate = eventRate(Math.abs(state.currentMa));
+      if (due('fwd', rate, dt)) startDiffusion(Math.random() < state.holeShare ? 'h' : 'e');
+      return;
+    }
+    if (regime === 'REVERSE') {
+      if (due('rev', 0.6, dt)) generatePair('D', 0.12 + Math.random() * 0.76, randY());
+      return;
+    }
+    // Breakdown
+    var pJunction = state.xpNm / (state.xpNm + state.xnNm);
+    var brRate = 0.45 * eventRate(Math.abs(state.currentMa));
+    if (regime !== 'AVALANCHE' && due('zen', brRate, dt)) {
+      // Tunneling: the pair appears around the junction, where the field peaks
+      var zy = randY();
+      generatePair('D', pJunction + gauss() * 0.03, zy);
+      if (carriers.length < MAX_CARRIERS) {
+        tunnelMarks.push({ u: pJunction, y: zy, alpha: 0.9 });
+      }
+    }
+    if (regime !== 'ZENER' && due('ava', 0.35 * brRate, dt)) {
+      // Avalanche: one stray electron enters on the P-side and multiplies on the way
+      var seed = newCarrier('e', 'D', 0.01, randY(), 'drift');
+      seed.gen = 1;
+      carriers.push(seed);
+    }
+  }
 
-    var isForward = (regime === 'FORWARD');
-    var isBreakdown = (regime === 'ZENER' || regime === 'AVALANCHE' || regime === 'MIXED');
+  function stepCarriers(state, dt, wP, wD, wN, blockH) {
+    var W = { P: wP, D: wD, N: wN };
+    simState = state;
+    var isBreak = (state.regime === 'ZENER' || state.regime === 'AVALANCHE' || state.regime === 'MIXED');
+    var pJunction = state.xpNm / (state.xpNm + state.xnNm);
 
-    var pNeutralWidth = Math.max(10, xDepLeft - xAnode);
-    var nNeutralWidth = Math.max(10, xCathode - xDepRight);
+    if (simRegime !== state.regime) {
+      // Without forward bias the field takes back every carrier that was still diffusing
+      if (state.regime !== 'FORWARD' && state.regime !== 'EQUILIBRIUM') {
+        carriers.forEach(function (c) { if (c.mode === 'diffuse') c.mode = 'drift'; });
+      }
+      simRegime = state.regime;
+      simClock = {};
+      tunnelMarks.length = 0;
+    }
+    scheduleEvents(state, dt);
 
-    var driftSpeed = 0.6 + 2.8 * Math.min(1.0, absI / 25.0);
-    var carrierRadius = 3.6;
+    var n = carriers.length;
+    for (var i = 0; i < n; i++) {
+      var c = carriers[i];
+      if (c.dead) continue;
+      c.fade = Math.min(1, c.fade + dt * 3.0);
+
+      // Thermal motion (pixels): a kicked, damped velocity gives a smooth random walk
+      c.vx += -c.vx * 5.0 * dt + gauss() * 620 * Math.sqrt(dt) * 0.35;
+      c.vy += -c.vy * 5.0 * dt + gauss() * 620 * Math.sqrt(dt) * 0.35;
+      c.y += (c.vy * dt) / blockH;
+      if (c.y < 0.04) { c.y = 0.04; c.vy = Math.abs(c.vy); }
+      if (c.y > 0.96) { c.y = 0.96; c.vy = -Math.abs(c.vy); }
+
+      if (c.mode === 'majority') {
+        // Wanders about its place and never enters the depletion region
+        c.jx += (c.vx * dt) / W[c.region] - c.jx * Math.min(1, 1.1 * dt);
+        c.u = c.home + c.jx;
+        var edge = 5 / W[c.region];
+        if (c.u < edge) { c.u = edge; c.jx = c.u - c.home; c.vx = Math.abs(c.vx); }
+        if (c.u > 1 - edge) { c.u = 1 - edge; c.jx = c.u - c.home; c.vx = -Math.abs(c.vx); }
+        c.home = Math.max(0.02, Math.min(0.98, c.home + gauss() * 0.02 * Math.sqrt(dt)));
+        continue;
+      }
+
+      var dir, speed;
+      if (c.mode === 'diffuse') {
+        dir = -driftDir(c.kind);
+        speed = (c.region === 'D') ? 95 : 70;
+      } else {
+        dir = driftDir(c.kind);
+        speed = (c.region === 'D') ? (isBreak ? 210 : 150) : 90;
+      }
+      var uOld = c.u;
+      c.u += ((dir * speed + c.vx * 0.8) * dt) / W[c.region];
+
+      if (c.mode === 'diffuse' && c.region !== homeRegion(c.kind) && c.region !== 'D') {
+        if (c.kind === 'h' ? c.u >= c.target : c.u <= c.target) {
+          spark(c);
+          recombine(c);
+          continue;
+        }
+      }
+
+      // Impact ionization: a fast carrier in the high-field zone frees one more pair
+      if (c.mode === 'drift' && c.gen > 0 && c.gen < 4 && c.region === 'D' && carriers.length < MAX_CARRIERS) {
+        var nearPeak = Math.exp(-Math.abs(c.u - pJunction) * 2.2);
+        if (Math.random() < Math.abs(c.u - uOld) * 3.4 * nearPeak) {
+          generatePair('D', c.u, c.y, c.gen + 1);
+          c.gen += 1;
+          sparksAt.push({ u: c.u, y: c.y, col: '#facc15' });
+        }
+      }
+
+      // Region changes
+      if (c.region === 'D') {
+        if (c.u < 0) { c.region = 'P'; c.u = 1; }
+        else if (c.u > 1) { c.region = 'N'; c.u = 0; }
+      } else if (c.region === 'P') {
+        if (c.u > 1) {
+          if (c.mode === 'drift' && c.kind === 'h') c.u = 1;
+          else { c.region = 'D'; c.u = 0; }
+        } else if (c.u < 0) { c.dead = true; /* reached its own contact */ }
+      } else {
+        if (c.u < 0) {
+          if (c.mode === 'drift' && c.kind === 'e') c.u = 0;
+          else { c.region = 'D'; c.u = 1; }
+        } else if (c.u > 1) { c.dead = true; /* reached its own contact */ }
+      }
+
+      // At VA = 0 a returning carrier simply rejoins its own side: nothing leaves the device
+      if (c.mode === 'drift' && state.regime === 'EQUILIBRIUM' && c.region === homeRegion(c.kind)) {
+        c.mode = 'majority';
+        c.home = c.u;
+        c.homeY = c.y;
+        c.jx = 0;
+      }
+    }
+
+    trimMajority('h');
+    trimMajority('e');
+    carriers = carriers.filter(function (c) { return !c.dead; });
+  }
+
+  function spark(c) {
+    sparksAt.push({ u: c.u, y: c.y, region: c.region, col: '#e2e8f0' });
+  }
+
+  function renderMobileCarriers(c, state, xAnode, xMid, xCathode, xDepLeft, xDepRight, blockY, blockH, isLight) {
+    var now = (typeof performance !== 'undefined' && performance.now) ? performance.now() : Date.now();
+    var dt = Math.min(0.05, Math.max(0.001, (now - lastSimTime) / 1000));
+    lastSimTime = now;
+
+    var X0 = { P: xAnode, D: xDepLeft, N: xDepRight };
+    var W = { P: Math.max(10, xDepLeft - xAnode), D: Math.max(10, xDepRight - xDepLeft), N: Math.max(10, xCathode - xDepRight) };
+    stepCarriers(state, dt, W.P, W.D, W.N, blockH);
 
     var pal = (typeof getMaterialPalette === 'function') ? getMaterialPalette(isLight ? 'light' : 'dark') : (window.getMaterialPalette ? window.getMaterialPalette(isLight ? 'light' : 'dark') : null);
     var holeCoreCol = pal ? pal.holeFlow : (isLight ? '#BE123C' : '#F43F5E');
@@ -595,123 +822,38 @@ var View2DJunction = (function () {
     var elecCoreCol = pal ? pal.electronFlow : (isLight ? '#D97706' : '#F59E0B');
     var elecGlowCol = isLight ? '#FBBF24' : '#FDE68A';
 
-    // 1. Render Holes (h+)
-    for (var i = 0; i < holes.length; i++) {
-      var h = holes[i];
-
-      if (isForward) {
-        // Forward conduction: holes drift from Anode (left) across junction into N-side
-        h.xRel += 0.003 * driftSpeed;
-        if (h.xRel > 1.25) {
-          h.xRel = 0.02 + Math.random() * 0.15;
-          h.yRel = 0.12 + Math.random() * 0.76;
-        }
-
-        var curX_h;
-        if (h.xRel < 0.60) {
-          // Inside P-neutral region
-          curX_h = xAnode + (h.xRel / 0.60) * pNeutralWidth;
-        } else if (h.xRel < 0.85) {
-          // Crossing depletion region
-          var crossFrac = (h.xRel - 0.60) / 0.25;
-          curX_h = xDepLeft + crossFrac * (xDepRight - xDepLeft);
-        } else {
-          // Injected into N-side (minority hole)
-          var nFracInj = (h.xRel - 0.85) / 0.40;
-          curX_h = xDepRight + nFracInj * nNeutralWidth;
-
-          // Recombination spark occasionally
-          if (Math.random() < 0.02) {
-            spawnRecombinationSpark(curX_h, blockY + h.yRel * blockH, '#ea580c');
-            h.xRel = 0.02; // Recycle back to anode
-          }
-        }
-
-        drawCarrierDot(c, curX_h, blockY + h.yRel * blockH, carrierRadius, holeCoreCol, holeGlowCol);
-
-      } else if (isBreakdown) {
-        // Breakdown avalanche streaming
-        // The field points N -> P, so holes drift left to the P-side
-        h.xRel -= 0.015 * driftSpeed;
-        if (h.xRel < 0.0 || h.xRel > 1.0) h.xRel = 1.0;
-        var bX = xDepLeft + h.xRel * (xDepRight - xDepLeft);
-        drawCarrierDot(c, bX, blockY + h.yRel * blockH, carrierRadius + 0.5, holeCoreCol, holeGlowCol);
-
-      } else {
-        // Equilibrium / Reverse: subtle Brownian thermal jitter inside neutral P-region
-        h.phase += 0.05;
-        var jitterX = Math.sin(h.phase) * 1.8;
-        var jitterY = Math.cos(h.phase * 1.3) * 1.4;
-
-        var posX_h = xAnode + h.xRel * (pNeutralWidth - 12) + jitterX;
-        var posY_h = blockY + h.yRel * blockH + jitterY;
-
-        // Repelled at depletion boundary xDepLeft
-        if (posX_h > xDepLeft - 6) posX_h = xDepLeft - 6 - Math.abs(jitterX);
-
-        drawCarrierDot(c, posX_h, posY_h, carrierRadius, holeCoreCol, holeGlowCol);
-      }
+    for (var t = tunnelMarks.length - 1; t >= 0; t--) {
+      var tm = tunnelMarks[t];
+      tm.alpha -= dt * 2.2;
+      if (tm.alpha <= 0) { tunnelMarks.splice(t, 1); continue; }
+      c.save();
+      c.globalAlpha = tm.alpha;
+      c.strokeStyle = '#fda4af';
+      c.lineWidth = 1.6;
+      c.setLineDash([3, 3]);
+      c.beginPath();
+      c.moveTo(X0.D + tm.u * W.D - 14, blockY + tm.y * blockH);
+      c.lineTo(X0.D + tm.u * W.D + 14, blockY + tm.y * blockH);
+      c.stroke();
+      c.restore();
     }
 
-    // 2. Render Electrons (e-)
-    for (var j = 0; j < electrons.length; j++) {
-      var e = electrons[j];
-
-      if (isForward) {
-        // Forward conduction: electrons drift from Cathode (right) across junction into P-side
-        e.xRel -= 0.003 * driftSpeed;
-        if (e.xRel < -0.25) {
-          e.xRel = 0.98 - Math.random() * 0.15;
-          e.yRel = 0.12 + Math.random() * 0.76;
-        }
-
-        var curX_e;
-        if (e.xRel > 0.40) {
-          // Inside N-neutral region
-          var nFracE = (e.xRel - 0.40) / 0.60;
-          curX_e = xDepRight + nFracE * nNeutralWidth;
-        } else if (e.xRel > 0.15) {
-          // Crossing depletion region
-          var crossFracE = (e.xRel - 0.15) / 0.25;
-          curX_e = xDepLeft + crossFracE * (xDepRight - xDepLeft);
-        } else {
-          // Injected into P-side (minority electron)
-          var pFracInj = (e.xRel + 0.25) / 0.40; // xRel 0.15 (junction edge) to -0.25 (anode)
-          curX_e = xAnode + pFracInj * pNeutralWidth;
-
-          if (Math.random() < 0.02) {
-            spawnRecombinationSpark(curX_e, blockY + e.yRel * blockH, '#0284c7');
-            e.xRel = 0.98;
-          }
-        }
-
-        drawCarrierDot(c, curX_e, blockY + e.yRel * blockH, carrierRadius, elecCoreCol, elecGlowCol);
-
-      } else if (isBreakdown) {
-        // Avalanche reverse streaming
-        // Electrons drift against the field, right to the N-side
-        e.xRel += 0.015 * driftSpeed;
-        if (e.xRel > 1.0 || e.xRel < 0.0) e.xRel = 0.0;
-        var bXe = xDepLeft + e.xRel * (xDepRight - xDepLeft);
-        drawCarrierDot(c, bXe, blockY + e.yRel * blockH, carrierRadius + 0.5, elecCoreCol, elecGlowCol);
-
-      } else {
-        // Equilibrium / Reverse: Brownian thermal jitter inside neutral N-region
-        e.phase += 0.05;
-        var jX = Math.sin(e.phase + 1.2) * 1.8;
-        var jY = Math.cos(e.phase * 1.4) * 1.4;
-
-        var posX_e = xDepRight + 6 + e.xRel * (nNeutralWidth - 12) + jX;
-        var posY_e = blockY + e.yRel * blockH + jY;
-
-        // Repelled at depletion boundary xDepRight
-        if (posX_e < xDepRight + 6) posX_e = xDepRight + 6 + Math.abs(jX);
-
-        drawCarrierDot(c, posX_e, posY_e, carrierRadius, elecCoreCol, elecGlowCol);
-      }
+    for (var i = 0; i < carriers.length; i++) {
+      var p = carriers[i];
+      var px = X0[p.region] + Math.max(0, Math.min(1, p.u)) * W[p.region];
+      var py = blockY + p.y * blockH;
+      c.save();
+      c.globalAlpha = p.fade;
+      if (p.kind === 'h') drawCarrierDot(c, px, py, 3.6, holeCoreCol, holeGlowCol, p.fade);
+      else drawCarrierDot(c, px, py, 3.6, elecCoreCol, elecGlowCol, p.fade);
+      c.restore();
     }
 
-    // 3. Render Recombination Sparks
+    while (sparksAt.length) {
+      var s = sparksAt.pop();
+      var reg = s.region || 'D';
+      spawnRecombinationSpark(X0[reg] + s.u * W[reg], blockY + s.y * blockH, s.region ? (isLight ? '#475569' : '#e2e8f0') : s.col);
+    }
     renderSparks(c);
   }
 
@@ -743,17 +885,18 @@ var View2DJunction = (function () {
     }
   }
 
-  function drawCarrierDot(c, x, y, r, coreCol, glowCol) {
+  function drawCarrierDot(c, x, y, r, coreCol, glowCol, fade) {
+    var a = (fade === undefined) ? 1 : fade;
     c.save();
     // Subtle outer glow
     c.fillStyle = glowCol;
-    c.globalAlpha = 0.45;
+    c.globalAlpha = 0.45 * a;
     c.beginPath();
     c.arc(x, y, r + 2.0, 0, Math.PI * 2);
     c.fill();
 
     // Solid core
-    c.globalAlpha = 0.95;
+    c.globalAlpha = 0.95 * a;
     c.fillStyle = coreCol;
     c.beginPath();
     c.arc(x, y, r, 0, Math.PI * 2);

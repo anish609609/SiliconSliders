@@ -139,6 +139,7 @@ function initExplodeAndScrub() {
     if (typeof scene !== 'undefined' && scene) {
       scene.updateMatrixWorld(true);
     }
+    if (typeof updateFlowCaption === 'function') updateFlowCaption();
   }
 
   if (expX) expX.addEventListener('input', updateExplosion);
@@ -215,9 +216,11 @@ function initExplodeAndScrub() {
     });
   }
 
+  window.refreshExplosion = updateExplosion;
+
   window.resetExplodeAndScrub = function () {
     if (expX) expX.value = 0;
-    if (expY) expY.value = 18;
+    if (expY) expY.value = 0;
     if (expZ) expZ.value = 0;
     updateExplosion();
 

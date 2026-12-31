@@ -742,15 +742,15 @@ function renderFieldProfile(state, targetCanvas) {
   // Taller bar = heavier doping; both use one scale so the two shaded areas are equal
   var rhoMax = Math.max(state.na, state.nd);
   var pHeight = Math.max(1, halfH * 0.40 * (state.na / rhoMax));
-  ctx.fillStyle = 'rgba(234, 88, 12, 0.22)';
-  ctx.strokeStyle = '#ea580c';
+  ctx.fillStyle = 'rgba(37, 99, 235, 0.22)';
+  ctx.strokeStyle = '#2563eb';
   ctx.lineWidth = 1.5;
   ctx.beginPath();
   ctx.rect(xP, yRhoZero, Math.max(1, xJunction - xP), pHeight);
   ctx.fill();
   ctx.stroke();
 
-  ctx.fillStyle = '#ea580c';
+  ctx.fillStyle = '#2563eb';
   ctx.font = '8px "IBM Plex Mono", monospace';
   ctx.textAlign = 'center';
   ctx.fillText('-q·NA', (xP + xJunction) / 2, pHeight >= 12 ? yRhoZero + pHeight / 2 + 3 : yRhoZero + pHeight + 10);
@@ -758,14 +758,14 @@ function renderFieldProfile(state, targetCanvas) {
   // N-Side space charge (+q*ND) step block
   // Area conservation: q*NA*xp = q*ND*xn
   var nHeight = Math.max(1, halfH * 0.40 * (state.nd / rhoMax));
-  ctx.fillStyle = 'rgba(29, 78, 216, 0.22)';
-  ctx.strokeStyle = '#1d4ed8';
+  ctx.fillStyle = 'rgba(21, 128, 61, 0.22)';
+  ctx.strokeStyle = '#15803d';
   ctx.beginPath();
   ctx.rect(xJunction, yRhoZero - nHeight, Math.max(1, xN - xJunction), nHeight);
   ctx.fill();
   ctx.stroke();
 
-  ctx.fillStyle = '#1d4ed8';
+  ctx.fillStyle = '#15803d';
   ctx.fillText('+q·ND', (xJunction + xN) / 2, nHeight >= 12 ? yRhoZero - nHeight / 2 + 3 : yRhoZero - nHeight - 4);
 
   // BOTTOM HALF: Electric Field Profile E(x)
@@ -1583,11 +1583,11 @@ function renderBandDiagram(state, targetCanvas, precomputedBd) {
   var pHdrW = ctx.measureText('P-SIDE').width;
   var nHdrW = ctx.measureText('N-SIDE').width;
 
-  ctx.fillStyle = isLight ? '#c2410c' : '#fb923c';
+  ctx.fillStyle = isLight ? '#1d4ed8' : '#60a5fa';
   ctx.textAlign = 'left';
   ctx.fillText('P-SIDE', padL + 2, hdrY);
 
-  ctx.fillStyle = isLight ? '#1d4ed8' : '#60a5fa';
+  ctx.fillStyle = isLight ? '#15803d' : '#4ade80';
   ctx.textAlign = 'right';
   ctx.fillText('N-SIDE', padL + plotW - 2, hdrY);
 
