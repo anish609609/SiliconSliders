@@ -7,6 +7,7 @@
 ```text
 SiliconSliders/
 ├── index.html                  # Landing hub
+├── favicon.ico                 # Browser tab icon (16, 32, 48 px)
 ├── CHANGELOG.md                # What changed, why, and what not to undo
 ├── dev-server.js               # Static server + /api/voice-assistant proxy
 ├── package.json                # npm run verify -> node scripts/verify-devices.ts
@@ -14,6 +15,7 @@ SiliconSliders/
 ├── api/                        # Serverless handlers (explain.js, voice-assistant.js)
 └── src/
     ├── shared/                 # MAP.md — tokens, materialPalette.js, home, shared viewer
+    │   ├── icons/              # Bookmark and phone home-screen icons
     │   ├── three/              # layerHighlight.ts (+ .js): userData.layerId highlight engine
     │   └── viewer/             # SiliconViewer, SiliconSelectionHighlight, SiliconAutoRotate
     └── modules/
@@ -37,6 +39,7 @@ SiliconSliders/
 ## Global Conventions
 
 - **Change History:** Read `CHANGELOG.md` before changing a module's physics or visuals. Every behavior change adds an entry there and updates, in the same commit, that module's `MAP.md`, `README.md` (if it has one) and the hand-written `THEORY` tab text in its `index.html`. The physics PDF updates itself from `MODEL_SPEC`; the Theory tab does not.
+- **Site Icon:** Every page `<head>` carries three icon links right after `<title>`: `favicon.ico`, `src/shared/icons/icon-192.png` and `src/shared/icons/apple-touch-icon.png`. Copy them into each new module page and use relative paths (`../`), so they also work on `file://`.
 - **Verify on older Node:** `npm run verify` needs a Node version that runs `.ts` files directly. If it fails with `ERR_UNKNOWN_FILE_EXTENSION` (seen on v22.16.0), run `node --experimental-strip-types scripts/verify-devices.ts`.
 - **Verification Gate:** Always run `npm run verify` (`scripts/verify-devices.ts`) after code changes and fix all failures before completing a task.
 - **License & Stack:** Apache-2.0 (`LICENSE`). Zero-bundler browser globals (`THREE` r128, `OrbitControls`, `window.*`), except `oxidation/` (React 18 + Babel standalone + Tailwind CDN) and `materialPalette.js` / `layerHighlight.ts` (ESM + `globalThis` registration).

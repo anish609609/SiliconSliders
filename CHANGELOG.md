@@ -2,6 +2,12 @@
 
 Newest first. Each entry says what changed, why, and what not to undo. Add one for every behavior change (see `AGENTS.md`). Hashes are git commits.
 
+## 2026-12-31: Site icon
+
+- The homepage and all 10 module pages now show the blue steel "Si" logo in the browser tab. Before, no icon was set, so browsers showed a globe.
+- Added `favicon.ico` (16, 32, 48 px), `src/shared/icons/icon-192.png` and `src/shared/icons/apple-touch-icon.png`.
+- The icons leave out the "14", the weight and "Sliders", and the tab sizes use a brighter blue without the brushed texture. Do not swap in the full logo: its small text is unreadable at tab size.
+
 ## 2026-12-31: PN diode
 
 **Docs and Theory tab**
