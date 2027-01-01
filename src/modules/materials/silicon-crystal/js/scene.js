@@ -14,7 +14,7 @@
   };
   var pal = PALETTE.dark;
 
-  var renderer, scene, camera, controls, host, hemi, sun, root, view = null, clock = 0, flight = null;
+  var renderer, scene, camera, controls, host, hemi, sun, root, view = null, clock = 0, flight = null, calm = window.matchMedia('(prefers-reduced-motion: reduce)');
   // Atoms appear from the middle outward when a step is opened. Within a step, what fits in the radius already on screen (kept) stays, and only atoms beyond it grow in.
   var fade = 0, shown = '', kept = 0, reached = 0;
 
@@ -89,7 +89,6 @@
     var nA = crystal.atoms.length, nB = crystal.bonds.length;
     var mat = { roughness: 0.62, metalness: 0.05 };
     this.atomMesh = new THREE.InstancedMesh(new THREE.SphereGeometry(1, o.detail || 20, Math.round((o.detail || 20) * 0.7)), new THREE.MeshStandardMaterial(mat), nA);
-    if (o.atomOpacity) Object.assign(this.atomMesh.material, { transparent: true, opacity: o.atomOpacity, depthWrite: false });
     this.bondMesh = new THREE.InstancedMesh(new THREE.CylinderGeometry(1, 1, 1, 8, 1, true), new THREE.MeshStandardMaterial({ color: 0xffffff, roughness: 0.7, transparent: true, opacity: o.bondOpacity || 0.55, depthWrite: false }), Math.max(1, nB));
     this.open = o.stubs ? L.openBonds(crystal) : [];
     this.elecMesh = new THREE.InstancedMesh(new THREE.SphereGeometry(1, 12, 9), new THREE.MeshBasicMaterial({ color: pal.bondE }), Math.max(1, 2 * nB + this.open.length));
@@ -114,10 +113,10 @@
 
   CrystalView.prototype.paint = function () {
     var self = this, c = new THREE.Color();
-    this.c.atoms.forEach(function (a, i) { self.atomMesh.setColorAt(i, c.set(self.o.color ? self.o.color(a) : pal.si)); });
+    this.c.atoms.forEach(function (a, i) { self.atomMesh.setColorAt(i, c.set(pal.si)); });
     this.atomMesh.instanceColor.needsUpdate = true;
-    this.c.bonds.forEach(function (b, i) { self.bondMesh.setColorAt(i, c.set(self.o.bondColor ? self.o.bondColor(b) : pal.bond)); });
-    this.open.forEach(function (s, i) { self.stubMesh.setColorAt(i, c.set(self.o.stubColor ? self.o.stubColor(s) : pal.bond)); });
+    this.c.bonds.forEach(function (b, i) { self.bondMesh.setColorAt(i, c.set(pal.bond)); });
+    this.open.forEach(function (s, i) { self.stubMesh.setColorAt(i, c.set(pal.bond)); });
     if (this.c.bonds.length) this.bondMesh.instanceColor.needsUpdate = true;
     if (this.stubMesh) this.stubMesh.instanceColor.needsUpdate = true;
     this.elecMesh.material.color.set(pal.bondE);
@@ -206,16 +205,20 @@
     return g;
   }
 
-  /** The unit cell cut into 8 small cubes: dotted edges, and a tint on the 4 that hold an atom. */
-  function smallCubes() {
-    var g = new THREE.Group(), h = A / 2, lines = dotted(gridLines([-h, 0, h], function (i, j) { return i !== 1 && j !== 1; }), pal.text, 0.85, 1); g.add(lines);   // the outer edges are already drawn solid
-    var tint = new THREE.MeshBasicMaterial({ color: pal.inside, transparent: true, opacity: 0.1, depthWrite: false });
+  /** The unit cell cut into 8 small cubes: their dotted edges (the outer edges are already drawn solid), and a tint on the 4 that hold an atom. */
+  function cubeLines() {
+    var h = A / 2, lines = dotted(gridLines([-h, 0, h], function (i, j) { return i !== 1 && j !== 1; }), pal.text, 0.85, 1);
+    lines.userData.repaint = function () { lines.material.color.set(pal.text); };
+    return lines;
+  }
+  function cubeTint() {
+    var g = new THREE.Group(), h = A / 2, tint = new THREE.MeshBasicMaterial({ color: pal.inside, transparent: true, opacity: 0.1, depthWrite: false });
     L.block(A, 1).atoms.forEach(function (at) {
       if (at.sub !== 'B') return;
       var m = new THREE.Mesh(new THREE.BoxGeometry(h * 0.985, h * 0.985, h * 0.985), tint);
       m.position.set(at.pos[0], at.pos[1], at.pos[2]); g.add(m);
     });
-    g.userData.repaint = function () { lines.material.color.set(pal.text); tint.color.set(pal.inside); };
+    g.userData.repaint = function () { tint.color.set(pal.inside); };
     return g;
   }
 
@@ -252,6 +255,37 @@
     };
     s.userData.paint();
     return s;
+  }
+
+  /** The three numbers of a tetrahedron, drawn on it: the angle between two bonds, one bond length and one edge. They follow the atoms. */
+  function tetraSizes(crystal, middle, ends) {
+    var g = new THREE.Group(), N = 32, R = 1.05, at = function (x, y, z) {   // the corner that lies on this side of the middle
+      return ends.filter(function (i) { var p = crystal.atoms[i].pos, c = crystal.atoms[middle].pos; return (p[0] - c[0]) * x > 0 && (p[1] - c[1]) * y > 0 && (p[2] - c[2]) * z > 0; })[0];
+    };
+    var left = at(-1, 1, 1), right = at(1, 1, -1), front = at(1, -1, 1);
+    var line = new THREE.LineBasicMaterial({ color: pal.ray, transparent: true, opacity: 0.95, depthTest: false }), skin = new THREE.MeshBasicMaterial({ color: pal.ray, transparent: true, opacity: 0.13, depthWrite: false, side: THREE.DoubleSide });
+    var geo = function (n) { var b = new THREE.BufferGeometry(); b.setAttribute('position', new THREE.BufferAttribute(new Float32Array(3 * n), 3)); return b; };
+    var arc = new THREE.Line(geo(N + 1), line), fan = new THREE.Mesh(geo(3 * N), skin);
+    [fan, arc].forEach(function (o) { o.frustumCulled = false; g.add(o); }); arc.renderOrder = 8;
+    var tags = [textLabel('109.5°', 0.34), textLabel('2.35 Å', 0.34), textLabel('3.84 Å', 0.34)]; tags.forEach(function (t) { g.add(t); });
+    var v = function () { return new THREE.Vector3(); }, c = v(), u = v(), w = v(), p = v(), q = v(), out = v(), last = v();
+    g.userData.follow = function (now) {
+      c.fromArray(now[middle]); u.fromArray(now[left]).sub(c).normalize(); w.fromArray(now[right]).sub(c).normalize();
+      var full = u.angleTo(w); w.addScaledVector(u, -u.dot(w)).normalize();
+      for (var i = 0; i <= N; i++) {
+        var a = full * i / N; p.copy(c).addScaledVector(u, R * Math.cos(a)).addScaledVector(w, R * Math.sin(a)); arc.geometry.attributes.position.setXYZ(i, p.x, p.y, p.z);
+        if (i) { var f = fan.geometry.attributes.position, o = 3 * (i - 1); f.setXYZ(o, c.x, c.y, c.z); f.setXYZ(o + 1, last.x, last.y, last.z); f.setXYZ(o + 2, p.x, p.y, p.z); }
+        last.copy(p);
+      }
+      tags[0].position.copy(c).addScaledVector(u, 1.35 * Math.cos(full / 2)).addScaledVector(w, 1.35 * Math.sin(full / 2));
+      // Beside one bond, on the side away from the other bonds.
+      q.fromArray(now[front]); p.copy(q).sub(c).normalize(); out.set(-1, -1, 0).addScaledVector(p, p.x + p.y).normalize();
+      tags[1].position.copy(c).add(q).multiplyScalar(0.5).addScaledVector(out, 0.5);
+      p.fromArray(now[right]); q.fromArray(now[front]); tags[2].position.copy(p).add(q).multiplyScalar(0.5);
+      [arc, fan].forEach(function (o) { o.geometry.attributes.position.needsUpdate = true; });
+    };
+    g.userData.repaint = function () { line.color.set(pal.ray); skin.color.set(pal.ray); tags.forEach(function (t) { t.userData.paint(); }); };
+    return g;
   }
 
   /** The (hkl) planes nearest the middle of one X-ray peak, 2 or 3 in one cell and 5 in the supercell (n = 3), plus a double-headed arrow for the distance d between two of them. */
@@ -301,87 +335,291 @@
   /* ---------- the five steps ---------- */
   var VIEWS = {};
 
+  /* ---------- step 1: one crystal that moves between all its states ---------- */
+  // Seconds. A cut is done in about 0.7 s: the cut-away part and the plane first, then the dangling bonds.
+  var TIME = { fade: 0.33, cells: 0.4, plane: 0.35, pull: 0.25, grow: 0.25, stagger: 0.12, camera: 0.5 };
+  function easeOut(x) { x = 1 - Math.max(0, Math.min(1, x)); return 1 - x * x * x; }
+  function easeInOut(x) { x = Math.max(0, Math.min(1, x)); return x < 0.5 ? 4 * x * x * x : 1 - Math.pow(2 - 2 * x, 3) / 2; }
+
+  /** A list of numbers on its way from one value to another. A new target starts from the values on screen, so a change can be interrupted at any moment. */
+  function Tween(values) { this.now = values.slice(); this.to = values.slice(); this.from = values.slice(); this.t0 = 0; this.secs = 0; }
+  Tween.prototype.go = function (to, secs, wait) {
+    var same = true; for (var i = 0; i < to.length; i++) if (to[i] !== this.to[i]) { same = false; break; }
+    if (same) return;
+    this.from = this.now.slice(); this.to = to; this.t0 = clock + (wait || 0); this.secs = calm.matches ? 0 : secs;
+    if (!this.secs) { this.t0 = clock; this.now = to.slice(); }
+  };
+  Tween.prototype.step = function () {
+    var k = this.secs ? easeOut((clock - this.t0) / this.secs) : 1;
+    for (var i = 0; i < this.now.length; i++) this.now[i] = this.from[i] + (this.to[i] - this.from[i]) * k;
+  };
+  Tween.prototype.jump = function (to) { this.now = to.slice(); this.from = to.slice(); this.to = to.slice(); };
+
+  /** Instances that are listed anew every frame, each with its own color and opacity. */
+  function Batch(geo, mat, max) {
+    var fades = new THREE.InstancedBufferAttribute(new Float32Array(max), 1), mesh = new THREE.InstancedMesh(geo, mat, max);
+    mesh.instanceColor = new THREE.InstancedBufferAttribute(new Float32Array(max * 3), 3);
+    geo.setAttribute('fade', fades);
+    mat.onBeforeCompile = function (s) {
+      s.vertexShader = 'attribute float fade;\nvarying float vFade;\n' + s.vertexShader.replace('#include <begin_vertex>', '#include <begin_vertex>\nvFade = fade;');
+      s.fragmentShader = 'varying float vFade;\n' + s.fragmentShader.replace('#include <color_fragment>', '#include <color_fragment>\ndiffuseColor.a *= vFade;');
+    };
+    mesh.frustumCulled = false; mesh.count = 0;
+    this.mesh = mesh; this.fades = fades; this.m = mesh.instanceMatrix.array; this.c = mesh.instanceColor.array;
+  }
+  Batch.prototype.add = function (r, g, b, fade) {
+    var n = this.mesh.count++;
+    this.c[3 * n] = r; this.c[3 * n + 1] = g; this.c[3 * n + 2] = b; this.fades.array[n] = fade; this.m[16 * n + 15] = 1;
+    return 16 * n;
+  };
+  Batch.prototype.ball = function (x, y, z, r, cr, cg, cb, fade) {
+    var o = this.add(cr, cg, cb, fade), m = this.m;
+    m[o] = m[o + 5] = m[o + 10] = r; m[o + 12] = x; m[o + 13] = y; m[o + 14] = z;
+  };
+  Batch.prototype.done = function () { this.mesh.instanceMatrix.needsUpdate = this.mesh.instanceColor.needsUpdate = this.fades.needsUpdate = true; };
+
+  // Sizes in Angstrom per look: atom, bond and electron radius, bond opacity. Ghosts also have an atom opacity.
+  var LOOKS = {
+    atom: { r: 0.48, b: 0.12, e: 0.11, o: 0.6 }, cell: { r: 0.72, b: 0.09, e: 0.08, o: 0.55 }, block: { r: 0.6, b: 0.12, e: 0.085, o: 0.55 },
+    xrd1: { r: 0.42, b: 0.09, e: 0.08, o: 0.55 }, xrd3: { r: 0.4, b: 0.07, e: 0.085, o: 0.55 },
+    cut1: { r: 0.46, b: 0.11, e: 0.09, o: 0.8 }, cut3: { r: 0.55, b: 0.14, e: 0.09, o: 0.8 },
+    ghost1: { r: 0.46, b: 0.09, e: 0, o: 0.16, a: 0.2 }, ghost3: { r: 0.5, b: 0.09, e: 0, o: 0.12, a: 0.15 }
+  };
+  // The atom at the centre of the Tetrahedron tab is the first inside atom of the middle unit cell, so the cell appears around it.
+  var CENTRE = [5, 5, 5], FOCUS = [-A / 4, -A / 4, -A / 4];
+
+  /**
+   * All tabs share the atoms of one 3 x 3 x 3 block, whose middle cell is the unit cell. Nothing is rebuilt when the
+   * tab, plane or an option changes: layout() says what each atom and bond half should look like, and they move there.
+   * Every atom has 4 arms: its own half of a bond, with its own electron. Two arms that meet make a whole bond.
+   */
   VIEWS.crystal = function (S) {
-    var g = new THREE.Group(), cv, box, small, sheet, hull, rings, ghost, rays, rayKey = '', mode = S.build;
-    var kindColor = function (a) { return pal[L.cellShare(a, 1).kind]; };
-    if (mode === 'atom') {
-      var tet = L.tetrahedron(A);
-      cv = new CrystalView(tet, { atomR: 0.48, bondR: 0.12, elecR: 0.11, detail: 36, bondOpacity: 0.6 });
-      hull = tetraHull([tet.atoms.filter(function (a) { return a.bonds.length === 1; }).map(function (a) { return a.id; })]); g.add(hull);
-      aim([3.6, 2.9, 8.9], [0, 0, 0]);   // all four corners in sight
-    } else if (mode === 'xrd') {
-      // A bare unit cell or supercell, so that the planes are unobstructed. The cut, cubes and voids of the other tabs are only left out, never changed.
-      var big = S.xrdView === 'block', w = big ? 3 * A : A;
-      cv = new CrystalView(L.block(A, big ? 3 : 1), big ? { atomR: 0.4, bondR: 0.07, elecR: 0.085, detail: 16, stubs: true } : { atomR: 0.42, bondR: 0.09, elecR: 0.08, detail: 36, stubs: true, color: kindColor });
-      box = cubeEdges([w, w, w], pal.line, big ? 0.5 : 0.9); g.add(box);
-      aim(big ? [-27, 8.2, 32.4] : [-11.4, 3.5, 13.7], [0, 0, 0]);   // sees all six plane families nearly edge-on
-    } else if (S.plane !== 'none') {
-      // The cell or supercell cut along a plane. Bonds of the atoms on it are sorted by where they point.
-      var many = mode === 'block', n = many ? 3 : 1, cut = L.cutCell(A, S.plane, n);
-      var hueOf = function (v) { return v > 0 ? pal.dangling : v === 0 ? pal.flat : pal.back; };
-      cv = new CrystalView(cut.crystal, {
-        atomR: many ? 0.55 : 0.46, bondR: many ? 0.14 : 0.11, elecR: 0.09, detail: many ? 18 : 36, stubs: true, bondOpacity: 0.8,
-        color: function (a) { return cut.on[a.id] ? pal.inside : pal.back; },
-        bondColor: function (b) { return cut.on[b.a] && cut.on[b.b] ? pal.flat : pal.back; },
-        stubColor: function (s) { return cut.on[s.atom] ? hueOf(cut.side(s.dir)) : pal.back; }
-      });
-      box = cubeEdges([n * A, n * A, n * A], pal.line, 0.7); g.add(box);
-      var fan = new THREE.BufferGeometry(), pts = [];
-      for (var f = 1; f < cut.corners.length - 1; f++) pts = pts.concat(cut.corners[0], cut.corners[f], cut.corners[f + 1]);
-      fan.setAttribute('position', new THREE.Float32BufferAttribute(pts, 3));
-      sheet = new THREE.Mesh(fan, new THREE.MeshBasicMaterial({ color: pal.flat, transparent: true, opacity: 0.16, depthWrite: false, side: THREE.DoubleSide })); g.add(sheet);
-      // The part that was cut away, as faint ghosts. Hidden until "Show full cell" is on.
-      if (cut.rest.atoms.length) {
-        ghost = new CrystalView(cut.rest, { atomR: many ? 0.5 : 0.46, bondR: 0.09, elecR: 0, detail: many ? 14 : 24, stubs: true, atomOpacity: many ? 0.24 : 0.3, bondOpacity: many ? 0.18 : 0.22 });
-        g.add(ghost.group);
+    var g = new THREE.Group(), world = L.build({ a: A, lo: [0, 0, 0], hi: [12, 12, 12], center: [6, 6, 6] }), arms = L.arms(world), index = {};
+    world.atoms.forEach(function (a) { index[a.q.join()] = a.id; });
+    var N = world.atoms.length, state, signature = '', first = true, spread = new Tween([0]), decor = {}, rayKey = '', now = world.atoms.map(function (a) { return a.pos.slice(); });
+    var atoms = world.atoms.map(function (a) {
+      var t = new Tween([0, 0, 0, 0, 0]);   // opacity, radius, color
+      t.at = a; t.outer = a.q.some(function (v) { return v < 4 || v > 8; }); t.rim = a.bonds.length === 0;
+      t.phase = [0, 1, 2].map(function (k) { return [scatter(a.pos, k) * 6.28, 1.6 + 1.2 * scatter(a.pos, k + 3)]; });
+      return t;
+    });
+    arms = arms.map(function (arm) {
+      var t = new Tween([0, 0, 1, 0, 0, 0, 0, 0]), p = world.atoms[arm.atom].pos, mid = p.map(function (v, k) { return v + arm.dir[k] * HALF; });   // opacity, radius, length, joined, electron, color
+      t.arm = arm; t.turn = scatter(mid, 0) * 6.28; t.sign = world.atoms[arm.atom].sub === 'A' ? -1 : 1; t.pink = false; t.next = null; t.wait = scatter(mid, 2) * TIME.stagger;
+      return t;
+    });
+
+    var shiny = function (o) { return new THREE.MeshStandardMaterial(Object.assign({ roughness: 0.62, metalness: 0.05 }, o)); }, glass = { roughness: 0.7, transparent: true, depthWrite: false };
+    var ball = function () { return new THREE.SphereGeometry(1, 28, 20); };
+    var solid = new Batch(ball(), shiny({}), N), faint = new Batch(ball(), shiny(glass), N);
+    // Joined arms are open tubes, so that no cap shows in the middle of a bond; free ends are capped.
+    var joined = new Batch(new THREE.CylinderGeometry(1, 1, 1, 10, 1, true), shiny(glass), 4 * N), free = new Batch(new THREE.CylinderGeometry(1, 1, 1, 12), shiny(glass), 4 * N);
+    var dots = new Batch(new THREE.SphereGeometry(1, 12, 9), new THREE.MeshBasicMaterial(), 4 * N), batches = [joined, free, solid, faint, dots];
+    batches.forEach(function (b) { g.add(b.mesh); });
+
+    /** What the current options ask for. Atoms and arms that are not drawn have no entry. */
+    function layout(S) {
+      var mode = S.build, xrd = mode === 'xrd', n = mode === 'block' || xrd && S.xrdView === 'block' ? 3 : 1, off = n === 3 ? 0 : 4;
+      var out = { mode: mode, n: n, atoms: [], arms: [], cut: null }, rgb = {}, c = new THREE.Color();
+      var color = function (name) { if (!rgb[name]) { c.set(pal[name]); rgb[name] = [c.r, c.g, c.b]; } return rgb[name]; };
+      var ghost = null, look = LOOKS[mode === 'atom' || mode === 'cell' || mode === 'block' ? mode : 'xrd' + n], r = look.r;
+      var put = function (id, name, l, a, radius) { out.atoms[id] = { look: l, ghost: l === ghost, v: [a, radius].concat(color(name)) }; };
+      if (mode !== 'atom' && !xrd && S.plane !== 'none') {
+        var cut = out.cut = L.cutCell(A, S.plane, n), id = function (a) { return index[a.q.map(function (v) { return v + off; }).join()]; };
+        out.on = {}; look = LOOKS['cut' + n];
+        cut.crystal.atoms.forEach(function (a) { if (cut.on[a.id]) out.on[id(a)] = true; put(id(a), cut.on[a.id] ? 'inside' : 'back', look, 1, look.r); });
+        if (S.full) { ghost = LOOKS['ghost' + n]; cut.rest.atoms.forEach(function (a) { put(id(a), 'si', ghost, ghost.a, ghost.r); }); }
+      } else if (mode === 'atom') {
+        var mid = index[CENTRE.join()];
+        arms.forEach(function (t) { if (t.arm.atom === mid) put(t.arm.to, 'si', look, 1, r); });
+        put(mid, 'si', look, 1, r); out.middle = mid;
+      } else {
+        if (mode === 'cell') r = S.voids ? 0.38 : S.cubes ? 0.5 : look.r;   // smaller atoms leave the lines in sight
+        atoms.forEach(function (t) {
+          if (n === 3 ? t.rim : t.outer) return;   // whole supercell: leave out the few corner atoms without any bond
+          put(t.at.id, n === 3 ? 'si' : L.cellShare({ q: t.at.q.map(function (v) { return v - 4; }) }, 1).kind, look, 1, r);
+        });
       }
-      small = cellGrid(n); g.add(small);
-      var eye = { '100': [14, 6, 9], '110': [4, 9, 16], '111': [-6.5, 8.6, 16.2] }[S.plane];
-      aim(many ? eye.map(function (v) { return v * 2.5; }) : eye, many ? [0, 0, 0] : [0.4, 0.2, 0]);
-    } else if (mode === 'cell') {
-      cv = new CrystalView(L.block(A, 1), { atomR: 0.72, bondR: 0.09, elecR: 0.08, detail: 36, stubs: true, color: kindColor });
-      box = cubeEdges([A, A, A], pal.line, 0.9); g.add(box);
-      small = smallCubes(); g.add(small);
-      var voids = L.cellVoids(cv.c, A);
-      hull = tetraHull(voids.filled); g.add(hull);
-      rings = new THREE.Group(); g.add(rings);
-      voids.empty.forEach(function (p) {
-        var s = new THREE.Sprite(new THREE.SpriteMaterial({ map: token('void'), color: pal.text, transparent: true, opacity: 0.85, depthWrite: false }));
-        s.position.set(p[0], p[1], p[2]); s.scale.setScalar(0.62); rings.add(s);
+      arms.forEach(function (t, i) {
+        var a = out.atoms[t.arm.atom], b = t.arm.to < 0 ? null : out.atoms[t.arm.to];
+        if (!a || mode === 'atom' && !b) return;
+        var side = out.cut && out.on[t.arm.atom] ? out.cut.side(t.arm.dir) : null, name = a.ghost || !out.cut ? 'bond' : side === null || side < 0 ? 'back' : side ? 'dangling' : 'flat';
+        out.arms[i] = { pink: name === 'dangling', v: [a.look.o, a.look.b, 1, b && a.ghost === b.ghost ? 1 : 0, a.look.e].concat(color(name)) };
       });
-      aim([8.2, 5.6, 14], [0, 0, 0]);
-    } else {
-      cv = new CrystalView(L.block(A, 3), { atomR: 0.6, bondR: 0.12, elecR: 0.085, detail: 16, stubs: true });
-      box = cubeEdges([3 * A, 3 * A, 3 * A], pal.line, 0.35); g.add(box);
-      small = cellGrid(3); g.add(small);
-      aim([19, 14, 30], [0, 0, 0]);
+      return out;
     }
-    g.add(cv.group);
-    return {
+
+    /** Send every atom and arm to its place in the new layout, from wherever it is now. */
+    function retarget(jump) {
+      var grew = state.n !== retarget.n, secs = grew ? TIME.cells : TIME.fade, size = state.mode === 'atom' ? 0 : state.n;
+      // Going to a larger piece, the camera pulls back first. Otherwise new atoms would flash up right in front of it.
+      var wait = size > retarget.size ? TIME.pull : 0; retarget.size = size; retarget.wait = wait;
+      retarget.n = state.n; spread.go([state.n === 3 ? 1 : 0], TIME.cells, wait); if (first) spread.jump(spread.to);
+      atoms.forEach(function (t, i) {
+        var goal = state.atoms[i], to = goal ? goal.v : [0].concat(t.to.slice(1));
+        if (jump) { t.jump(to); return; }
+        if (goal && t.now[0] < 0.01) t.jump([0].concat(to.slice(1)));
+        if (goal && first) { t.jump([0, 0].concat(to.slice(2))); t.go(to, 0.45, entry(t.at.pos)); } else t.go(to, secs, goal && t.now[0] < 0.01 ? wait : 0);
+      });
+      arms.forEach(function (t, i) {
+        var goal = state.arms[i], pink = !!goal && goal.pink, late = pink && !t.pink && !first;
+        var to = goal ? goal.v : [0, t.to[1], t.to[2], t.to[3], 0].concat(t.to.slice(5));
+        if (jump) { t.next = null; t.pink = pink; t.jump(to); return; }
+        if (t.next && pink) { t.next.to = to; return; }   // still waiting to grow
+        t.next = null; t.pink = pink;
+        if (late && !calm.matches) {
+          // A bond was cut here. The old bond fades with the part that goes, then the dangling half grows out of its atom.
+          t.next = { at: clock + wait + TIME.plane + t.wait, to: to };
+          t.go([0, t.to[1], t.to[2], t.to[3], 0].concat(t.to.slice(5)), TIME.grow); return;
+        }
+        if (goal && t.now[0] < 0.01) t.jump([0, to[1], 1, to[3], 0].concat(to.slice(5)));
+        t.go(to, secs, first ? entry(world.atoms[t.arm.atom].pos) : goal && t.now[0] < 0.01 ? wait : 0);
+      });
+      first = false;
+    }
+    /** When a step is opened, the crystal appears from the middle of the view outward. */
+    function entry(p) { var c = state.mode === 'atom' ? FOCUS : [0, 0, 0]; return 0.05 * Math.hypot(p[0] - c[0], p[1] - c[1], p[2] - c[2]); }
+
+    /** Lines, planes and labels. Each fades on its own; `slide` also moves it in along a direction. */
+    function setDecor(want, jump) {
+      Object.keys(want).forEach(function (key) {
+        if (decor[key]) return;
+        var d = decor[key] = want[key](), list = [];
+        d.obj.traverse(function (o) { if (o.material && list.indexOf(o.material) < 0) { o.material.userData.full = o.material.opacity; list.push(o.material); } });
+        d.mats = list; d.k = new Tween([0]); g.add(d.obj);
+      });
+      Object.keys(decor).forEach(function (key) {
+        var d = decor[key], on = !!want[key];
+        d.k.go([on ? 1 : 0], d.slide ? TIME.plane : on ? TIME.fade : 0.22, on ? retarget.wait : 0); if (jump) d.k.jump(d.k.to);
+      });
+    }
+    function drawDecor() {
+      Object.keys(decor).forEach(function (key) {
+        var d = decor[key], k; d.k.step(); k = d.k.now[0];
+        if (!d.k.to[0] && k < 0.005) { g.remove(d.obj); dispose(d.obj); delete decor[key]; return; }
+        d.mats.forEach(function (m) { m.opacity = m.userData.full * k; });
+        if (d.slide) d.obj.position.copy(d.slide).multiplyScalar(1 - k);
+        if (d.obj.userData.follow) d.obj.userData.follow(now);
+      });
+    }
+    function paints(obj, name) { obj.userData.repaint = function () { obj.material.color.set(pal[name]); }; return { obj: obj }; }
+
+    function decorFor(S) {
+      var want = {}, n = state.n, mode = state.mode, w = n * A, cut = state.cut;
+      if (mode === 'atom') {
+        var ends = arms.filter(function (t) { return t.arm.atom === state.middle; }).map(function (t) { return t.arm.to; });
+        want.tetra = function () { return { obj: tetraHull([ends]) }; };
+        want.sizes = function () { return { obj: tetraSizes(world, state.middle, ends) }; };
+        return want;
+      }
+      want['box' + n + (cut ? 'c' : mode === 'xrd' ? 'x' : '')] = function () { return paints(cubeEdges([w, w, w], pal.line, cut ? 0.7 : mode === 'xrd' ? (n > 1 ? 0.5 : 0.9) : n > 1 ? 0.35 : 0.9), 'line'); };
+      if (mode === 'xrd') {
+        if (rayKey) { var hkl = rayKey.split(',').map(Number); want['rays' + n + ':' + rayKey] = function () { return { obj: rayPlanes(hkl, n) }; }; }
+        return want;
+      }
+      if (S.cubes && (cut || n === 3)) want['grid' + n] = function () { return { obj: cellGrid(n) }; };
+      if (S.cubes && !cut && n === 1) {
+        want.cubes = function () { return { obj: cubeLines() }; };
+        if (!S.voids) want.tint = function () { return { obj: cubeTint() }; };   // with the voids on, their faces already show which are filled
+      }
+      if (S.voids && !cut && n === 1) {
+        want.voids = function () {
+          var cell = L.block(A, 1), v = L.cellVoids(cell, A), both = new THREE.Group(), rings = new THREE.Group();
+          var hull = tetraHull(v.filled.map(function (ids) { return ids.map(function (i) { return index[cell.atoms[i].q.map(function (x) { return x + 4; }).join()]; }); }));
+          v.empty.forEach(function (p) {
+            var s = new THREE.Sprite(new THREE.SpriteMaterial({ map: token('void'), color: pal.text, transparent: true, opacity: 0.85, depthWrite: false }));
+            s.position.set(p[0], p[1], p[2]); s.scale.setScalar(0.62); rings.add(s);
+          });
+          both.add(hull, rings);
+          both.userData.follow = hull.userData.follow;
+          both.userData.repaint = function () { hull.userData.repaint(); rings.children.forEach(function (s) { s.material.color.set(pal.text); }); };
+          return { obj: both };
+        };
+      }
+      if (cut) want['sheet' + n + S.plane] = function () {
+        var fan = new THREE.BufferGeometry(), pts = [], dir = S.plane.split('').map(Number);
+        for (var f = 1; f < cut.corners.length - 1; f++) pts = pts.concat(cut.corners[0], cut.corners[f], cut.corners[f + 1]);
+        fan.setAttribute('position', new THREE.Float32BufferAttribute(pts, 3));
+        var d = paints(new THREE.Mesh(fan, new THREE.MeshBasicMaterial({ color: pal.flat, transparent: true, opacity: 0.16, depthWrite: false, side: THREE.DoubleSide })), 'flat');
+        d.slide = new THREE.Vector3(dir[0], dir[1], dir[2]).normalize().multiplyScalar(n > 1 ? 4 : 1.8);   // glides in along its normal
+        return d;
+      };
+      return want;
+    }
+
+    function apply(S, jump) {
+      var key = [S.build, S.build === 'xrd' ? S.xrdView : [S.plane, S.full, S.voids, S.cubes], rayKey].join();
+      if (key === signature && !jump) return;
+      signature = key; state = layout(S); retarget(jump); setDecor(decorFor(S), jump);
+    }
+
+    function cameraFor(S) {
+      var mode = state.mode, big = state.n === 3, secs = first ? 1.1 : TIME.camera;
+      if (mode === 'atom') aim([FOCUS[0] + 3.6, FOCUS[1] + 2.9, FOCUS[2] + 8.9], FOCUS, secs);   // all four corners in sight
+      else if (mode === 'xrd') aim(big ? [-27, 8.2, 32.4] : [-11.4, 3.5, 13.7], [0, 0, 0], secs);   // sees all six plane families nearly edge-on
+      else if (state.cut) {
+        var eye = { '100': [14, 6, 9], '110': [4, 9, 16], '111': [-6.5, 8.6, 16.2] }[S.plane];
+        aim(big ? eye.map(function (v) { return v * 2.5; }) : eye, big ? [0, 0, 0] : [0.4, 0.2, 0], secs);
+      } else aim(big ? [19, 14, 30] : [8.2, 5.6, 14], [0, 0, 0], secs);
+    }
+
+    function drawAtoms() {
+      var amp = P.rmsDisplacement(300) * Math.SQRT2, i, k, t, v; spread.step();
+      var near = 0.88 + 0.12 * spread.now[0];   // the 26 outer cells move out from the middle one as they appear
+      batches.forEach(function (b) { b.mesh.count = 0; });
+      for (i = 0; i < N; i++) {
+        t = atoms[i]; t.step(); v = t.now;
+        for (k = 0; k < 3; k++) now[i][k] = t.at.pos[k] * (t.outer ? near : 1) + amp * Math.sin(t.phase[k][0] + t.phase[k][1] * clock);
+        if (v[0] > 0.004) (v[0] > 0.995 ? solid : faint).ball(now[i][0], now[i][1], now[i][2], v[1] || 1e-6, v[2], v[3], v[4], v[0]);
+      }
+      var gold = new THREE.Color(pal.bondE);
+      for (i = 0; i < arms.length; i++) {
+        t = arms[i];
+        if (t.next && clock >= t.next.at) { var n = t.next.to; t.next = null; t.jump([n[0], n[1], 0.02, n[3], 0].concat(n.slice(5))); t.go(n, TIME.grow); }
+        t.step(); v = t.now; if (v[0] < 0.004) continue;
+        var arm = t.arm, p = now[arm.atom], q = arm.to < 0 ? null : now[arm.to], j = q ? v[3] : 0;
+        // A joined arm points at the middle of the bond, a free one along the ideal direction.
+        var dx = arm.dir[0] * HALF, dy = arm.dir[1] * HALF, dz = arm.dir[2] * HALF;
+        if (j) { dx += ((q[0] - p[0]) / 2 - dx) * j; dy += ((q[1] - p[1]) / 2 - dy) * j; dz += ((q[2] - p[2]) / 2 - dz) * j; }
+        var full = Math.hypot(dx, dy, dz), len = full * v[2]; dx /= full; dy /= full; dz /= full;
+        // Any two directions square to the bond will do for a round cylinder.
+        var flat = Math.abs(dy) < 0.9, ax = flat ? -dz : 0, ay = flat ? 0 : dz, az = flat ? dx : -dy, al = Math.hypot(ax, ay, az); ax /= al; ay /= al; az /= al;
+        var bx = ay * dz - az * dy, by = az * dx - ax * dz, bz = ax * dy - ay * dx;
+        var batch = j > 0.5 ? joined : free, o = batch.add(v[5], v[6], v[7], v[0]), m = batch.m, w = v[1];
+        m[o] = ax * w; m[o + 1] = ay * w; m[o + 2] = az * w; m[o + 4] = dx * len; m[o + 5] = dy * len; m[o + 6] = dz * len; m[o + 8] = bx * w; m[o + 9] = by * w; m[o + 10] = bz * w;
+        m[o + 12] = p[0] + dx * len / 2; m[o + 13] = p[1] + dy * len / 2; m[o + 14] = p[2] + dz * len / 2;
+        if (v[4] < 0.002) continue;
+        var ang = clock * 0.6 * t.sign + t.turn, ca = Math.cos(ang) * (w + 0.1), sa = Math.sin(ang) * (w + 0.1), along = (full - 0.3 + 0.06 * Math.sin(clock * 0.9 + t.turn)) * v[2];
+        dots.ball(p[0] + dx * along + ax * ca + bx * sa, p[1] + dy * along + ay * ca + by * sa, p[2] + dz * along + az * ca + bz * sa, v[4], gold.r, gold.g, gold.b, 1);
+      }
+      batches.forEach(function (b) { b.done(); });
+    }
+
+    var view = {
       group: g,
-      repaint: function () { cv.paint(); if (ghost) ghost.paint(); if (box) box.material.color.set(pal.line); if (small) small.userData.repaint(); if (sheet) sheet.material.color.set(pal.flat); if (rays) rays.userData.repaint(); if (hull) hull.userData.repaint(); if (rings) rings.children.forEach(function (s) { s.material.color.set(pal.text); }); },
-      /** Follow the on/off buttons, without rebuilding or moving the camera: cubes, the ghosts around a cut, and the voids of the plain unit cell. */
-      setOverlays: function (S) {
-        if (small) small.visible = S.cubes;
-        if (ghost) ghost.group.visible = S.full;
-        if (!rings) return;
-        hull.visible = rings.visible = S.voids;   // 4 filled voids outlined, 4 empty ones marked
-        cv.o.atomR = S.voids ? 0.38 : S.cubes ? 0.5 : 0.72;   // smaller atoms leave the lines in sight
-        small.children.forEach(function (m) { if (m.isMesh) m.visible = !S.voids; });   // the faces already show which voids are filled
+      /** Go to the tab, plane and options in S, from whatever is on screen. */
+      set: function (S) {
+        if (S.build !== 'xrd') rayKey = '';
+        var opening = first; apply(S); first = opening; cameraFor(S); first = false;
       },
-      /** Show the planes of one peak ([h, k, l]) or none (null). Only the overlay changes, never the atoms. */
-      setPlanes: function (hkl) {
-        if (mode !== 'xrd') hkl = null;
-        var key = hkl ? hkl.join() : ''; if (key === rayKey) return; rayKey = key;
-        if (rays) { g.remove(rays); dispose(rays); rays = null; }
-        if (hkl) { rays = rayPlanes(hkl, S.xrdView === 'block' ? 3 : 1); g.add(rays); }
-      },
-      update: function (dt) {
-        cv.update(clock, P.rmsDisplacement(300));
-        if (ghost && ghost.group.visible) ghost.update(clock, P.rmsDisplacement(300));
-        if (hull) hull.userData.follow(cv.now);
+      /** Follow the on/off buttons, without moving the camera. */
+      setOverlays: function (S) { apply(S); },
+      /** Show the planes of one peak ([h, k, l]) or none (null), in the XRD tab only. */
+      setPlanes: function (hkl) { rayKey = hkl && S.build === 'xrd' ? hkl.join() : ''; apply(S); },
+      repaint: function () { Object.keys(decor).forEach(function (k) { decor[k].obj.userData.repaint(); }); apply(S, true); },
+      update: function () { drawAtoms(); drawDecor(); },
+      /** What is on screen now, for tests. */
+      look: function () {
+        var shown = atoms.filter(function (t) { return t.now[0] > 0.004; });
+        return {
+          atoms: shown.length, faint: shown.filter(function (t) { return t.now[0] < 0.995; }).length, spread: spread.now[0], waiting: arms.filter(function (t) { return t.next; }).length,
+          arms: arms.filter(function (t) { return t.now[0] > 0.004; }).length, pink: arms.filter(function (t) { return t.pink && t.now[0] > 0.004 && t.now[2] > 0.05; }).length, dots: dots.mesh.count, decor: Object.keys(decor).sort().join(' '),
+          sum: atoms.concat(arms).reduce(function (s, t) { return t.now[0] > 0.004 ? s + t.now.reduce(function (x, y, i) { return x + (i + 1) * y; }, 0) : s; }, 0)
+        };
       }
     };
+    view.set(S);
+    return view;
   };
 
   VIEWS.band = function () {
@@ -599,11 +837,13 @@
   };
 
   /* ---------- camera and lifecycle ---------- */
-  /** Glides to a new view. Distances are for a wide window and grow on narrow ones so the model still fits. */
-  function aim(pos, target) {
+  /** Glides to a new view, around the model instead of through it. A new call starts from wherever the camera is. Distances are for a wide window and grow on narrow ones so the model still fits. */
+  function aim(pos, target, secs) {
     var fit = Math.max(1, 1.25 / camera.aspect), t = new THREE.Vector3(target[0], target[1], target[2]);
     var to = new THREE.Vector3(pos[0], pos[1], pos[2]).sub(t).multiplyScalar(fit).add(t);
-    flight = { from: camera.position.clone(), to: to, tFrom: controls.target.clone(), tTo: t, k: view ? 0 : 1 };
+    var turn = function (p, c) { return new THREE.Spherical().setFromVector3(p.clone().sub(c)); }, a = turn(camera.position, controls.target), b = turn(to, t);
+    b.theta = a.theta + Math.atan2(Math.sin(b.theta - a.theta), Math.cos(b.theta - a.theta));   // the short way round
+    flight = { from: a, to: b, tFrom: controls.target.clone(), tTo: t, k: view && !calm.matches ? 0 : 1, secs: secs || 1.1 };
     camera.up.set(0, 1, 0);
   }
 
@@ -620,6 +860,7 @@
 
   function show(name, S) {
     // Build the new view before the old one goes: nothing is blank in between, and the compiled shaders are kept.
+    if (name === shown && view.set) { view.set(S); return view; }   // it moves to the new state by itself
     var old = view; kept = name === shown ? reached + 2.5 : 0; reached = 0; shown = name;
     scene.fog = null; fade = 0;
     view = VIEWS[name](S);
@@ -665,9 +906,10 @@
     clock += dt;
     if (view) view.update(dt);
     if (flight) {
-      flight.k = Math.min(1, flight.k + dt / 1.1);
-      var s = smooth(flight.k);
-      camera.position.lerpVectors(flight.from, flight.to, s); controls.target.lerpVectors(flight.tFrom, flight.tTo, s);
+      flight.k = Math.min(1, flight.k + dt / flight.secs);
+      var s = easeInOut(flight.k), mix = function (k) { return flight.from[k] + (flight.to[k] - flight.from[k]) * s; };
+      controls.target.lerpVectors(flight.tFrom, flight.tTo, s);
+      camera.position.setFromSpherical(new THREE.Spherical(mix('radius'), mix('phi'), mix('theta'))).add(controls.target);
       if (flight.k >= 1) flight = null;
     }
     controls.update();

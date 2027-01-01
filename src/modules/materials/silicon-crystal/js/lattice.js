@@ -72,6 +72,19 @@
     return out;
   }
 
+  /** All four bond halves of every atom, as { atom, dir, to }: dir is a unit vector, `to` the atom at the other end, or -1 when it is not in the piece. */
+  function arms(crystal) {
+    var index = {}, out = [], s = 1 / Math.sqrt(3);
+    crystal.atoms.forEach(function (at) { index[at.q.join()] = at.id; });
+    crystal.atoms.forEach(function (at) {
+      TETRA.forEach(function (d) {
+        var v = d.map(function (c) { return at.sub === 'A' ? c : -c; }), to = index[v.map(function (c, k) { return at.q[k] + c; }).join()];
+        out.push({ atom: at.id, dir: v.map(function (c) { return c * s; }), to: to === undefined ? -1 : to });
+      });
+    });
+    return out;
+  }
+
   /** A ball of crystal centred on an atom. */
   function ball(a, radius) {
     var r = Math.ceil(radius / (a / 4)) + 1;
@@ -189,5 +202,5 @@
     return best;
   }
 
-  root.SiliconLattice = { build: build, block: block, openBonds: openBonds, cellVoids: cellVoids, cutCell: cutCell, hklPlanes: hklPlanes, ball: ball, tetrahedron: tetrahedron, cellShare: cellShare, nearestAtom: nearestAtom, nearestBond: nearestBond };
+  root.SiliconLattice = { build: build, block: block, openBonds: openBonds, arms: arms, cellVoids: cellVoids, cutCell: cutCell, hklPlanes: hklPlanes, ball: ball, tetrahedron: tetrahedron, cellShare: cellShare, nearestAtom: nearestAtom, nearestBond: nearestBond };
 })(typeof window !== 'undefined' ? window : globalThis);

@@ -35,6 +35,10 @@ check('4 empty voids, each 2.35 A from 4 atoms, with no atom inside', vo.empty.l
 }));
 const key = (p) => p.map((v) => v.toFixed(2)).join();
 const wide = L.block(a, 5), at5 = {}; wide.atoms.forEach((x) => { at5[key(x.pos)] = x; });
+const whole = L.build({ a, lo: [0, 0, 0], hi: [12, 12, 12], center: [6, 6, 6] }), halves = L.arms(whole);
+check('bond halves: 4 per atom, in pairs that point at each other, the rest open', halves.length === 4 * whole.atoms.length && halves.filter((x) => x.to < 0).length === L.openBonds(whole).length &&
+  halves.every((x) => x.to < 0 || halves.some((y) => y.atom === x.to && y.to === x.atom && y.dir.every((v, k) => Math.abs(v + x.dir[k]) < 1e-9))));
+check('the middle cell of the supercell is the unit cell', cell.atoms.every((x) => whole.atoms.some((y) => y.pos.every((v, k) => Math.abs(v - x.pos[k]) < 1e-9))));
 const open = L.openBonds(cell);
 check('each unit cell atom points its 4 bonds at the same places as in a large crystal', cell.atoms.every((x) => {
   const ends = x.bonds.map((i) => cell.atoms[cell.bonds[i].a === x.id ? cell.bonds[i].b : cell.bonds[i].a].pos)

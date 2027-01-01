@@ -2,6 +2,14 @@
 
 Newest first. Each entry says what changed, why, and what not to undo. Add one for every behavior change (see `AGENTS.md`). Hashes are git commits.
 
+## 2027-01-01: One moving crystal, and sizes on the tetrahedron
+
+- The Crystal step no longer rebuilds its 3D view when you switch tab, plane or option. All four tabs share one crystal, and every atom and bond moves from where it is to where it belongs. Cut-away atoms fade, the plane glides in along its normal, and then the dangling bonds grow out of the surface. The outer 26 cells come and go around a unit cell that stays put. The camera moves with it in half a second.
+- Each atom starts from its current state, so fast clicking cannot queue up or leave anything behind. Do not replace this with timers or a second copy of the crystal.
+- Tetrahedron shows its three numbers in the picture: the 109.5° arc, 2.35 Å beside a bond and 3.84 Å on an edge. A card under the intro lists them, with 4 shared valence electrons per atom. There is no switch for this, on purpose.
+- The note on motion uses the owner's wording, plus one sentence: heat is not what moves the electrons.
+- The cut-away part is fainter than before (about 15% to 20%).
+
 ## 2027-01-01: Steady tab row, XRD in the supercell, and why things move
 
 - The tab row of the Crystal step now sits right under the heading, above the intro text, so it stays in one place for every tab.
