@@ -1,4 +1,4 @@
-# Short links for Cloudflare. Keep in step with vercel.json and dev-server.js.
+# Short links for Cloudflare. Keep in step with dev-server.js.
 /inverter /src/modules/transistors/cmos/cmos-inverter/ 302
 /inverter/ /src/modules/transistors/cmos/cmos-inverter/ 302
 /nand /src/modules/transistors/cmos/cmos-nand/ 302

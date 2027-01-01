@@ -2,7 +2,6 @@
 .git
 .gitignore
 .assetsignore
-.vercelignore
 .wrangler
 .env
 .env.*
@@ -14,7 +13,6 @@ scripts
 dev-server.js
 package.json
 package-lock.json
-vercel.json
 wrangler.jsonc
 AGENTS.md
 CHANGELOG.md

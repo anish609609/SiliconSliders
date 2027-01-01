@@ -10,7 +10,7 @@ SiliconSliders/
 ├── favicon.ico                 # Browser tab icon (16, 32, 48 px)
 ├── CHANGELOG.md                # What changed, why, and what not to undo
 ├── 404.html                    # Not-found page for Cloudflare
-├── _redirects                  # Short links on Cloudflare, same list as vercel.json
+├── _redirects                  # Short links on Cloudflare
 ├── wrangler.jsonc              # Cloudflare settings (static files only)
 ├── .assetsignore               # Files Cloudflare does not publish
 ├── dev-server.js               # Local static server and short links
@@ -43,7 +43,7 @@ SiliconSliders/
 
 - **Change History:** Read `CHANGELOG.md` before changing a module's physics or visuals. Every behavior change adds an entry there and updates, in the same commit, that module's `MAP.md`, `README.md` (if it has one) and the hand-written `THEORY` tab text in its `index.html`. The physics PDF updates itself from `MODEL_SPEC`; the Theory tab does not.
 - **Site Icon:** Every page `<head>` carries three icon links right after `<title>`: `favicon.ico`, `src/shared/icons/icon-192.png` and `src/shared/icons/apple-touch-icon.png`. Copy them into each new module page and use relative paths (`../`), so they also work on `file://`.
-- **Short Links & Hosting:** Short links such as `/diode` live in three places: `_redirects` (Cloudflare), `vercel.json` (Vercel) and `dev-server.js` (local). Change all three together. Cloudflare needs no build step: it publishes the repo root, minus the files in `.assetsignore`.
+- **Short Links & Hosting:** Short links such as `/diode` live in two places: `_redirects` (Cloudflare) and `dev-server.js` (local). Change both together. Cloudflare needs no build step: it publishes the repo root, minus the files in `.assetsignore`.
 - **Verify on older Node:** `npm run verify` needs a Node version that runs `.ts` files directly. If it fails with `ERR_UNKNOWN_FILE_EXTENSION` (seen on v22.16.0), run `node --experimental-strip-types scripts/verify-devices.ts`.
 - **Verification Gate:** Always run `npm run verify` (`scripts/verify-devices.ts`) after code changes and fix all failures before completing a task.
 - **License & Stack:** Apache-2.0 (`LICENSE`). Zero-bundler browser globals (`THREE` r128, `OrbitControls`, `window.*`), except `oxidation/` (React 18 + Babel standalone + Tailwind CDN) and `materialPalette.js` / `layerHighlight.ts` (ESM + `globalThis` registration).
