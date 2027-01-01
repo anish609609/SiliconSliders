@@ -189,7 +189,7 @@ function stopBuildAnimation(restoreAll) {
     var extra = topbarTourBtn.querySelector('.play-extra');
     if (label) label.textContent = 'FAB';
     if (extra) extra.innerHTML = '&nbsp;STEPS';
-    topbarTourBtn.title = 'Watch step-by-step 3D fabrication sequence with AI Voice Tutor';
+    topbarTourBtn.title = 'Watch step-by-step 3D fabrication sequence';
     topbarTourBtn.setAttribute('aria-label', 'Run 3D Fabrication Steps');
   }
 

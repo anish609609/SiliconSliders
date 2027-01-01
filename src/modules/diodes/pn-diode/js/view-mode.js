@@ -156,9 +156,6 @@ function setViewMode(mode) {
   var btnResetCam = document.getElementById('btn-reset-cam');
   if (btnResetCam) btnResetCam.style.display = isLayout ? '' : 'none';
 
-  var vaLauncher = document.getElementById('va-launcher-btn');
-  if (vaLauncher) vaLauncher.style.display = isTheory ? 'none' : '';
-
   if (isSchematic || isTheory) {
     if (typeof hidePopover === 'function') hidePopover();
     var pop = document.getElementById('popover');

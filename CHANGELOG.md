@@ -2,6 +2,13 @@
 
 Newest first. Each entry says what changed, why, and what not to undo. Add one for every behavior change (see `AGENTS.md`). Hashes are git commits.
 
+## 2027-01-01: AI voice tutor removed
+
+- Removed the Sarvam AI voice tutor from all 7 pages that had it (PN diode, 4 MOSFETs, CMOS inverter, NAND2): the microphone button, the chat panel, the API key window, `js/voice-assistant.js`, and every `api/` folder.
+- The fabrication steps, guided tour, inspector and Theory tabs work as before. None of them used the tutor.
+- The site now has no server code and needs no API key. `dev-server.js` only serves files and short links.
+- The owner decided this. Do not add the tutor back unless they ask. Older entries below that mention it describe the site at that time.
+
 ## 2026-12-31: YouTube and Instagram links
 
 - The homepage footer now links to `https://www.youtube.com/@SiliconSliders` and `https://www.instagram.com/siliconsliders/`, left of the GitHub link. Each has an icon and a name. Module pages are unchanged.

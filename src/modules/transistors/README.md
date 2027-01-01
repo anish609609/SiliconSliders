@@ -65,7 +65,7 @@ Every 3D transistor layout is constructed using an authentic 8-layer lithography
 - **Schematic Cross-Probing:** 2D circuit schematic view where clicking any MOSFET or net cross-highlights its 3D counterpart in the layout viewport.
 
 ### 4. Step-by-Step 3D Fabrication Tour
-Each module includes an automated `[▶ PLAY TOUR]` feature animating the layer-by-layer deposition and lithography sequence from bare wafer substrate to top metallization, with synchronized Sarvam AI voice narration.
+Each module includes an automated `[▶ PLAY TOUR]` feature animating the layer-by-layer deposition and lithography sequence from bare wafer substrate to top metallization. It runs offline.
 
 ---
 

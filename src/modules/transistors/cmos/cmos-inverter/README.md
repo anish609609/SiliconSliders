@@ -2,7 +2,7 @@
 
 # CMOS Inverter — Physical Layout & Fabrication CAD Viewer
 
-An interactive, CAD/EDA-style 3D semiconductor layout viewer and fabrication tour of a physical CMOS inverter cell, built with [Three.js](https://threejs.org/) and powered by **Sarvam AI Bulbul v4 Flash** for real-time multilingual voice tutoring.
+An interactive, CAD/EDA-style 3D semiconductor layout viewer and fabrication tour of a physical CMOS inverter cell, built with [Three.js](https://threejs.org/).
 
 Designed to feel like opening an advanced semiconductor layout editor and zooming into a single standard cell — not an abstract schematic diagram, but an actual physical CMOS layout featuring substrate, wells, SDE/LDD extensions, high-K metal gate stack, polysilicon, tungsten contacts, and Metal-1 routing, all as real 3D geometry you can orbit, explode, section-scrub, and inspect.
 
@@ -22,28 +22,18 @@ Designed to feel like opening an advanced semiconductor layout editor and zoomin
   - **Metal-1 Routing**: VDD rail, GND rail, IN gate feed, and shared drain OUT spine.
 - **$\lambda$ (Lambda) Design-Rule Scaling**: Select scalable process nodes ($1000\,\text{nm}$ down to $16\,\text{nm}$) to view true physical dimensions in nanometers/micrometers based on Mead–Conway style design rules.
 
-### 🎙️ 2. AI Voice Tutor (Powered by Sarvam AI Bulbul v4 Flash)
-- **Interactive Multi-Language Voice Assistant**: Ask contextual questions via voice or text and receive natural spoken explanations.
-- **Multilingual Support**: Real-time speech synthesis in **English (`en-IN`)**, **Hindi (`hi-IN`)**, and **Telugu (`te-IN`)**.
-- **Voice Personas**: Choose from tailored personas including Aparna (EdTech Tutor / Companion), Shubh (Conversational), Ritu (Casual), and Kavitha (Narration).
-- **Context-Aware Prompt Injection**: Automatically injects currently selected component properties, doping profiles, electrical roles, $\lambda$ dimensions, and circuit logic states into queries.
-- **Live Waveform Visualizer & Speech Recognition**: Integrated Web Speech API microphone input with silence debounce, audio playback queue, and dynamic frequency visualizer bars.
-- **Privacy-First Client API Management**: Enter your own Sarvam AI subscription key stored locally with optional auto-delete on session exit. Zero backend storage or transmission.
-
-### 🎬 3. Step-by-Step 3D Fabrication Tour (`[▶ PLAY TOUR]`)
+### 🎬 2. Step-by-Step 3D Fabrication Tour (`[▶ PLAY TOUR]`)
 - **Cinematic Lithography Drop-In Assembly**: Watch the inverter get built layer-by-layer from bare silicon substrate to top-level metal interconnects.
-- **Event-Driven Audio Synchronization**: Synchronized with Sarvam AI voiceovers using HTML5 `Audio.onended` events (no fixed timers, zero mid-sentence cutoffs).
-- **Zero-Lag Background Pre-Fetching**: Pre-fetches subsequent narration steps while the current step plays to eliminate network delays.
 - **Interactive Playback Controls**: Full support for `[▶ PLAY]`, `[⏸ PAUSE]`, `[▶ RESUME]`, and `[↺ REPLAY]`.
 - **Synchronized UI Highlight**: Dynamically updates the Architecture Tree, checks Layer Visibility, and loads the Property Inspector at each stage.
 - **Clean Focus Mode**: Automatically suppresses flow arrows and drawer toggles during playback for an unobstructed visual experience.
 
-### 🕹️ 4. View Controls, 3-Axis Explode & Scrubbing
+### 🕹️ 3. View Controls, 3-Axis Explode & Scrubbing
 - **Independent 3-Axis Explode**: Separate sliders for **EXPLODE X**, **EXPLODE Y**, and **EXPLODE Z** to expand the cell along any axis without clipping out of view.
 - **Real-Time 3-Axis Section Scrub**: Dynamic clipping planes (**SCRUB X**, **SCRUB Y**, **SCRUB Z**) to cut into the 3D model and reveal internal cross-sections.
 - **Physical Layout ⇄ Schematic View**: Interactive transistor-level schematic overlay (PMOS bubble, NMOS gate, nets) with bidirectional cross-probing back into 3D geometry.
 
-### ⚡ 5. Logic State & Conduction Simulation
+### ⚡ 4. Logic State & Conduction Simulation
 - **Three Input States**:
   - `IN = 0`: PMOS ON, NMOS OFF $\rightarrow$ Output pulled HIGH to VDD.
   - `IN = 1`: PMOS OFF, NMOS ON $\rightarrow$ Output pulled LOW to GND.
@@ -51,7 +41,7 @@ Designed to feel like opening an advanced semiconductor layout editor and zoomin
 - **Animated Flow Particles**: Switch between **Conventional Current** and **Electron Flow** directions along conducting channels.
 - **Live Status Badge**: Real-time HUD showing terminal voltages, transistor operating states, and inverter truth tables.
 
-### 🎨 6. Dark / Light EDA Theme Engine
+### 🎨 5. Dark / Light EDA Theme Engine
 - **CAD Dark Mode**: Default sleek obsidian theme optimized for EDA visualization.
 - **High-Contrast Light Mode**: Clean, bright theme with adaptive wireframes and canvas grid contrast.
 - Remembers preferences via `localStorage` and respects system `prefers-color-scheme`.
@@ -75,17 +65,6 @@ python -m http.server 8000
 Open `http://localhost:8000` in your browser.
 
 > **Dependencies**: [Three.js](https://threejs.org/) (r128) and `OrbitControls` are loaded automatically via CDN.
-
----
-
-## 🔑 Sarvam AI Voice Assistant Setup
-
-To enable the AI Voice Tutor and narration during the fabrication tour:
-1. Sign up or log in at [https://dashboard.sarvam.ai](https://dashboard.sarvam.ai).
-2. Go to **API Keys** and generate an API subscription key.
-3. Click the **AI Voice Tutor FAB** (microphone button at bottom-right) or `[▶ PLAY TOUR]`.
-4. Paste your API key into the modal and click **Save & Test Voice**.
-5. *Privacy Assurance*: Keys are stored exclusively in your browser's `localStorage` and deleted automatically on tab close if "session-only" is selected.
 
 ---
 
@@ -125,8 +104,7 @@ cmos_inverter_CAD/
 │   ├── view-mode.js              # Physical 3D Layout ⇄ 2D Schematic view mode switcher
 │   ├── logic-state.js            # Circuit state machine (IN = 0, 1, OFF) and truth table HUD
 │   ├── flow.js                   # Animated current and electron flow curves & markers
-│   ├── build-anim.js             # Fabrication tour runner, drop-in tweens, and Sarvam audio sync
-│   ├── voice-assistant.js        # Sarvam AI Voice Tutor widget, STT/TTS engine, and API modal
+│   ├── build-anim.js             # Fabrication tour runner and drop-in tweens
 │   ├── render-loop.js            # Central requestAnimationFrame render & animation tick loop
 │   └── main.js                   # Initialization, responsive drawer toggles, and event binding
 └── README.md                     # Comprehensive documentation

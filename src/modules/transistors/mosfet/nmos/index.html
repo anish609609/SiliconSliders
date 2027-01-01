@@ -93,18 +93,10 @@
           <path d="M21 12.79A9 9 0 1 1 11.21 3 7 7 0 0 0 21 12.79z"></path>
         </svg>
       </button>
-      <button class="tbtn icon-btn" id="va-launcher-btn" title="AI Voice Tutor (Sarvam Voice)" aria-label="Open AI Voice Tutor">
-        <svg class="va-topbar-mic-icon" viewBox="0 0 24 24" width="14" height="14" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
-          <path d="M12 1a3 3 0 0 0-3 3v8a3 3 0 0 0 6 0V4a3 3 0 0 0-3-3z"></path>
-          <path d="M19 10v2a7 7 0 0 1-14 0v-2"></path>
-          <line x1="12" y1="19" x2="12" y2="23"></line>
-          <line x1="8" y1="23" x2="16" y2="23"></line>
-        </svg>
-      </button>
       <button class="tbtn tbtn-guided-tour" id="btn-guided-tour" title="Interactive UI Guided Tour" aria-label="Start Interactive UI Guided Tour">
         <span class="tour-q-icon" aria-hidden="true">?</span><span class="tour-btn-text">&nbsp;Tour</span>
       </button>
-      <button class="tbtn tbtn-play-tour" id="btn-build-anim" title="Watch step-by-step 3D fabrication sequence with AI Voice Tutor" aria-label="Run 3D Fabrication Steps">
+      <button class="tbtn tbtn-play-tour" id="btn-build-anim" title="Watch step-by-step 3D fabrication sequence" aria-label="Run 3D Fabrication Steps">
         <span class="play-icon">▶</span>
         <span class="play-label">FAB</span><span class="play-extra">&nbsp;STEPS</span>
       </button>
@@ -850,98 +842,6 @@
 
 
 
-      <!-- AI Voice Assistant Widget (Sarvam Bulbul v4 Flash) -->
-      <div id="voice-assistant-widget" class="va-widget minimized">
-        <div class="va-header">
-          <div class="va-header-title">
-            <svg class="va-pulse-icon" viewBox="0 0 24 24" width="14" height="14" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
-              <path d="M12 1a3 3 0 0 0-3 3v8a3 3 0 0 0 6 0V4a3 3 0 0 0-3-3z"></path>
-              <path d="M19 10v2a7 7 0 0 1-14 0v-2"></path>
-              <line x1="12" y1="19" x2="12" y2="23"></line>
-              <line x1="8" y1="23" x2="16" y2="23"></line>
-            </svg>
-            <b>AI VOICE TUTOR</b>
-            <span class="va-badge">bulbul:v4-flash</span>
-          </div>
-          <div class="va-header-controls">
-            <div class="va-visualizer" id="va-visualizer" title="Audio waveform">
-              <span class="bar"></span>
-              <span class="bar"></span>
-              <span class="bar"></span>
-              <span class="bar"></span>
-              <span class="bar"></span>
-            </div>
-            <button class="va-hdr-btn" id="va-btn-settings" title="Sarvam API Key Settings" aria-label="API Key Settings">
-              <svg viewBox="0 0 24 24" width="13" height="13" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="12" cy="12" r="3"></circle><path d="M19.4 15a1.65 1.65 0 0 0 .33 1.82l.06.06a2 2 0 1 1-2.83 2.83l-.06-.06a1.65 1.65 0 0 0-1.82-.33 1.65 1.65 0 0 0-1 1.51V21a2 2 0 1 1-4 0v-.09A1.65 1.65 0 0 0 9 19.4a1.65 1.65 0 0 0-1.82.33l-.06.06a2 2 0 1 1-2.83-2.83l.06-.06a1.65 1.65 0 0 0 .33-1.82 1.65 1.65 0 0 0-1.51-1H3a2 2 0 1 1 0-4h.09A1.65 1.65 0 0 0 4.6 9a1.65 1.65 0 0 0-.33-1.82l-.06-.06a2 2 0 1 1 2.83-2.83l.06.06a1.65 1.65 0 0 0 1.82.33H9a1.65 1.65 0 0 0 1-1.51V3a2 2 0 1 1 4 0v.09a1.65 1.65 0 0 0 1 1.51 1.65 1.65 0 0 0 1.82-.33l.06-.06a2 2 0 1 1 2.83 2.83l-.06.06a1.65 1.65 0 0 0-.33 1.82V9a1.65 1.65 0 0 0 1.51 1H21a2 2 0 1 1 0 4h-.09a1.65 1.65 0 0 0-1.51 1z"></path></svg>
-            </button>
-            <button class="va-hdr-btn" id="va-btn-minimize" title="Minimize assistant" aria-label="Minimize">─</button>
-            <button class="va-hdr-btn" id="va-btn-close" title="Close assistant" aria-label="Close">&times;</button>
-          </div>
-        </div>
-
-        <div class="va-context-bar">
-          <div class="va-ctx-line">
-            <span class="va-ctx-tag">CONTEXT</span>
-            <span class="va-ctx-val" id="va-ctx-val">None (Full Layout)</span>
-          </div>
-          <div class="va-ctx-state" id="va-ctx-state">VGS=1.0V (ON)</div>
-        </div>
-
-        <div class="va-settings-row">
-          <div class="va-setting-group">
-            <label for="va-lang-select">LANGUAGE</label>
-            <select id="va-lang-select" class="va-select">
-              <option value="en-IN" selected>English (en-IN)</option>
-              <option value="hi-IN">हिन्दी (hi-IN)</option>
-              <option value="te-IN">తెలుగు (te-IN)</option>
-            </select>
-          </div>
-          <div class="va-setting-group">
-            <label for="va-speaker-select">PERSONA</label>
-            <select id="va-speaker-select" class="va-select">
-              <option value="aparna_en_edtech" selected>Aparna (EdTech Tutor)</option>
-              <option value="aparna_en_companion">Aparna (Companion)</option>
-            </select>
-          </div>
-        </div>
-
-        <div class="va-status-bar">
-          <div class="va-status-pill ready" id="va-status-pill">
-            <span class="va-status-dot"></span>
-            <span class="va-status-text" id="va-status-text">AI Tutor Ready</span>
-          </div>
-          <div class="va-status-actions">
-            <button class="va-play-btn" id="va-btn-play" title="Play / Pause narration" disabled>▶ Play</button>
-            <button class="va-stop-btn" id="va-btn-stop" title="Stop audio playback" disabled>⏹ Stop</button>
-          </div>
-        </div>
-
-        <div class="va-chips-scroll">
-          <button class="va-chip" id="va-chip-selected" style="display:none;" data-q="">Explain Selected</button>
-          <button class="va-chip" data-q="Explain electron inversion in NMOS channel.">Channel Inversion</button>
-          <button class="va-chip" data-q="Why are N-SDE and LDD extensions needed?">SDE / LDD role</button>
-          <button class="va-chip" data-q="Explain threshold voltage VTH and body effect.">Threshold VTH</button>
-          <button class="va-chip" data-q="What is the role of High-k HfO2 gate dielectric?">High-k Gate</button>
-        </div>
-
-        <div class="va-response-area" id="va-response-area">
-          <div class="va-msg va-msg-ai">
-            <div class="va-msg-header">Sarvam AI Tutor</div>
-            <div class="va-msg-body">
-              Welcome to the NMOS AI Voice Tutor! Ask any question about VLSI layout, lambda design rules, or transistor physics. Click any layer in 3D to ask contextual questions in English, Hindi, or Telugu.
-            </div>
-          </div>
-        </div>
-
-        <div class="va-input-row">
-          <input type="text" id="va-input-text" placeholder="Ask about NMOS physics or layout..." autocomplete="off">
-          <button id="va-btn-mic" class="va-mic-btn" title="Voice Input (Mic)">
-            <svg viewBox="0 0 24 24" width="14" height="14" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 1a3 3 0 0 0-3 3v8a3 3 0 0 0 6 0V4a3 3 0 0 0-3-3z"></path><path d="M19 10v2a7 7 0 0 1-14 0v-2"></path><line x1="12" y1="19" x2="12" y2="23"></line><line x1="8" y1="23" x2="16" y2="23"></line></svg>
-          </button>
-          <button id="va-btn-send" class="va-send-btn" title="Ask and listen">Ask &amp; Speak</button>
-        </div>
-      </div>
-
     </div>
 
   </div>
@@ -984,79 +884,6 @@
     </div>
   </div>
 
-  <!-- Interactive Sarvam AI API Key Modal (Exact Parity with CMOS Inverter) -->
-  <div id="va-key-modal" class="va-modal-backdrop" style="display: none;" role="dialog" aria-modal="true" aria-labelledby="va-modal-title">
-    <div class="va-modal-card">
-      <div class="va-modal-header">
-        <div class="va-modal-title">
-          <h3 id="va-modal-title">Sarvam AI API Key Required</h3>
-        </div>
-        <button class="va-modal-close" id="va-modal-close-btn" aria-label="Close modal">&times;</button>
-      </div>
-
-      <div class="va-modal-body">
-        <p class="va-modal-desc">
-          To enable live 3D NMOS voice tutoring, interactive transistor physics Q&amp;A, and step-by-step fabrication audio narration, connect your personal Sarvam AI API subscription key.
-        </p>
-
-        <div class="va-modal-steps">
-          <div class="va-step-item">
-            <span class="va-step-num">1</span>
-            <span>Sign in or create a free account at <a href="https://dashboard.sarvam.ai" target="_blank" rel="noopener noreferrer" class="va-link">https://dashboard.sarvam.ai ↗</a></span>
-          </div>
-          <div class="va-step-item">
-            <span class="va-step-num">2</span>
-            <span>Navigate to <b>API Keys</b> in the dashboard and create a new API subscription key.</span>
-          </div>
-          <div class="va-step-item">
-            <span class="va-step-num">3</span>
-            <span>Paste your key below and click <b>Save &amp; Test Voice</b> to verify and start listening.</span>
-          </div>
-        </div>
-
-        <div class="va-modal-privacy-callout">
-          <span class="va-privacy-badge">Privacy Guarantee</span>
-          <p>
-            Your API key will <b>not be used by us</b> — it is stored securely on your local device and used directly to communicate with Sarvam AI. It will be deleted after you exit the session. We never save, store, or transmit your credentials to our servers.
-          </p>
-        </div>
-
-        <div class="va-modal-field">
-          <label for="va-input-apikey">SARVAM API SUBSCRIPTION KEY</label>
-          <div class="va-input-group">
-            <input type="password" id="va-input-apikey" placeholder="Paste your Sarvam API subscription key (sk_...)" autocomplete="off" spellcheck="false">
-            <button type="button" id="va-btn-toggle-key-visibility" class="va-eye-btn" title="Toggle visibility" aria-label="Toggle password visibility">
-              <svg class="eye-icon eye-show" viewBox="0 0 24 24" width="16" height="16" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
-                <path d="M1 12s4-8 11-8 11 8 11 8-4 8-11 8-11-8-11-8z"></path>
-                <circle cx="12" cy="12" r="3"></circle>
-              </svg>
-              <svg class="eye-icon eye-hide" viewBox="0 0 24 24" width="16" height="16" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" style="display:none;">
-                <path d="M17.94 17.94A10.07 10.07 0 0 1 12 20c-7 0-11-8-11-8a18.45 18.45 0 0 1 5.06-5.94M9.9 4.24A9.12 9.12 0 0 1 12 4c7 0 11 8 11 8a18.5 18.5 0 0 1-2.16 3.19m-6.72-1.07a3 3 0 1 1-4.24-4.24"></path>
-                <line x1="1" y1="1" x2="23" y2="23"></line>
-              </svg>
-            </button>
-          </div>
-          <div id="va-key-status-msg" class="va-field-msg" style="display:none;"></div>
-        </div>
-
-        <div class="va-modal-options">
-          <label class="va-checkbox-label">
-            <input type="checkbox" id="va-chk-session-only" checked>
-            <span>Delete API key when exiting session (on browser/tab close)</span>
-          </label>
-        </div>
-      </div>
-
-      <div class="va-modal-footer">
-        <button id="va-modal-clear-btn" class="va-btn-secondary" style="display:none;">Clear Key</button>
-        <div class="va-footer-right">
-          <button id="va-modal-cancel-btn" class="va-btn-cancel">Cancel</button>
-          <button id="va-modal-save-btn" class="va-btn-primary">Save &amp; Test Voice</button>
-        </div>
-      </div>
-    </div>
-  </div>
-
 </div>
 
 <!-- Scripts in exact load order -->
@@ -1079,7 +906,6 @@
 <script src="js/build-anim.js"></script>
 <script src="js/render-loop.js"></script>
 <script src="js/main.js"></script>
-<script src="js/voice-assistant.js"></script>
 <script src="../../../../shared/js/guided-tour.js"></script>
 
 </body>

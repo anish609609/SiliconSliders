@@ -21,8 +21,6 @@
 - `js/render-loop.js` -> Main render tick (`renderTick`), bulk-carrier pulse (`updateSubGateCarriers`), active-pulse loop (`updateActivePulse`), and `layerColorOf`.
 - `js/theme.js` -> Theme key sync (`applyTheme`, `toggleTheme`, `THEME_COLOR_FALLBACKS`, `setAllThemeKeys`).
 - `js/main.js` -> Workbench drag-resize (`initWorkbenchResize`, `toggleWorkbench`), camera hint, `initMainUi`, and `resetAll` (restores default `'balanced'` geometry and `Show Bulk Carriers` OFF).
-- `js/voice-assistant.js` -> Browser client for Sarvam AI voice tutoring and audio playback.
-- `api/voice-assistant.js` -> Node/serverless proxy handler for Sarvam AI chat and TTS.
 
 ## Key Symbols
 

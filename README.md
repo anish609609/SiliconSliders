@@ -30,7 +30,6 @@ Silicon Sliders is organized around four foundational pillars of microelectronic
 1. **Exploring Transistor Structures & Base Circuits (`src/modules/transistors/`)**
    - Interactive 3D physical layouts of standard logic cells (CMOS Inverter, CMOS 2-Input NAND).
    - High-K Metal Gate (HKMG) stacks ($HfO_2 / SiO_2$), lightly doped drain (SDE/LDD) extensions, Gaussian doping tubs, Euler-path polysilicon routing, and Mead–Conway $\lambda$ process-node scaling ($1000\,\text{nm} \rightarrow 16\,\text{nm}$).
-   - Integrated with Sarvam AI multilingual voice tutoring (English, Hindi, Telugu).
 
 2. **Semiconductor Process Engineering (`src/modules/processes/`)**
    - Fab unit process simulations starting with **Thermal Oxidation** (Deal-Grove kinetics).
@@ -54,7 +53,7 @@ Silicon Sliders is organized around four foundational pillars of microelectronic
 ```text
 SiliconSliders/
 ├── index.html                           # Silicon Sliders Homepage (Lightweight Landing Hub)
-├── server.js                            # Unified Node.js Server (static file server + Sarvam API proxy)
+├── dev-server.js                        # Local Node.js server (static files and short links)
 ├── package.json                         # Unified package scripts (npm start, npm dev)
 ├── CHANGELOG.md                         # Change history: what changed and why
 ├── README.md                            # Platform Master Documentation (This file)
@@ -73,8 +72,7 @@ SiliconSliders/
 │       │   └── pn-diode/                # 3D PN Junction Diode CAD viewer, band diagram, depletion & breakdown
 │       │       ├── index.html           # CAD viewport, 3-tab graphs, 2D schematic & theory overlay (PDF spec)
 │       │       ├── css/style.css        # EDA dark/light theme, filled slider tracks & param info modal
-│       │       ├── js/*.js              # Modular 3D geometry, Poisson physics (MODEL_SPEC), band diagram & param info
-│       │       └── api/voice-assistant.js
+│       │       └── js/*.js              # Modular 3D geometry, Poisson physics (MODEL_SPEC), band diagram & param info
 │       ├── transistors/                 # Pillar 1: Transistors & Base Circuits
 │       │   ├── README.md                # Pillar 1 Guide & Mead-Conway Design Rules
 │       │   ├── mosfet/                  # MOSFET Family (Discrete Transistors)
@@ -85,14 +83,12 @@ SiliconSliders/
 │       │       │   ├── index.html       # CAD viewport & HUD layout
 │       │       │   ├── README.md        # Comprehensive cell documentation
 │       │       │   ├── css/style.css    # EDA dark/light theme
-│       │       │   ├── js/*.js          # Modular Three.js geometry, logic & voice engine
-│       │       │   └── api/voice-assistant.js
+│       │       │   └── js/*.js          # Modular Three.js geometry & logic
 │       │       └── cmos-nand/           # 3D CMOS 2-Input NAND CAD viewer & tour
 │       │           ├── index.html       # CAD viewport & HUD layout
 │       │           ├── README.md        # Comprehensive cell documentation
 │       │           ├── css/style.css    # EDA dark/light theme
-│       │           ├── js/*.js          # Modular Three.js geometry, logic & voice engine
-│       │           └── api/voice-assistant.js
+│       │           └── js/*.js          # Modular Three.js geometry & logic
 │       │
 │       ├── processes/                   # Pillar 2: Semiconductor Process Engineering
 │       │   ├── README.md                # Pillar 2 Guide & 3-Stage Process Template
@@ -136,14 +132,14 @@ Because Silicon Sliders uses pure standard web technologies without bundlers or 
 - Or double-click `src/modules/transistors/cmos/cmos-inverter/index.html` directly off your disk.
 
 ### Option 2: Unified Node Server (Recommended)
-Running the unified Node server enables the local `/api/voice-assistant` proxy endpoint and automatic `.env` `SARVAM_API_KEY` resolution:
+Running the local Node server enables the short links below:
 
 ```bash
 # 1. Install optional dev dependencies (if any) or launch immediately:
 npm start
 
 # 2. Or launch using Node directly:
-node server.js
+node dev-server.js
 ```
 
 Open `http://localhost:3000` in your web browser.

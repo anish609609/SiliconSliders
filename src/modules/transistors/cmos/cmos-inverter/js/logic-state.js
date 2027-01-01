@@ -214,14 +214,6 @@ function applyLogicState() {
   if (mNmos) mNmos.textContent = st.nmosReg;
   if (mPmos) mPmos.textContent = st.pmosReg;
 
-  // Voice assistant context sync
-  var vaState = document.getElementById('va-ctx-state');
-  if (vaState) {
-    vaState.textContent = st.vin === 'off'
-      ? 'IN=OFF (High-Z)'
-      : ('IN=' + st.vin.toFixed(2) + 'V · OUT=' + st.vout.toFixed(2) + 'V · VM=' + st.vm.toFixed(2) + 'V');
-  }
-
   var regSeg = document.getElementById('region-preset-seg');
   if (regSeg) {
     var btns = regSeg.querySelectorAll('button');

@@ -464,9 +464,6 @@ function applyLogicState() {
   if (mWl) mWl.textContent = state.wlRatio.toFixed(2);
   if (mLeff) mLeff.textContent = state.leff.toFixed(1) + ' nm';
 
-  var vaCtx = document.getElementById('va-ctx-state');
-  if (vaCtx) vaCtx.textContent = 'VGS=' + vgsStr + ' · VSD=' + vsdStr + ' (' + region + ' · L=' + state.L + 'nm)';
-
   var schVgs = document.getElementById('sch-vgs-val');
   if (schVgs) schVgs.textContent = vgsStr;
 

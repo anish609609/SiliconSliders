@@ -317,11 +317,8 @@ function applyLogicState() {
     rebuildFlowCurves(ids, region, deltaL);
   }
 
-  // 9. Update Context for AI Voice Assistant and Inspector
+  // 9. Refresh Inspector
   if (typeof lastSelectedId !== 'undefined' && lastSelectedId) {
-    if (typeof window.updateVoiceAssistantContext === 'function') {
-      window.updateVoiceAssistantContext(lastSelectedId, idToInfo(lastSelectedId));
-    }
     if ((lastSelectedId === 'channel' || lastSelectedId === 'depletion') && typeof showInspector === 'function') {
       showInspector(lastSelectedId, idToInfo(lastSelectedId));
     }

@@ -2,9 +2,9 @@
 
 # CMOS 2-Input NAND Gate — Physical Layout & Fabrication CAD Viewer
 
-An interactive 3D standard-cell Semiconductor CAD & VLSI fabrication viewer for a **CMOS 2-Input NAND (`NAND2`, `OUT = !(A · B)`)** gate built with **Three.js (r128)** and an integrated **Sarvam AI Voice Tutor** powered by `sarvam-105b-conversations` and `bulbul:v4-flash` progressive 24 kHz PCM streaming audio.
+An interactive 3D standard-cell Semiconductor CAD & VLSI fabrication viewer for a **CMOS 2-Input NAND (`NAND2`, `OUT = !(A · B)`)** gate built with **Three.js (r128)**.
 
-Designed with **zero build step** and **zero frontend framework dependencies**—classic global scripts load cleanly whether opened directly over `file://` in a browser or served via `node server.js` (or deployed to Vercel).
+Designed with **zero build step** and **zero frontend framework dependencies**—classic global scripts load cleanly whether opened directly over `file://` in a browser or served from any static host.
 
 ---
 
@@ -18,23 +18,16 @@ Designed with **zero build step** and **zero frontend framework dependencies**�
 - **HKMG Dielectric Stack & Interconnects:** Interfacial thermal $\text{SiO}_2$ (`0.035` thickness) + ALD $\text{HfO}_2$ High-K gate dielectric (`0.035` thickness), 9 tapered CVD Tungsten (`W`) contact plugs, and planar zero-crossing brushed Metal-1 tracks (`VDD`, `GND`, `IN A`, `IN B`, `OUT`) featuring filleted corners, octagonal $5\lambda \times 5\lambda$ via landing pads, and $45^\circ$ chamfered T-junction brackets.
 - **Mead-Conway $\lambda$ Process Node Scaling:** Live scaling across `1000nm`, `350nm`, `130nm`, `90nm` (default), `45nm`, and `16nm` process nodes in the right-hand Property Inspector & $\lambda$ Rules drawer.
 
-### 2. AI Voice Tutor (Sarvam AI Bulbul v4 Flash)
-- **Multilingual Voice & Chat:** Switch dynamically between **English (`en-IN`)**, **Hindi (`hi-IN`)**, and **Telugu (`te-IN`)** with matched speaker personas (`aparna_en_edtech`, `aparna_en_companion`, `aparna_hi_customer`, `shubh_hi_customer`, `ritu_hi_customer`, `kavitha_te_narration`).
-- **Live CAD Context Injection:** Every prompt automatically includes the currently selected 3D component/layer, its Mead-Conway $\lambda$ design rules, and the live `NAND2` input/transistor/output state (`A`, `B`, `MP1`, `MP2`, `MN1`, `MN2`, `OUT`).
-- **Real-Time Audio & Speech Recognition:** Progressive 24 kHz linear16 PCM playback via Web Audio API with an animated 5-bar frequency waveform visualizer, quick-prompt chips, and browser Web Speech API microphone input (`STT`).
-- **Local Key Privacy:** API keys entered in the browser modal are stored only on your device (`localStorage`, with an optional session-only toggle) and sent solely to Sarvam AI directly or through `/api/voice-assistant`.
-
-### 3. Step-by-Step 3D Fabrication Tour (`[▶ PLAY TOUR]`)
+### 2. Step-by-Step 3D Fabrication Tour (`[▶ PLAY TOUR]`)
 - **8-Step Sequential Layer Drop-In:** Builds the NAND2 cell from bare `P-Substrate` up to `Metal-1` with a 700 ms cubic-out drop animation and smoothstep camera/target interpolation per step.
-- **Audio Lockstep & Background Prefetch:** Prefetches step `i + 1` TTS PCM audio in the background while step `i` narrates, synchronizing transitions on `AudioBufferSourceNode.onended` (with automatic fallback timing if no API key is configured).
 - **Focus Mode:** Automatically hides drawer toggles during the tour and provides a live progress banner with `STOP TOUR` abort control (`#tour-stop-btn`) that cleanly restores layer visibility, explode offsets, and logic tints.
 
-### 4. View Controls, 3-Axis Explode & Scrubbing
+### 3. View Controls, 3-Axis Explode & Scrubbing
 - **Independent `EXPLODE X / Y / Z` Sliders:** Expand the wafer stack vertically along `Y` (1% default rest offset up to 100%) and laterally along `X` / `Z` while keeping 3D labels and carrier flow curves synchronized.
 - **Always-On `SCRUB X / Y / Z` Section Planes:** Real-time hardware `THREE.Plane` cross-section clipping across all meshes, Gaussian contours, and inner core volumes.
 - **`PHYSICAL LAYOUT ⇄ SCHEMATIC` Cross-Probing:** Toggle between the 3D physical cell layout and an interactive 2D transistor schematic (`#nand2-schematic-svg`) where clicking any MOSFET, node, or rail selects and highlights its physical counterpart in 3D.
 
-### 5. Logic State & Conduction Simulation
+### 4. Logic State & Conduction Simulation
 - **Full 2-Input NAND Truth Table (`A, B ∈ {0, 1, OFF}`):**
   - `A = 0, B = 0` → Both parallel pull-up PMOS (`MP1`, `MP2`) turn **ON** with simultaneous **dual-branch** animated flow cones from `VDD` through the shared `P+` drain to `OUT = 1`.
   - `A = 0, B = 1` or `A = 1, B = 0` → Single active pull-up branch (`MP1` or `MP2`) drives `OUT = 1`.
@@ -42,7 +35,7 @@ Designed with **zero build step** and **zero frontend framework dependencies**�
   - `OFF` on either input → `HIGH-Z / FLOATING` or `WEAK PULL / LEAK` stationary state with carrier flow paused and leaking/partial emissive tints.
 - **Carrier Flow Mode Toggle (`CURRENT` vs `ELECTRONS`):** Reverses animated 3D flow cone direction and switches Metal-1 travelling wave & cone colors between conventional current (`#ffcf4d` gold) and electron flow (`#4fd1ff` cyan).
 
-### 6. Dark / Light EDA Theme Engine
+### 5. Dark / Light EDA Theme Engine
 - **Synchronized Theme Toggle (`DARK` / `LIGHT`):** Persists theme preference in `localStorage` and dynamically updates CSS custom properties, Three.js scene background/fog, 3-point lighting, ground grid, shadow plane opacity, `gaussianDepthTexture` depth maps, `coreMesh` colors, auto-colored contour loops, selection highlight colors (`#ff2fb0` / `#db2777`), and 3D sprite labels.
 
 ---
@@ -50,18 +43,18 @@ Designed with **zero build step** and **zero frontend framework dependencies**�
 ## 🛠️ Getting Started
 
 ### Option 1: Direct Browser Launch (`file://`)
-No build tool or server is required for the 3D CAD viewer, schematic, tour animations, or direct browser-to-Sarvam AI requests:
+No build tool or server is required for the 3D CAD viewer, schematic, or tour animations:
 1. Clone or download the repository.
 2. Double-click `index.html` (or open it in Chrome, Edge, Firefox, or Safari).
 
-### Option 2: Node.js Local Server (Recommended for `/api/voice-assistant`)
-Running the built-in Node server enables the local `/api/voice-assistant` proxy endpoint and server-side `.env` `SARVAM_API_KEY` support:
+### Option 2: Node.js Local Server
+From the repository root:
 ```bash
 npm start
 # or
-node server.js
+node dev-server.js
 ```
-Then open `http://localhost:3000` in your browser. *(You can also override the port via `PORT=3123 node server.js`.)*
+Then open `http://localhost:3000` in your browser. *(You can also override the port via `PORT=3123 node dev-server.js`.)*
 
 ### Option 3: Static File Servers
 ```bash
@@ -71,16 +64,6 @@ npx serve .
 # Using Python 3
 python -m http.server 8000
 ```
-
----
-
-## 🔑 Sarvam AI Voice Assistant Setup
-
-1. Create or sign in to an account at **[https://dashboard.sarvam.ai](https://dashboard.sarvam.ai)** and generate an API subscription key.
-2. Launch the CMOS NAND2 CAD Viewer and click the floating microphone/voice launcher button in the bottom-right viewport corner.
-3. Click the **🔑 Key** icon in the Voice Tutor header to open the API Key Configuration modal.
-4. Paste your Sarvam subscription key (`api-subscription-key`), optionally check **Session-only** to auto-clear when the tab closes, and click **SAVE KEY**. *(Alternatively, when running `node server.js` or deploying to Vercel, set `SARVAM_API_KEY` in `.env` or environment variables.)*
-5. Ask questions via text, microphone STT, or the quick-prompt chips—your key never leaves your browser (`localStorage`) except when authenticating directly with Sarvam AI or your local `/api/voice-assistant` endpoint.
 
 ---
 
@@ -105,14 +88,10 @@ python -m http.server 8000
 cmos_nand_cad/
 ├── index.html                  # Main CAD studio layout, topbar, drawers, HUDs, 2D SVG schematic & footer
 ├── package.json                # Package metadata & start/dev scripts
-├── server.js                   # Zero-dependency Node HTTP server + .env loader + /api/voice-assistant router
-├── vercel.json                 # Vercel rewrite rules for /api/* serverless functions
 ├── LICENSE                     # Apache License 2.0
 ├── README.md                   # Project documentation
-├── api/
-│   └── voice-assistant.js      # Serverless proxy for Sarvam 105B chat & Bulbul v4 Flash streaming PCM TTS
 ├── css/
-│   └── style.css               # Dark/Light EDA theme variables, panels, HUDs, schematic, voice widget & footer
+│   └── style.css               # Dark/Light EDA theme variables, panels, HUDs, schematic & footer
 └── js/
     ├── data.js                 # LEGEND layer metadata & INFO semiconductor CAD dictionary
     ├── scene.js                # Three.js scene, camera, WebGLRenderer, 3-point lighting, grid & studio envMap
@@ -125,10 +104,9 @@ cmos_nand_cad/
     ├── view-mode.js            # Physical Layout <-> 2D Schematic switcher & SVG [data-id] cross-probing
     ├── flow.js                 # CatmullRomCurve3 dual-PMOS & series-NMOS carrier paths + cone pools
     ├── logic-state.js          # NAND2 truth table, per-transistor emissive tints & live status HUD
-    ├── build-anim.js           # 8-step 3D Fabrication Tour animation, camera lerp & audio prefetch lockstep
+    ├── build-anim.js           # 8-step 3D Fabrication Tour animation & camera lerp
     ├── render-loop.js          # Animation loop, Metal-1 travelling glow wave, flow updates & popover sync
-    ├── main.js                 # Drawer collapse toggles, HUD offset sync, RESET handler & startup loader
-    └── voice-assistant.js      # Sarvam AI Voice Tutor UI, 24 kHz PCM Web Audio streamer & Web Speech STT
+    └── main.js                 # Drawer collapse toggles, HUD offset sync, RESET handler & startup loader
 ```
 
 ---

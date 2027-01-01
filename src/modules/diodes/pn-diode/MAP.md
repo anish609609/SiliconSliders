@@ -24,8 +24,6 @@
 - `js/render-loop.js` -> Main `requestAnimationFrame` loop (`animate`) driving controls, flow particles, build drop animations, and throttled (~30 fps) Band Diagram redraws only when `activeGraphMode === 'band'` and Zener tunneling is active.
 - `js/theme.js` -> Theme key persistence (`setAllThemeKeys`, `getStoredTheme`, `initTheme`, `applyTheme`).
 - `js/main.js` -> Workbench drag-resize (`initWorkbenchResize`, `toggleWorkbench`), camera hint, and `resetAll`.
-- `js/voice-assistant.js` -> Browser client for Sarvam AI voice tutoring and audio playback. Its system prompt and offline answers state the physics model, so update them (and the `api/` copy) when `physics.js` changes.
-- `api/voice-assistant.js` -> Node/serverless proxy handler for Sarvam AI chat and TTS.
 
 ## Key Symbols
 

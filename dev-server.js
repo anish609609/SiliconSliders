@@ -1,42 +1,14 @@
 /**
  * Silicon Sliders - Unified Platform Development Server
  * Serves the Front Homepage, Modular Transistors, Process Engineering, and MEMS modules
- * Routes Sarvam AI Voice Assistant API requests
  */
 
 const http = require('http');
 const fs = require('fs');
 const path = require('path');
-const url = require('url');
 
 const ROOT = __dirname;
 const PORT = parseInt(process.env.PORT, 10) || 3000;
-
-// Load environment variables from .env if present
-function loadEnv() {
-  const envPath = path.join(ROOT, '.env');
-  if (!fs.existsSync(envPath)) return;
-  try {
-    const raw = fs.readFileSync(envPath, 'utf8');
-    for (const line of raw.split(/\r?\n/)) {
-      const trimmed = line.trim();
-      if (!trimmed || trimmed.startsWith('#')) continue;
-      const eq = trimmed.indexOf('=');
-      if (eq === -1) continue;
-      const key = trimmed.slice(0, eq).trim();
-      let val = trimmed.slice(eq + 1).trim();
-      if ((val.startsWith('"') && val.endsWith('"')) || (val.startsWith("'") && val.endsWith("'"))) {
-        val = val.slice(1, -1);
-      }
-      if (key && !(key in process.env)) {
-        process.env[key] = val;
-      }
-    }
-  } catch (err) {
-    console.warn('Notice: Failed reading .env:', err.message);
-  }
-}
-loadEnv();
 
 const MIME_TYPES = {
   '.html': 'text/html; charset=utf-8',
@@ -55,123 +27,9 @@ const MIME_TYPES = {
   '.md': 'text/markdown; charset=utf-8'
 };
 
-// Lazy loaded voice handlers
-let inverterVoiceHandler = null;
-let nandVoiceHandler = null;
-let nmosVoiceHandler = null;
-let pmosVoiceHandler = null;
-let diodeVoiceHandler = null;
-
-function getDiodeVoiceHandler() {
-  if (!diodeVoiceHandler) {
-    const p = path.join(ROOT, 'src', 'modules', 'diodes', 'pn-diode', 'api', 'voice-assistant.js');
-    if (fs.existsSync(p)) diodeVoiceHandler = require(p);
-  }
-  return diodeVoiceHandler;
-}
-
-function getInverterVoiceHandler() {
-  if (!inverterVoiceHandler) {
-    const p = path.join(ROOT, 'src', 'modules', 'transistors', 'cmos', 'cmos-inverter', 'api', 'voice-assistant.js');
-    if (fs.existsSync(p)) inverterVoiceHandler = require(p);
-    else {
-      const fallbackP = path.join(ROOT, 'src', 'modules', 'transistors', 'cmos-inverter', 'api', 'voice-assistant.js');
-      if (fs.existsSync(fallbackP)) inverterVoiceHandler = require(fallbackP);
-      else {
-        const legacyP = path.join(ROOT, 'cmos_inverter_CAD', 'api', 'voice-assistant.js');
-        if (fs.existsSync(legacyP)) inverterVoiceHandler = require(legacyP);
-      }
-    }
-  }
-  return inverterVoiceHandler;
-}
-
-function getNandVoiceHandler() {
-  if (!nandVoiceHandler) {
-    const p = path.join(ROOT, 'src', 'modules', 'transistors', 'cmos', 'cmos-nand', 'api', 'voice-assistant.js');
-    if (fs.existsSync(p)) nandVoiceHandler = require(p);
-    else {
-      const fallbackP = path.join(ROOT, 'src', 'modules', 'transistors', 'cmos-nand', 'api', 'voice-assistant.js');
-      if (fs.existsSync(fallbackP)) nandVoiceHandler = require(fallbackP);
-      else {
-        const legacyP = path.join(ROOT, 'CMOS_NAND', 'api', 'voice-assistant.js');
-        if (fs.existsSync(legacyP)) nandVoiceHandler = require(legacyP);
-      }
-    }
-  }
-  return nandVoiceHandler;
-}
-
-function getNmosVoiceHandler() {
-  if (!nmosVoiceHandler) {
-    const p = path.join(ROOT, 'src', 'modules', 'transistors', 'mosfet', 'nmos', 'api', 'voice-assistant.js');
-    if (fs.existsSync(p)) nmosVoiceHandler = require(p);
-  }
-  return nmosVoiceHandler;
-}
-
-function getPmosVoiceHandler() {
-  if (!pmosVoiceHandler) {
-    const p = path.join(ROOT, 'src', 'modules', 'transistors', 'mosfet', 'pmos', 'api', 'voice-assistant.js');
-    if (fs.existsSync(p)) pmosVoiceHandler = require(p);
-  }
-  return pmosVoiceHandler;
-}
-
-function enhanceResponse(res) {
-  if (!res.status) {
-    res.status = function (code) {
-      res.statusCode = code;
-      return res;
-    };
-  }
-  if (!res.json) {
-    res.json = function (payload) {
-      if (!res.headersSent) {
-        res.setHeader('Content-Type', 'application/json; charset=utf-8');
-      }
-      res.end(JSON.stringify(payload));
-      return res;
-    };
-  }
-  return res;
-}
-
-const server = http.createServer(async (req, res) => {
-  enhanceResponse(res);
+const server = http.createServer((req, res) => {
   const parsed = new URL(req.url, `http://${req.headers.host || 'localhost'}`);
   let pathname = decodeURIComponent(parsed.pathname || '/');
-
-  // API Routing for Sarvam AI Voice Assistant
-  if (pathname === '/api/voice-assistant' || pathname === '/api/explain') {
-    try {
-      // Check referer to determine which module is requesting
-      const referer = (req.headers.referer || '').toLowerCase();
-      if (referer.includes('nand')) {
-        const h = getNandVoiceHandler();
-        if (h) return await h(req, res);
-      } else if (referer.includes('nmos')) {
-        const h = getNmosVoiceHandler();
-        if (h) return await h(req, res);
-      } else if (referer.includes('pmos')) {
-        const h = getPmosVoiceHandler();
-        if (h) return await h(req, res);
-      } else if (referer.includes('diode')) {
-        const h = getDiodeVoiceHandler();
-        if (h) return await h(req, res);
-      } else {
-        const h = getInverterVoiceHandler();
-        if (h) return await h(req, res);
-      }
-    } catch (apiErr) {
-      console.error('API Error:', apiErr);
-      if (!res.headersSent) {
-        res.writeHead(500, { 'Content-Type': 'application/json' });
-        res.end(JSON.stringify({ error: apiErr.message }));
-      }
-      return;
-    }
-  }
 
   // Friendly aliases - Redirect to directory context so relative asset paths resolve correctly
   if (pathname === '/' || pathname === '') {

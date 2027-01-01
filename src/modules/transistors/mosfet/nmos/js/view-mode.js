@@ -73,9 +73,6 @@ function setViewMode(mode) {
   var flowSeg = document.getElementById('flow-seg') || document.getElementById('flow-mode-group');
   if (flowSeg) flowSeg.style.display = isLayout ? '' : 'none';
 
-  var vaLauncher = document.getElementById('va-launcher-btn');
-  if (vaLauncher) vaLauncher.style.display = isTheory ? 'none' : '';
-
   if (isSchematic || isTheory) {
     if (typeof hidePopover === 'function') hidePopover();
     var pop = document.getElementById('popover');

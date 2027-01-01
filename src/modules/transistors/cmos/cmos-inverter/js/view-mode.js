@@ -67,9 +67,6 @@ function setViewMode(mode){
   var noteEl = document.getElementById('note') || document.getElementById('scale-note-wrap');
   if (noteEl) noteEl.style.display = isLayout ? '' : 'none';
 
-  var vaLauncher = document.getElementById('va-launcher-btn');
-  if (vaLauncher) vaLauncher.style.display = isTheory ? 'none' : '';
-
   if (isSchematic || isTheory) {
     if (typeof hidePopover === 'function') hidePopover();
     var pop = document.getElementById('popover');

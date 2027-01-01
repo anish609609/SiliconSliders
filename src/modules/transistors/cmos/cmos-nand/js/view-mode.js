@@ -65,9 +65,6 @@ function setViewMode(mode) {
     else wbToggle.style.display = '';
   }
 
-  var vaLauncher = document.getElementById('va-launcher-btn');
-  if (vaLauncher) vaLauncher.style.display = isTheory ? 'none' : '';
-
   if (isSchematic || isTheory) {
     var pop = document.getElementById('popover');
     if (pop) pop.classList.add('hidden');

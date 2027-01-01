@@ -322,13 +322,6 @@ function updateTelemetryAndUi(optState) {
   colorRegion(document.getElementById('iv-m-mp2'), s.regions.mp2);
   colorRegion(document.getElementById('iv-m-mn1'), s.regions.mn1);
   colorRegion(document.getElementById('iv-m-mn2'), s.regions.mn2);
-
-  var vaState = document.getElementById('va-ctx-state');
-  if (vaState) {
-    vaState.textContent = s.frozen
-      ? 'A=OFF B=OFF (High-Z)'
-      : ('A=' + Number(currentA).toFixed(2) + 'V B=' + Number(currentB).toFixed(2) + 'V · OUT=' + s.vout.toFixed(2) + 'V · VM=' + s.vm.toFixed(2) + 'V');
-  }
 }
 
 function drawTransferOnCanvas(canvasId) {

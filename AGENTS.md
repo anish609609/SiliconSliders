@@ -9,10 +9,9 @@ SiliconSliders/
 ├── index.html                  # Landing hub
 ├── favicon.ico                 # Browser tab icon (16, 32, 48 px)
 ├── CHANGELOG.md                # What changed, why, and what not to undo
-├── dev-server.js               # Static server + /api/voice-assistant proxy
+├── dev-server.js               # Local static server and short links
 ├── package.json                # npm run verify -> node scripts/verify-devices.ts
 ├── scripts/verify-devices.ts   # Automated 7-device audit (tree, highlight, tour, physics)
-├── api/                        # Serverless handlers (explain.js, voice-assistant.js)
 └── src/
     ├── shared/                 # MAP.md — tokens, materialPalette.js, home, shared viewer
     │   ├── icons/              # Bookmark and phone home-screen icons
@@ -51,5 +50,6 @@ SiliconSliders/
 - **Offline Process Tour:** `build-anim.js` drives `FAB_STEPS` drop-down fabrication playback (`dropOffsets` Y-animation, smooth camera lerp, `#tour-banner` step badge/progress) completely offline, forces Cutoff/Equilibrium and suppresses carrier particles during playback, and restores prior bias on exit/reset.
 - **Shared Physics Verification PDF (`src/shared/js/physics-pdf.js`):** Zero-dependency pure-JS PDF 1.4 generator (`window.SiliconPhysicsPDF`) shared across all 10 simulator modules (`pn-diode`, 4 MOSFETs, 2 CMOS cells, `oxidation`, `lvdt`, `thermistor`). Each module ships its own `js/physics.js` exporting canonical `MODEL_SPEC` / `getModelSpec()` (single source of truth; zero fabricated citations — only `pn-diode` includes its 4 verified references, all other 9 omit `references` completely) and exposes a single clean `Download Physics PDF` button in the `THEORY` tab (`#0d9488` teal for CAD, `#0284c7` blue/cyan for Process/Transducers). Works identically on GitHub Pages, `dev-server.js`, and `file://`.
 - **Self-Contained Module Features:** Keep module-specific utilities independent when requested (e.g., `pn-diode` ships its own `js/param-info.js` parameter modal).
+- **No Voice Tutor:** The AI voice tutor (Sarvam AI, `voice-assistant.js`, `api/`) was removed on 2027-01-01. The site is fully static with no server code or API keys. Do not add it back unless the owner asks.
 - **Theme Sync:** When no user preference is stored, `ViewerTheme` / `theme.js` picks `'light'` for `06:00–17:59` and `'dark'` for `18:00–05:59`, mirroring manual overrides across storage keys and invoking `applySceneTheme` + `updateMaterialsTheme`.
 - **3-Stage Process Guided Tour:** All Process Engineering Lab modules integrate `shared/css/guided-tour.css` + `shared/js/guided-tour.js` with a top-right `#btn-guided-tour` (`? Tour`) button, `siliconsliders_process_tour_seen` storage key, and the 4-step `Theory → Sliders (with .ss-tour-corr-list Parameter Correspondence & Peek Mode) → Playback/Wafer Cross-Section → Industry` sequence (`src/modules/processes/README.md`).

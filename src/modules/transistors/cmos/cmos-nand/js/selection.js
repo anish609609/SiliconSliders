@@ -160,10 +160,6 @@ function clearSelection() {
     updatePopoverContent();
   }
   syncTreeAndSchematicSelection();
-
-  if (typeof updateVoiceContext === 'function') {
-    updateVoiceContext();
-  }
 }
 
 function selectById(id) {
@@ -212,10 +208,6 @@ function selectById(id) {
   }
 
   syncTreeAndSchematicSelection();
-
-  if (typeof updateVoiceContext === 'function') {
-    updateVoiceContext();
-  }
 }
 window.selectById = selectById;
 

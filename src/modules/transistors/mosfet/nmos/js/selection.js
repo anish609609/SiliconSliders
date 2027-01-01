@@ -30,9 +30,6 @@ function clearSelection(){
   lastSelectedId = null;
   document.querySelectorAll('#tree .node.selected').forEach(function(n){ n.classList.remove('selected'); });
   document.getElementById('crumb-sel').textContent = '';
-  if (typeof window.clearVoiceAssistantContext === 'function'){
-    window.clearVoiceAssistantContext();
-  }
 }
 
 function highlightMeshes(meshes){
@@ -156,9 +153,6 @@ if (popCloseBtn) {
     var insp = document.getElementById('inspector');
     if (insp) insp.innerHTML = '<div class="empty">Select a layer, region, or tree node to inspect its function, electrical role, and physical relationships.</div>';
     document.getElementById('crumb-sel').textContent = '';
-    if (typeof window.clearVoiceAssistantContext === 'function'){
-      window.clearVoiceAssistantContext();
-    }
   });
 }
 
@@ -195,10 +189,6 @@ function selectById(id){
   } else {
     // Left Workbench is collapsed: show floating card over canvas without opening workbench
     showPopoverFor(meshes, id, info);
-  }
-
-  if (typeof window.updateVoiceAssistantContext === 'function'){
-    window.updateVoiceAssistantContext(id, info);
   }
 }
 window.selectById = selectById;

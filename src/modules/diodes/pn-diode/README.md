@@ -63,7 +63,3 @@ $$V_{BR0} = \frac{\varepsilon_s E_{crit}^2}{2 q N_{\text{eff}}} - V_{bi}, \quad 
    - Forward: injected holes recombine in the N-side and injected electrons in the P-side, in the ratio set by doping (`holeShare`).
    - Reverse: rare pairs made in the depletion region are pulled apart, holes to the anode and electrons to the cathode.
    - Breakdown: avalanche multiplies pairs; Zener tunneling creates them directly across the thin junction.
-7. **Sarvam AI Voice Assistant:**
-   - Live spoken voice tutor powered by Sarvam AI `bulbul:v4-flash` and `sarvam-105b-conversations`.
-   - Multilingual support: English (en-IN), Hindi (hi-IN), Telugu (te-IN).
-   - Automatic fallback physics responses for offline operation.

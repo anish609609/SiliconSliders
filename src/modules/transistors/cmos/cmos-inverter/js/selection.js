@@ -21,9 +21,6 @@ function clearSelection(){
   lastSelectedId = null;
   document.querySelectorAll('#tree .node.selected').forEach(function(n){ n.classList.remove('selected'); });
   document.getElementById('crumb-sel').textContent = '';
-  if (typeof window.clearVoiceAssistantContext === 'function'){
-    window.clearVoiceAssistantContext();
-  }
 }
 
 function highlightMeshes(meshes){
@@ -121,9 +118,6 @@ if (popCloseBtn) {
     hidePopover();
     document.getElementById('inspector').innerHTML = '<div class="empty">Select a layer, region, or tree node to inspect its function, electrical role, and physical relationships.</div>';
     document.getElementById('crumb-sel').textContent = '';
-    if (typeof window.clearVoiceAssistantContext === 'function'){
-      window.clearVoiceAssistantContext();
-    }
   });
 }
 
@@ -153,9 +147,6 @@ function selectById(id){
       try { n.scrollIntoView({ block: 'nearest', behavior: 'smooth' }); } catch (_) {}
     }
   });
-  if (typeof window.updateVoiceAssistantContext === 'function'){
-    window.updateVoiceAssistantContext(id, info);
-  }
 }
 window.selectById = selectById;
 

@@ -53,10 +53,6 @@ function clearSelection() {
   }
 
   hidePopover();
-
-  if (typeof window.clearVoiceAssistantContext === 'function') {
-    window.clearVoiceAssistantContext();
-  }
 }
 window.clearSelection = clearSelection;
 
@@ -210,18 +206,6 @@ function selectComponentById(id, clientX, clientY) {
     if (wbBody) wbBody.scrollTop = 0;
   } else {
     showPopover(info, clientX, clientY);
-  }
-
-  // 4. Update AI Tutor Context bar if open
-  var ctxVal = document.getElementById('va-ctx-val');
-  if (ctxVal) {
-    ctxVal.textContent = info.title;
-  }
-  var chipSelected = document.getElementById('va-chip-selected');
-  if (chipSelected) {
-    chipSelected.style.display = 'inline-block';
-    chipSelected.dataset.q = 'Explain the role and physics of ' + info.name;
-    chipSelected.textContent = 'Explain ' + info.name.split(' ')[0];
   }
 }
 

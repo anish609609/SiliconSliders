@@ -21,8 +21,6 @@
 - `js/render-loop.js` -> Main animation loop (`animate`) and layer tint helper (`layerColorOf`).
 - `js/theme.js` -> Theme key persistence (`setAllThemeKeys`, `getStoredTheme`, `initTheme`, `applyTheme`).
 - `js/main.js` -> Workbench drag-resize (`initWorkbenchResize`, `toggleWorkbench`), camera hint, and `resetAll`.
-- `js/voice-assistant.js` -> Browser client for Sarvam AI voice tutoring and audio playback.
-- `api/voice-assistant.js` -> Node/serverless proxy handler for Sarvam AI chat and TTS.
 
 ## Key Symbols
 
