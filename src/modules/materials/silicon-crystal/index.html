@@ -108,17 +108,19 @@
               <dl class="nums">
                 <div><dt>Bond length</dt><dd>2.35 Å</dd></div>
                 <div><dt>Bond angle</dt><dd>109.5°</dd></div>
-                <div><dt>Edge (Si–Si next-neighbor)</dt><dd>3.84 Å</dd></div>
+                <div><dt>Tetrahedron edge</dt><dd>3.84 Å</dd></div>
                 <div><dt>Valence electrons shared</dt><dd>4 per atom</dd></div>
               </dl>
             </div>
-            <p class="note aside"><b>Why is it moving?</b> Real silicon atoms at room temperature aren't frozen—thermal energy makes them vibrate continuously around their lattice sites (phonons), while the shared valence electrons stay in constant motion along the covalent bonds. Heat is not what moves the electrons: they keep moving even at 0 K.</p>
+            <details class="fold"><summary>Why is it moving?</summary><p class="note">Real silicon atoms at room temperature aren't frozen—thermal energy makes them vibrate continuously around their lattice sites (phonons), while the shared valence electrons stay in constant motion along the covalent bonds. Heat is not what moves the electrons: they keep moving even at 0 K.</p></details>
+            <details class="fold"><summary>Why 109.5° apart?</summary><p class="note">The 4 electron pairs around an atom repel each other, so they spread as far apart as they can. On a flat sheet, the best they could do is 90°. In 3D they have more room: they point to 4 alternating corners of a cube, with the atom at its middle. Between any two of those corners, cos θ = −1/3, which gives <span style="white-space:nowrap">θ = 109.5°</span>.</p></details>
+            <div class="row"><button class="word" id="electrons-tet">Show bond electrons</button></div>
           </div>
           <div class="only" data-build="cell block">
             <div class="row"><span>Cut along</span>
               <div class="seg" id="plane-seg"><button data-plane="none">NO PLANE</button><button data-plane="100">(100)</button><button data-plane="110">(110)</button><button data-plane="111">(111)</button></div>
             </div>
-            <div class="row" id="plane-btns"><button class="word" id="full-cell">Show full cell</button><button class="word" id="cubes">Show cubes</button></div>
+            <div class="row wrap" id="plane-btns"><button class="word" id="full-cell">Show full cell</button><button class="word" id="cubes">Show cubes</button><button class="word" id="electrons">Show bond electrons</button></div>
           </div>
           <div class="only" data-build="block">
             <div class="row"><span>Look along</span>
@@ -374,7 +376,7 @@
 
         <article id="si-pictures" class="theory-card">
           <div class="theory-card-header"><h3 class="theory-card-title">7. Reading the 3D View</h3><span class="theory-card-tag">What Is Exaggerated</span></div>
-          <p class="theory-p">Silver balls are silicon, blue is boron (P-type) and green is phosphorus (N-type). Small saffron dots are bond electrons, two per bond. A large saffron dot with a minus is a free electron. A crimson ring with a plus is a hole.</p>
+          <p class="theory-p">Silver balls are silicon, blue is boron (P-type) and green is phosphorus (N-type). Small saffron dots are bond electrons, two per bond; the Crystal step hides them until you press "Show bond electrons". A large saffron dot with a minus is a free electron. A crimson ring with a plus is a hole.</p>
           <p class="theory-p"><b>To scale:</b> atom positions, angles, bond lengths, and every number in the panel. <b>Not to scale:</b> atoms are drawn smaller than they are so that you can see between them, and their shaking covers the true distance but is slowed down tens of trillions of times. Free carriers are slowed down a great deal, turn far more often than they would over this distance, and are hugely more crowded.</p>
           <p class="theory-p"><b>Step 4</b> plays as a story in four parts. At room temperature all of it happens within a tiny fraction of a second. <b>Step 5</b> shows a much longer piece of crystal, so single atoms are not drawn.</p>
           <p class="theory-p"><b>What the model leaves out:</b> energy against momentum, density of states, mobility, incomplete ionization and bandgap narrowing. Near 10¹⁸ cm⁻³ some dopants stay neutral, so the real density is somewhat lower than shown.</p>

@@ -336,8 +336,9 @@
   var VIEWS = {};
 
   /* ---------- step 1: one crystal that moves between all its states ---------- */
-  // Seconds. A cut is done in about 0.7 s: the cut-away part and the plane first, then the dangling bonds.
-  var TIME = { fade: 0.33, cells: 0.4, plane: 0.35, pull: 0.25, grow: 0.25, stagger: 0.12, camera: 0.5 };
+  // Seconds. Atoms grow (`atoms`, each up to `stagger` later), their bonds follow (`bonds` later), then the cube lines fade in (after `guides`) and the role colors come (after `beat2`).
+  // A cut is done in about 0.7 s: the cut-away part and the plane first, then the dangling bonds.
+  var TIME = { atoms: 0.32, stagger: 0.12, bonds: 0.06, guides: 0.3, beat2: 0.28, fade: 0.34, plane: 0.35, grow: 0.25, camera: 0.5, back: 0.4 };
   function easeOut(x) { x = 1 - Math.max(0, Math.min(1, x)); return 1 - x * x * x; }
   function easeInOut(x) { x = Math.max(0, Math.min(1, x)); return x < 0.5 ? 4 * x * x * x : 1 - Math.pow(2 - 2 * x, 3) / 2; }
 
@@ -396,26 +397,28 @@
   VIEWS.crystal = function (S) {
     var g = new THREE.Group(), world = L.build({ a: A, lo: [0, 0, 0], hi: [12, 12, 12], center: [6, 6, 6] }), arms = L.arms(world), index = {};
     world.atoms.forEach(function (a) { index[a.q.join()] = a.id; });
-    var N = world.atoms.length, state, signature = '', first = true, spread = new Tween([0]), decor = {}, rayKey = '', now = world.atoms.map(function (a) { return a.pos.slice(); });
+    var N = world.atoms.length, state, signature = '', first = true, decor = {}, rayKey = '', now = world.atoms.map(function (a) { return a.pos.slice(); });
     var atoms = world.atoms.map(function (a) {
-      var t = new Tween([0, 0, 0, 0, 0]);   // opacity, radius, color
+      var t = new Tween([1, 0]); t.hue = new Tween([0, 0, 0]);   // opacity, radius; color
       t.at = a; t.outer = a.q.some(function (v) { return v < 4 || v > 8; }); t.rim = a.bonds.length === 0;
       t.phase = [0, 1, 2].map(function (k) { return [scatter(a.pos, k) * 6.28, 1.6 + 1.2 * scatter(a.pos, k + 3)]; });
       return t;
     });
     arms = arms.map(function (arm) {
-      var t = new Tween([0, 0, 1, 0, 0, 0, 0, 0]), p = world.atoms[arm.atom].pos, mid = p.map(function (v, k) { return v + arm.dir[k] * HALF; });   // opacity, radius, length, joined, electron, color
-      t.arm = arm; t.turn = scatter(mid, 0) * 6.28; t.sign = world.atoms[arm.atom].sub === 'A' ? -1 : 1; t.pink = false; t.next = null; t.wait = scatter(mid, 2) * TIME.stagger;
+      var t = new Tween([0, 0, 0, 0, 0]), p = world.atoms[arm.atom].pos, mid = p.map(function (v, k) { return v + arm.dir[k] * HALF; });   // opacity, radius, length, joined, electron; color
+      t.hue = new Tween([0, 0, 0]); t.arm = arm; t.turn = scatter(mid, 0) * 6.28; t.sign = world.atoms[arm.atom].sub === 'A' ? -1 : 1; t.pink = false; t.next = null; t.wait = scatter(mid, 2) * TIME.stagger;
       return t;
     });
 
     var shiny = function (o) { return new THREE.MeshStandardMaterial(Object.assign({ roughness: 0.62, metalness: 0.05 }, o)); }, glass = { roughness: 0.7, transparent: true, depthWrite: false };
     var ball = function () { return new THREE.SphereGeometry(1, 28, 20); };
-    var solid = new Batch(ball(), shiny({}), N), faint = new Batch(ball(), shiny(glass), N);
+    var solid = new Batch(ball(), shiny({}), N), faint = new Batch(ball(), shiny({ roughness: 0.7, transparent: true }), N);   // ghosts write depth, so that nothing shows inside them
     // Joined arms are open tubes, so that no cap shows in the middle of a bond; free ends are capped.
     var joined = new Batch(new THREE.CylinderGeometry(1, 1, 1, 10, 1, true), shiny(glass), 4 * N), free = new Batch(new THREE.CylinderGeometry(1, 1, 1, 12), shiny(glass), 4 * N);
     var dots = new Batch(new THREE.SphereGeometry(1, 12, 9), new THREE.MeshBasicMaterial(), 4 * N), batches = [joined, free, solid, faint, dots];
+    var veil = new Batch(new THREE.CylinderGeometry(1, 1, 1, 10, 1, true), shiny(glass), 4 * N); batches.push(veil);   // bonds of the ghosts, drawn after them
     batches.forEach(function (b) { g.add(b.mesh); });
+    faint.mesh.renderOrder = 2; veil.mesh.renderOrder = 3;   // the cut surface and its plane come first, so they stay clear behind a ghost; cube lines come last
 
     /** What the current options ask for. Atoms and arms that are not drawn have no entry. */
     function layout(S) {
@@ -423,10 +426,10 @@
       var out = { mode: mode, n: n, atoms: [], arms: [], cut: null }, rgb = {}, c = new THREE.Color();
       var color = function (name) { if (!rgb[name]) { c.set(pal[name]); rgb[name] = [c.r, c.g, c.b]; } return rgb[name]; };
       var ghost = null, look = LOOKS[mode === 'atom' || mode === 'cell' || mode === 'block' ? mode : 'xrd' + n], r = look.r;
-      var put = function (id, name, l, a, radius) { out.atoms[id] = { look: l, ghost: l === ghost, v: [a, radius].concat(color(name)) }; };
+      var put = function (id, name, l, a, radius) { out.atoms[id] = { look: l, ghost: l === ghost, v: [a, radius], rgb: color(name) }; };
       if (mode !== 'atom' && !xrd && S.plane !== 'none') {
         var cut = out.cut = L.cutCell(A, S.plane, n), id = function (a) { return index[a.q.map(function (v) { return v + off; }).join()]; };
-        out.on = {}; look = LOOKS['cut' + n];
+        out.on = {}; out.colored = true; look = LOOKS['cut' + n];
         cut.crystal.atoms.forEach(function (a) { if (cut.on[a.id]) out.on[id(a)] = true; put(id(a), cut.on[a.id] ? 'inside' : 'back', look, 1, look.r); });
         if (S.full) { ghost = LOOKS['ghost' + n]; cut.rest.atoms.forEach(function (a) { put(id(a), 'si', ghost, ghost.a, ghost.r); }); }
       } else if (mode === 'atom') {
@@ -434,6 +437,7 @@
         arms.forEach(function (t) { if (t.arm.atom === mid) put(t.arm.to, 'si', look, 1, r); });
         put(mid, 'si', look, 1, r); out.middle = mid;
       } else {
+        out.colored = n === 1;
         if (mode === 'cell') r = S.voids ? 0.38 : S.cubes ? 0.5 : look.r;   // smaller atoms leave the lines in sight
         atoms.forEach(function (t) {
           if (n === 3 ? t.rim : t.outer) return;   // whole supercell: leave out the few corner atoms without any bond
@@ -444,53 +448,57 @@
         var a = out.atoms[t.arm.atom], b = t.arm.to < 0 ? null : out.atoms[t.arm.to];
         if (!a || mode === 'atom' && !b) return;
         var side = out.cut && out.on[t.arm.atom] ? out.cut.side(t.arm.dir) : null, name = a.ghost || !out.cut ? 'bond' : side === null || side < 0 ? 'back' : side ? 'dangling' : 'flat';
-        out.arms[i] = { pink: name === 'dangling', v: [a.look.o, a.look.b, 1, b && a.ghost === b.ghost ? 1 : 0, a.look.e].concat(color(name)) };
+        out.arms[i] = { pink: name === 'dangling', v: [a.look.o, a.look.b, 1, b && a.ghost === b.ghost ? 1 : 0, S.electrons && !xrd ? a.look.e : 0], rgb: color(name) };
       });
       return out;
     }
 
-    /** Send every atom and arm to its place in the new layout, from wherever it is now. */
+    /**
+     * Send every atom and arm to its place in the new layout, from wherever it is now.
+     * Beat 1: new atoms grow from nothing, always solid, from the middle outward; their bonds follow a moment later.
+     * Beat 2: on a change of tab, the atoms take their colors. New ones start in silicon grey.
+     */
     function retarget(jump) {
-      var grew = state.n !== retarget.n, secs = grew ? TIME.cells : TIME.fade, size = state.mode === 'atom' ? 0 : state.n;
-      // Going to a larger piece, the camera pulls back first. Otherwise new atoms would flash up right in front of it.
-      var wait = size > retarget.size ? TIME.pull : 0; retarget.size = size; retarget.wait = wait;
-      retarget.n = state.n; spread.go([state.n === 3 ? 1 : 0], TIME.cells, wait); if (first) spread.jump(spread.to);
+      var moved = state.mode !== retarget.mode || state.n !== retarget.n, tab = moved && !first, grey = new THREE.Color(pal.si), near = state.mode === 'atom' || retarget.mode === 'atom' ? FOCUS : [0, 0, 0];
+      var late = tab && state.colored ? TIME.beat2 : 0, tint = tab && !state.colored ? 0.25 : TIME.fade;
+      retarget.mode = state.mode; retarget.n = state.n; if (moved) retarget.at = clock;
+      var when = atoms.map(function (t) { var p = t.at.pos, d = Math.hypot(p[0] - near[0], p[1] - near[1], p[2] - near[2]); return first ? 0.05 * d : Math.min(TIME.stagger, 0.012 * d); });
       atoms.forEach(function (t, i) {
-        var goal = state.atoms[i], to = goal ? goal.v : [0].concat(t.to.slice(1));
-        if (jump) { t.jump(to); return; }
-        if (goal && t.now[0] < 0.01) t.jump([0].concat(to.slice(1)));
-        if (goal && first) { t.jump([0, 0].concat(to.slice(2))); t.go(to, 0.45, entry(t.at.pos)); } else t.go(to, secs, goal && t.now[0] < 0.01 ? wait : 0);
+        var goal = state.atoms[i], to = goal ? goal.v : [t.to[0], 0], fresh = goal && !t.to[1] && t.now[1] < 0.01;
+        if (jump) { t.jump(to); if (goal) t.hue.jump(goal.rgb); return; }
+        if (fresh) { t.jump([to[0], 0]); t.hue.jump(tab ? [grey.r, grey.g, grey.b] : goal.rgb); }
+        t.go(to, goal ? TIME.atoms : 0.28, fresh ? when[i] : 0);
+        if (goal) t.hue.go(goal.rgb, tint, late); else if (tab) t.hue.go([grey.r, grey.g, grey.b], 0.25);
       });
       arms.forEach(function (t, i) {
-        var goal = state.arms[i], pink = !!goal && goal.pink, late = pink && !t.pink && !first;
-        var to = goal ? goal.v : [0, t.to[1], t.to[2], t.to[3], 0].concat(t.to.slice(5));
-        if (jump) { t.next = null; t.pink = pink; t.jump(to); return; }
-        if (t.next && pink) { t.next.to = to; return; }   // still waiting to grow
+        var goal = state.arms[i], pink = !!goal && goal.pink, cut = pink && !t.pink && !first, fresh = goal && !t.to[2] && t.now[2] < 0.01;
+        var to = goal ? goal.v : [t.to[0], t.to[1], 0, t.to[3], 0], rgb = goal && goal.rgb;
+        if (jump) { t.next = null; t.pink = pink; t.jump(to); if (goal) t.hue.jump(rgb); return; }
+        if (t.next && pink) { t.next.to = to; t.next.rgb = rgb; return; }   // still waiting to grow
         t.next = null; t.pink = pink;
-        if (late && !calm.matches) {
-          // A bond was cut here. The old bond fades with the part that goes, then the dangling half grows out of its atom.
-          t.next = { at: clock + wait + TIME.plane + t.wait, to: to };
-          t.go([0, t.to[1], t.to[2], t.to[3], 0].concat(t.to.slice(5)), TIME.grow); return;
+        if (cut && !calm.matches) {
+          // A bond was cut here. Both halves draw back into their atoms, then the dangling half grows out again in pink.
+          t.next = { at: clock + (moved ? TIME.guides : 0) + TIME.plane + t.wait, to: to, rgb: rgb };
+          t.go([t.to[0], t.to[1], 0, t.to[3], 0], TIME.grow); return;
         }
-        if (goal && t.now[0] < 0.01) t.jump([0, to[1], 1, to[3], 0].concat(to.slice(5)));
-        t.go(to, secs, first ? entry(world.atoms[t.arm.atom].pos) : goal && t.now[0] < 0.01 ? wait : 0);
+        if (fresh) { t.jump([to[0], to[1], 0, to[3], 0]); t.hue.jump(rgb); }
+        t.go(to, goal ? TIME.atoms : TIME.grow, fresh ? when[t.arm.atom] + TIME.bonds : 0);
+        if (goal) t.hue.go(rgb, tint, late);
       });
       first = false;
     }
-    /** When a step is opened, the crystal appears from the middle of the view outward. */
-    function entry(p) { var c = state.mode === 'atom' ? FOCUS : [0, 0, 0]; return 0.05 * Math.hypot(p[0] - c[0], p[1] - c[1], p[2] - c[2]); }
 
     /** Lines, planes and labels. Each fades on its own; `slide` also moves it in along a direction. */
     function setDecor(want, jump) {
       Object.keys(want).forEach(function (key) {
         if (decor[key]) return;
         var d = decor[key] = want[key](), list = [];
-        d.obj.traverse(function (o) { if (o.material && list.indexOf(o.material) < 0) { o.material.userData.full = o.material.opacity; list.push(o.material); } });
+        d.obj.traverse(function (o) { if (o.material && list.indexOf(o.material) < 0) { o.material.userData.full = o.material.opacity; list.push(o.material); } if (!o.renderOrder && !d.slide) o.renderOrder = 4; });
         d.mats = list; d.k = new Tween([0]); g.add(d.obj);
       });
       Object.keys(decor).forEach(function (key) {
         var d = decor[key], on = !!want[key];
-        d.k.go([on ? 1 : 0], d.slide ? TIME.plane : on ? TIME.fade : 0.22, on ? retarget.wait : 0); if (jump) d.k.jump(d.k.to);
+        d.k.go([on ? 1 : 0], d.slide ? TIME.plane : on ? TIME.fade : 0.22, on ? Math.max(0, retarget.at + TIME.guides - clock) : 0); if (jump) d.k.jump(d.k.to);
       });
     }
     function drawDecor() {
@@ -548,13 +556,14 @@
     }
 
     function apply(S, jump) {
-      var key = [S.build, S.build === 'xrd' ? S.xrdView : [S.plane, S.full, S.voids, S.cubes], rayKey].join();
+      var key = [S.build, S.build === 'xrd' ? S.xrdView : [S.plane, S.full, S.voids, S.cubes], S.electrons, rayKey].join();
       if (key === signature && !jump) return;
       signature = key; state = layout(S); retarget(jump); setDecor(decorFor(S), jump);
     }
 
     function cameraFor(S) {
-      var mode = state.mode, big = state.n === 3, secs = first ? 1.1 : TIME.camera;
+      var mode = state.mode, big = state.n === 3, size = mode === 'atom' ? 0 : state.n, secs = first ? 1.1 : size > cameraFor.size ? TIME.back : TIME.camera;   // backs away a little faster, so that growing atoms do not fill the view
+      cameraFor.size = size;
       if (mode === 'atom') aim([FOCUS[0] + 3.6, FOCUS[1] + 2.9, FOCUS[2] + 8.9], FOCUS, secs);   // all four corners in sight
       else if (mode === 'xrd') aim(big ? [-27, 8.2, 32.4] : [-11.4, 3.5, 13.7], [0, 0, 0], secs);   // sees all six plane families nearly edge-on
       else if (state.cut) {
@@ -564,30 +573,29 @@
     }
 
     function drawAtoms() {
-      var amp = P.rmsDisplacement(300) * Math.SQRT2, i, k, t, v; spread.step();
-      var near = 0.88 + 0.12 * spread.now[0];   // the 26 outer cells move out from the middle one as they appear
+      var amp = P.rmsDisplacement(300) * Math.SQRT2, i, k, t, v, h;
       batches.forEach(function (b) { b.mesh.count = 0; });
       for (i = 0; i < N; i++) {
-        t = atoms[i]; t.step(); v = t.now;
-        for (k = 0; k < 3; k++) now[i][k] = t.at.pos[k] * (t.outer ? near : 1) + amp * Math.sin(t.phase[k][0] + t.phase[k][1] * clock);
-        if (v[0] > 0.004) (v[0] > 0.995 ? solid : faint).ball(now[i][0], now[i][1], now[i][2], v[1] || 1e-6, v[2], v[3], v[4], v[0]);
+        t = atoms[i]; t.step(); t.hue.step(); v = t.now; h = t.hue.now;
+        for (k = 0; k < 3; k++) now[i][k] = t.at.pos[k] + amp * Math.sin(t.phase[k][0] + t.phase[k][1] * clock);
+        if (v[1] > 0.004) (v[0] > 0.995 ? solid : faint).ball(now[i][0], now[i][1], now[i][2], v[1], h[0], h[1], h[2], v[0]);
       }
       var gold = new THREE.Color(pal.bondE);
       for (i = 0; i < arms.length; i++) {
         t = arms[i];
-        if (t.next && clock >= t.next.at) { var n = t.next.to; t.next = null; t.jump([n[0], n[1], 0.02, n[3], 0].concat(n.slice(5))); t.go(n, TIME.grow); }
-        t.step(); v = t.now; if (v[0] < 0.004) continue;
-        var arm = t.arm, p = now[arm.atom], q = arm.to < 0 ? null : now[arm.to], j = q ? v[3] : 0;
+        if (t.next && clock >= t.next.at) { var n = t.next; t.next = null; t.jump([n.to[0], n.to[1], 0, n.to[3], 0]); t.hue.jump(n.rgb); t.go(n.to, TIME.grow); }
+        t.step(); t.hue.step(); v = t.now; h = t.hue.now; if (v[2] < 0.004) continue;
+        var arm = t.arm, r = atoms[arm.atom].now[1], p = now[arm.atom], q = arm.to < 0 ? null : now[arm.to], j = q ? v[3] : 0;
         // A joined arm points at the middle of the bond, a free one along the ideal direction.
         var dx = arm.dir[0] * HALF, dy = arm.dir[1] * HALF, dz = arm.dir[2] * HALF;
         if (j) { dx += ((q[0] - p[0]) / 2 - dx) * j; dy += ((q[1] - p[1]) / 2 - dy) * j; dz += ((q[2] - p[2]) / 2 - dz) * j; }
-        var full = Math.hypot(dx, dy, dz), len = full * v[2]; dx /= full; dy /= full; dz /= full;
+        var full = Math.hypot(dx, dy, dz), from = Math.sqrt(Math.max(0, r * r - v[1] * v[1])) * 0.98, len = (full - from) * v[2]; dx /= full; dy /= full; dz /= full;
         // Any two directions square to the bond will do for a round cylinder.
         var flat = Math.abs(dy) < 0.9, ax = flat ? -dz : 0, ay = flat ? 0 : dz, az = flat ? dx : -dy, al = Math.hypot(ax, ay, az); ax /= al; ay /= al; az /= al;
         var bx = ay * dz - az * dy, by = az * dx - ax * dz, bz = ax * dy - ay * dx;
-        var batch = j > 0.5 ? joined : free, o = batch.add(v[5], v[6], v[7], v[0]), m = batch.m, w = v[1];
+        var batch = atoms[arm.atom].now[0] < 0.995 ? veil : j > 0.5 ? joined : free, o = batch.add(h[0], h[1], h[2], v[0]), m = batch.m, w = v[1];
         m[o] = ax * w; m[o + 1] = ay * w; m[o + 2] = az * w; m[o + 4] = dx * len; m[o + 5] = dy * len; m[o + 6] = dz * len; m[o + 8] = bx * w; m[o + 9] = by * w; m[o + 10] = bz * w;
-        m[o + 12] = p[0] + dx * len / 2; m[o + 13] = p[1] + dy * len / 2; m[o + 14] = p[2] + dz * len / 2;
+        from += len / 2; m[o + 12] = p[0] + dx * from; m[o + 13] = p[1] + dy * from; m[o + 14] = p[2] + dz * from;   // a bond starts at the surface of its atom, never inside it
         if (v[4] < 0.002) continue;
         var ang = clock * 0.6 * t.sign + t.turn, ca = Math.cos(ang) * (w + 0.1), sa = Math.sin(ang) * (w + 0.1), along = (full - 0.3 + 0.06 * Math.sin(clock * 0.9 + t.turn)) * v[2];
         dots.ball(p[0] + dx * along + ax * ca + bx * sa, p[1] + dy * along + ay * ca + by * sa, p[2] + dz * along + az * ca + bz * sa, v[4], gold.r, gold.g, gold.b, 1);
@@ -610,11 +618,11 @@
       update: function () { drawAtoms(); drawDecor(); },
       /** What is on screen now, for tests. */
       look: function () {
-        var shown = atoms.filter(function (t) { return t.now[0] > 0.004; });
+        var shown = atoms.filter(function (t) { return t.now[1] > 0.004; });
         return {
-          atoms: shown.length, faint: shown.filter(function (t) { return t.now[0] < 0.995; }).length, spread: spread.now[0], waiting: arms.filter(function (t) { return t.next; }).length,
-          arms: arms.filter(function (t) { return t.now[0] > 0.004; }).length, pink: arms.filter(function (t) { return t.pink && t.now[0] > 0.004 && t.now[2] > 0.05; }).length, dots: dots.mesh.count, decor: Object.keys(decor).sort().join(' '),
-          sum: atoms.concat(arms).reduce(function (s, t) { return t.now[0] > 0.004 ? s + t.now.reduce(function (x, y, i) { return x + (i + 1) * y; }, 0) : s; }, 0)
+          atoms: shown.length, faint: shown.filter(function (t) { return t.now[0] < 0.995; }).length, waiting: arms.filter(function (t) { return t.next; }).length,
+          arms: arms.filter(function (t) { return t.now[2] > 0.004; }).length, pink: arms.filter(function (t) { return t.pink && t.now[2] > 0.05; }).length, dots: dots.mesh.count, decor: Object.keys(decor).sort().join(' '),
+          sum: atoms.concat(arms).reduce(function (s, t) { return t.now[t.arm ? 2 : 1] > 0.004 ? s + t.now.concat(t.hue.now).reduce(function (x, y, i) { return x + (i + 1) * y; }, 0) : s; }, 0)
         };
       }
     };

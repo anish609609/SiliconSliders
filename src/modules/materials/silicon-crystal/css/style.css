@@ -109,7 +109,9 @@ button:focus-visible, a:focus-visible, input:focus-visible { outline:2px solid v
 .fold summary:focus-visible { outline:2px solid var(--accent); outline-offset:2px; }
 .fold .note { margin:0 0 10px; }
 .fold .row { margin:0 0 10px; }
-.fold .word:not(.active), #plane-btns .word:not(.active) { background:var(--panel-2); }
+#plane-btns { gap:6px; }
+#plane-btns .word { font-size:11px; padding:0 7px; }   /* three buttons fit on one line on a desktop, also with "Show full supercell" */
+.only .word:not(.active) { background:var(--panel-2); }
 .word { font:500 11.5px var(--mono); min-height:28px; padding:0 9px; background:none; border:0; border-radius:5px; color:var(--text); cursor:pointer; }
 .word:hover { color:var(--accent); }
 .word:disabled { opacity:.45; color:var(--text); cursor:default; }
@@ -167,6 +169,7 @@ canvas.graph { width:100%; display:block; }
 #legend i.ring { background:none !important; border:2.5px solid; }
 #legend i.dashed { border-width:1.5px; border-style:dashed; }
 #legend i.line { height:0; border-radius:0; border-top:2px solid; }
+#legend i.thin { border-top:1px solid var(--text-dim); }
 #legend i.dots { border-top-style:dotted; }
 #legend i.small { width:7px; height:7px; margin:0 2.5px; }
 .scale-note-popover-body { font-family:var(--sans); font-size:12px; }

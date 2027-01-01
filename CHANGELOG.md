@@ -2,6 +2,14 @@
 
 Newest first. Each entry says what changed, why, and what not to undo. Add one for every behavior change (see `AGENTS.md`). Hashes are git commits.
 
+## 2027-01-01: Solid atoms, two-beat colors, bond electrons off
+
+- Atoms in the Crystal step now appear and leave by changing size and stay solid all the way. Before, they faded, and the bonds and cube lines showed through them. Bonds start at the surface of an atom and follow a moment after it; the cube lines come last. This replaces the fading and the 88% start of the entry below.
+- From Tetrahedron to Unit cell, the cube first builds up in silicon grey and then takes its colors. Going to the supercell, the middle cell turns back to grey.
+- The faint cut-away atoms no longer show sticks or lines inside them.
+- New "Show bond electrons" button in Tetrahedron, Unit cell and Supercell, off by default. XRD shows none. Later steps are unchanged.
+- Tetrahedron: "Why is it moving?" is a closed fold-up card, with a new one, "Why 109.5° apart?". Shorter caption, and the legend shows a thin line for the tetrahedron edge.
+
 ## 2027-01-01: One moving crystal, and sizes on the tetrahedron
 
 - The Crystal step no longer rebuilds its 3D view when you switch tab, plane or option. All four tabs share one crystal, and every atom and bond moves from where it is to where it belongs. Cut-away atoms fade, the plane glides in along its normal, and then the dangling bonds grow out of the surface. The outer 26 cells come and go around a unit cell that stays put. The camera moves with it in half a second.

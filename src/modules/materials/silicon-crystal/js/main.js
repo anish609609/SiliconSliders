@@ -6,7 +6,7 @@
   var P = window.SiliconCrystalPhysics, G = window.SiliconGraphs, Scene = window.SiliconScene;
   var STEPS = ['crystal', 'band', 'heat', 'doping', 'diffusion'];
   var NAMES = { crystal: 'Crystal', band: 'Bands', heat: 'Heat', doping: 'Doping', diffusion: 'Diffusion' };
-  var DEFAULTS = { build: 'atom', cubes: true, voids: false, plane: 'none', full: false, calc: false, xray: true, xrdView: 'cell', twoTheta: 28.44, energy: 0.6, T: 300, type: 'boron', stage: 0, logN: 16, dopeT: 300, bar: 'pn', field: true };
+  var DEFAULTS = { build: 'atom', electrons: false, cubes: true, voids: false, plane: 'none', full: false, calc: false, xray: true, xrdView: 'cell', twoTheta: 28.44, energy: 0.6, T: 300, type: 'boron', stage: 0, logN: 16, dopeT: 300, bar: 'pn', field: true };
   var S = Object.assign({ step: 'crystal' }, DEFAULTS);
   var view = null, band = { free: false, e: 0, tried: 0 }, theory = false;
 
@@ -22,12 +22,12 @@
   function length(cm) { return cm === Infinity ? 'no pairs' : cm >= 1 ? (cm > 1e4 ? 'over 100 m' : cm >= 100 ? (cm / 100).toFixed(1) + ' m' : cm.toFixed(1) + ' cm') : cm >= 0.1 ? (cm * 10).toFixed(1) + ' mm' : cm >= 1e-4 ? (cm * 1e4).toFixed(cm < 1e-2 ? 1 : 0) + ' µm' : (cm * 1e7).toFixed(cm < 1e-6 ? 1 : 0) + ' nm'; }
 
   var CRYSTAL_TEXT = {
-    atom: '<b>One silicon atom has four outer electrons.</b> It shares each one with a neighbour, so it makes four bonds. The 4 neighbours sit at the corners of a regular tetrahedron around it, 109.5° apart. Each bond holds two electrons, shown as saffron dots.',
+    atom: '<b>One silicon atom has four outer electrons.</b> It shares each one with a neighbour, so it makes four bonds. The 4 neighbours sit at the corners of a regular tetrahedron around it, 109.5° apart. Each bond holds two shared valence electrons.',
     cell: '<b>Repeat that rule and a cube appears.</b> This cube is the unit cell: copy it side by side and you get the whole crystal. Count only what is inside it.',
     block: '<b>A supercell: 27 cells side by side.</b> Every atom has exactly four bonds. Rods that end in mid-air are half-bonds that go on past the edge. A real chip is the same pattern, billions of cells wide.',
     xrd: '<b>How do we know the size of the cell?</b> X-rays bounce off parallel sheets of atoms and add up only at specific angles. Each peak angle gives the sheet spacing d, which directly calculates the cube edge a.'
   };
-  var CAPTION = { atom: 'Four equal bonds, 2.35 Å long, inside a regular tetrahedron', cell: 'One unit cell, a = 5.431 Å', block: '3 × 3 × 3 supercell, 1.6 nm wide' };
+  var CAPTION = { atom: 'Four equal covalent bonds inside a regular tetrahedron', cell: 'One unit cell, a = 5.431 Å', block: '3 × 3 × 3 supercell, 1.6 nm wide' };
   /* How the atoms on one drawn slice add up to whole atoms, and the slice's area. The numbers come from cutCell. */
   var PLANE_SUM = {
     '100': ['4 corners × ¼ + 1 centre', 'a²', 'square'],
@@ -74,7 +74,7 @@
     on: '<span><i style="background:var(--c-inside)"></i>Atom on the plane</span>', dangling: '<span><i style="background:var(--c-dangling)"></i>Dangling bond</span>', flat: '<span><i style="background:var(--accent)"></i>Bond in the plane</span>',
     ghost: '<span><i style="background:var(--c-si);opacity:.4"></i>Cut away</span>',
     grid: '<span><i class="line" style="color:var(--c-cell)"></i>Unit cell</span><span><i class="line dots" style="color:var(--c-small)"></i>Small cube</span>',
-    tetra: '<span><i style="background:var(--text)"></i>Tetrahedron, 3.84 Å edges (not bonds)</span>',
+    tetra: '<span><i class="line thin"></i>Tetrahedron edge</span>',
     voids: '<span><i style="background:var(--text)"></i>Filled void (edges are not bonds)</span><span><i class="ring dashed" style="border-color:var(--text)"></i>Empty void</span>',
     cell: '<span><i style="background:var(--c-corner)"></i>Corner atom</span><span><i style="background:var(--c-face)"></i>Face atom</span><span><i style="background:var(--c-inside)"></i>Inside atom</span>',
     si: '<span><i style="background:var(--c-si)"></i>Silicon</span>', held: '<span><i class="small" style="background:var(--dot-e)"></i>Bond electron</span>',
@@ -89,9 +89,10 @@
       var hit = P.nearestLine(S.twoTheta, 0.25), rays = xrd && S.xray ? hit : null;
       view.setPlanes(rays && rays.hkl); word('xray', S.xray); mark('#xrd-view-seg button', 'size', S.xrdView);
       mark('#plane-seg button', 'plane', S.plane); open('plane-info', !!cut); open('cell-info', !cut && S.build === 'cell'); open('look-note', !cut);
-      put('full-cell', many ? 'Show full supercell' : 'Show full cell'); word('full-cell', !!cut && S.full); word('cubes', S.cubes); word('voids', S.voids); view.setOverlays(S);
+      put('full-cell', many ? 'Show full supercell' : 'Show full cell'); word('full-cell', !!cut && S.full); word('cubes', S.cubes); word('electrons', S.electrons); word('electrons-tet', S.electrons); word('voids', S.voids); view.setOverlays(S);
       $('full-cell').disabled = !cut; $('full-cell').title = cut ? '' : 'Nothing is cut away yet. Choose a plane first.';
-      put('legend', cut ? LEGEND.on + LEGEND.dangling + LEGEND.flat + LEGEND.held + (S.full && cut.rest.atoms.length ? LEGEND.ghost : '') + (S.cubes ? LEGEND.grid : '') : (S.build === 'cell' || xrd && S.xrdView === 'cell' ? LEGEND.cell : LEGEND.si) + LEGEND.held + (S.build === 'atom' ? LEGEND.tetra : S.build === 'cell' && S.voids ? LEGEND.voids : '') + (many && S.cubes ? LEGEND.grid : '') + (rays ? LEGEND.ray : ''));
+      var held = S.electrons && !xrd ? LEGEND.held : '';
+      put('legend', cut ? LEGEND.on + LEGEND.dangling + LEGEND.flat + held + (S.full && cut.rest.atoms.length ? LEGEND.ghost : '') + (S.cubes ? LEGEND.grid : '') : (S.build === 'cell' || xrd && S.xrdView === 'cell' ? LEGEND.cell : LEGEND.si) + held + (S.build === 'atom' ? LEGEND.tetra : S.build === 'cell' && S.voids ? LEGEND.voids : '') + (many && S.cubes ? LEGEND.grid : '') + (rays ? LEGEND.ray : ''));
       if (cut) {
         var gone = cut.rest.atoms.length;
         put('view-atoms', String(cut.count)); put('view-dangling', String(cut.count * cut.dangling)); put('view-cut', String(gone));
@@ -234,6 +235,7 @@
     $('plane-calc-btn').onclick = function () { S.calc = !S.calc; redraw(); };
     $('full-cell').onclick = function () { S.full = !S.full; redraw(); };
     $('voids').onclick = function () { S.voids = !S.voids; redraw(); };
+    $('electrons').onclick = $('electrons-tet').onclick = function () { S.electrons = !S.electrons; redraw(); };
     $('cubes').onclick = function () { S.cubes = !S.cubes; redraw(); };
     onInput('two-theta', function (v) { S.twoTheta = v; });
     onClick('#xrd-view-seg', 'size', function (v) { if (v !== S.xrdView) { S.xrdView = v; rebuild(); } });
