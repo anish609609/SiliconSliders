@@ -24,7 +24,8 @@ Open a step directly with `#crystal`, `#band`, `#heat`, `#doping` or `#diffusion
 - **Stage d is staged:** in step 4 the carrier is kept from coming back, so that the uncovered charge can be seen. Step 5 is not staged.
 - **Step 5 is emergent:** `LAMBDA` (Debye length) is the only setting for the width of the uncovered strip. Do not draw a depletion region by hand.
 - **Vibration:** atoms move the true rms distance, slowed down. The owner found a larger, faster shake distracting; do not raise it.
-- **Edge bonds:** `openBonds` lists the bonds that leave the drawn piece, drawn as short faint stubs. Corner and face atoms are not bonded to each other (3.84 Å apart); do not add such bonds. `block` leaves out bondless corner atoms when n > 1.
+- **Edge bonds:** `openBonds` lists the bonds that leave the drawn piece, drawn as half-bonds with one electron each, in every view. `build` keeps a bond only when both atoms are drawn, so without `openBonds` four corners of the unit cell would show no bonds at all. Corner and face atoms are not bonded to each other (3.84 Å apart); do not add such bonds. `block` leaves out bondless corner atoms when n > 1.
+- **Planes:** `cutCell` cuts one unit cell along (100), (110) or (111) and sorts each surface atom's 4 bonds into dangling, in the plane and down. Counts are for an ideal cut; the page says so.
 - **Exaggerated:** `displayedPairs` follows log10(ni). Each step's scale note says so; update `SCALE` in `main.js` if this changes.
 - **Theory tab is hand-written:** update `index.html` when `physics.js` changes. The PDF follows by itself.
 - **Instanced meshes:** never set a matrix scale to exactly 0; the code uses 1e-6.

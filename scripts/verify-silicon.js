@@ -27,6 +27,24 @@ check('one cell has 16 bonds, all between a void atom and a corner or face atom'
 check('4 of the 8 corners have all their bonds outside the cell', cell.atoms.filter((x) => L.cellShare(x, 1).kind === 'corner' && !x.bonds.length).length === 4);
 check('bonds plus stubs make 4 on every atom', [cell, big].every((c) => c.bonds.length * 2 + L.openBonds(c).length === c.atoms.length * 4));
 check('no bondless atom in many cells', big.atoms.every((x) => x.bonds.length > 0));
+const key = (p) => p.map((v) => v.toFixed(2)).join();
+const wide = L.block(a, 5), at5 = {}; wide.atoms.forEach((x) => { at5[key(x.pos)] = x; });
+const open = L.openBonds(cell);
+check('each unit cell atom points its 4 bonds at the same places as in a large crystal', cell.atoms.every((x) => {
+  const ends = x.bonds.map((i) => cell.atoms[cell.bonds[i].a === x.id ? cell.bonds[i].b : cell.bonds[i].a].pos)
+    .concat(open.filter((s) => s.atom === x.id).map((s) => x.pos.map((v, k) => v + s.dir[k] * P.bondLength())));
+  const real = at5[key(x.pos)].bonds.map((i) => wide.atoms[wide.bonds[i].a === at5[key(x.pos)].id ? wide.bonds[i].b : wide.bonds[i].a].pos);
+  return ends.length === 4 && ends.map(key).sort().join('|').replace(/-0\.00/g, '0.00') === real.map(key).sort().join('|').replace(/-0\.00/g, '0.00');
+}));
+// Planes: [dangling, in plane, atoms per cm^2], the density counted again on a wide patch of a large ball
+const ball = L.ball(a, 40);
+[['100', 2, 0, [1, 0, 0]], ['110', 1, 2, [1, 1, 0]], ['111', 1, 0, [1, 1, 1]]].forEach(([k, d, f, n]) => {
+  const c = L.cutCell(a, k), R = 34, len = Math.hypot(...n);
+  const patch = ball.atoms.filter((x) => Math.abs(n.reduce((s, v, i) => s + v * x.pos[i], 0) / len) < 0.01 && Math.hypot(...x.pos) < R).length / (Math.PI * R * R * 1e-16);
+  check('(' + k + '): ' + d + ' dangling, ' + f + ' in the plane, density matches a large patch', c.dangling === d && c.inPlane === f && near(c.density, patch, 0.05), c.density.toExponential(2) + ' vs ' + patch.toExponential(2));
+  const drawn = L.openBonds(c.crystal).filter((s) => c.on[s.atom] && c.side(s.dir) === 1).length;
+  check('(' + k + '): every dangling bond is drawn', drawn === c.count * d, c.count + ' atoms, ' + drawn + ' bonds');
+});
 const bl = (b, c) => Math.hypot(...[0, 1, 2].map((k) => c.atoms[b.a].pos[k] - c.atoms[b.b].pos[k]));
 check('every bond is 2.35 Angstrom', big.bonds.every((b) => near(bl(b, big), 2.352, 1e-3)));
 const t = L.tetrahedron(a), ctr = t.atoms.find((x) => x.sub === 'B');

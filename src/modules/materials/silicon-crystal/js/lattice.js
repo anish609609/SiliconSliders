@@ -83,6 +83,36 @@
     return build({ a: a, lo: [0, 0, 0], hi: [2, 2, 2], center: [1, 1, 1] });
   }
 
+  /**
+   * Planes of the unit cell, in quarters of a: an atom is on the plane when q . n = at. Everything beyond it
+   * is cut away. atoms / area (in a^2) count what belongs to the drawn polygon, sharing edge and corner atoms.
+   */
+  var PLANES = {
+    '100': { n: [1, 0, 0], at: 4, atoms: 2, area: 1, corners: [[4, 0, 0], [4, 4, 0], [4, 4, 4], [4, 0, 4]] },
+    '110': { n: [1, 1, 0], at: 4, atoms: 4, area: Math.SQRT2, corners: [[4, 0, 0], [0, 4, 0], [0, 4, 4], [4, 0, 4]] },
+    '111': { n: [1, 1, 1], at: 4, atoms: 2, area: Math.sqrt(3) / 2, corners: [[4, 0, 0], [0, 4, 0], [0, 0, 4]] }
+  };
+  function along(q, n) { return q[0] * n[0] + q[1] * n[1] + q[2] * n[2]; }
+
+  /** One unit cell cut along a plane: the kept atoms, which ones are on the plane, and its bond counts. */
+  function cutCell(a, key) {
+    var p = PLANES[key], s = 4 / a, crystal = build({
+      a: a, lo: [0, 0, 0], hi: [4, 4, 4], center: [2, 2, 2],
+      keep: function (pos) { return along(pos, p.n) * s + 2 * (p.n[0] + p.n[1] + p.n[2]) <= p.at + 1e-6; }
+    });
+    var on = {}, count = 0, one = null;
+    crystal.atoms.forEach(function (at) { if (along(at.q, p.n) === p.at) { on[at.id] = true; count++; one = at; } });
+    /** What a bond from an atom on the plane does: 1 = dangling, 0 = lies in the plane, -1 = goes down into the crystal. */
+    function side(dir) { var d = along(dir, p.n); return Math.abs(d) < 1e-6 ? 0 : d > 0 ? 1 : -1; }
+    var sign = one.sub === 'A' ? 1 : -1, arms = TETRA.map(function (d) { return side([sign * d[0], sign * d[1], sign * d[2]]); });
+    return {
+      crystal: crystal, on: on, count: count, side: side,
+      dangling: arms.filter(function (v) { return v === 1; }).length, inPlane: arms.filter(function (v) { return v === 0; }).length,
+      density: p.atoms / (p.area * a * a * 1e-16),
+      corners: p.corners.map(function (q) { return q.map(function (v) { return (v - 2) * a / 4; }); })
+    };
+  }
+
   /** How much of an atom lies inside its unit cell: corner 1/8, face 1/2, inside 1. */
   function cellShare(atom, n) {
     var walls = atom.q.filter(function (v) { return v === 0 || v === 4 * n; }).length;
@@ -112,5 +142,5 @@
     return { dir: [s, s, 0], origin: [best.u * s, -best.u * s, best.v], radius: best.r, period: a * s };
   }
 
-  root.SiliconLattice = { build: build, block: block, openBonds: openBonds, ball: ball, tetrahedron: tetrahedron, cellShare: cellShare, nearestAtom: nearestAtom, nearestBond: nearestBond, tunnel110: tunnel110 };
+  root.SiliconLattice = { build: build, block: block, openBonds: openBonds, cutCell: cutCell, ball: ball, tetrahedron: tetrahedron, cellShare: cellShare, nearestAtom: nearestAtom, nearestBond: nearestBond, tunnel110: tunnel110 };
 })(typeof window !== 'undefined' ? window : globalThis);

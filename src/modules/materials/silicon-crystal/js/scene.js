@@ -5,12 +5,12 @@
 (function () {
   'use strict';
   var P = window.SiliconCrystalPhysics, L = window.SiliconLattice, C = window.SiliconCarriers;
-  var A = P.CONSTANTS.A_ANGSTROM, STUB = 0.6;    // drawn length of a bond that leaves the piece
+  var A = P.CONSTANTS.A_ANGSTROM, HALF = P.bondLength() / 2;
   var BAR = 16, REGION = 5.2;                  // half-bar length in step 5; radius of the boron region in step 4
 
   var PALETTE = {
-    dark: { bg: '#0b0e13', si: '#AEBBCB', bond: '#55657C', bondE: '#C98A1B', e: '#F59E0B', h: '#F43F5E', p: '#60A5FA', n: '#4ADE80', line: '#64748B', corner: '#A78BFA', face: '#22D3EE', inside: '#E2E8F0', ink: '#0b0e13', text: '#d7dee8', dimP: '#274263', dimN: '#1D4A31', sky: 0.55, sun: 0.75 },
-    light: { bg: '#f4f6f8', si: '#A3B0C2', bond: '#B4C0D0', bondE: '#D9973A', e: '#D97706', h: '#BE123C', p: '#2563EB', n: '#16A34A', line: '#64748B', corner: '#8B5CF6', face: '#06B6D4', inside: '#94A3B8', ink: '#ffffff', text: '#334155', dimP: '#B9CFEF', dimN: '#B5DFC4', sky: 0.72, sun: 0.5 }
+    dark: { bg: '#0b0e13', si: '#AEBBCB', bond: '#55657C', bondE: '#C98A1B', e: '#F59E0B', h: '#F43F5E', p: '#60A5FA', n: '#4ADE80', line: '#64748B', corner: '#A78BFA', face: '#22D3EE', inside: '#E2E8F0', dangling: '#FF5CC0', flat: '#5FD9C4', back: '#5B6B80', ink: '#0b0e13', text: '#d7dee8', dimP: '#274263', dimN: '#1D4A31', sky: 0.55, sun: 0.75 },
+    light: { bg: '#f4f6f8', si: '#A3B0C2', bond: '#B4C0D0', bondE: '#D9973A', e: '#D97706', h: '#BE123C', p: '#2563EB', n: '#16A34A', line: '#64748B', corner: '#8B5CF6', face: '#06B6D4', inside: '#94A3B8', dangling: '#DB2777', flat: '#0D9488', back: '#B8C3D1', ink: '#ffffff', text: '#334155', dimP: '#B9CFEF', dimN: '#B5DFC4', sky: 0.72, sun: 0.5 }
   };
   var pal = PALETTE.dark;
 
@@ -84,14 +84,14 @@
     var mat = { roughness: 0.62, metalness: 0.05 };
     if (o.clip) { mat.clippingPlanes = o.clip; mat.side = THREE.DoubleSide; }
     this.atomMesh = new THREE.InstancedMesh(new THREE.SphereGeometry(1, o.detail || 20, Math.round((o.detail || 20) * 0.7)), new THREE.MeshStandardMaterial(mat), nA);
-    this.bondMesh = new THREE.InstancedMesh(new THREE.CylinderGeometry(1, 1, 1, 8, 1, true), new THREE.MeshStandardMaterial({ color: pal.bond, roughness: 0.7, transparent: true, opacity: o.bondOpacity || 0.55, depthWrite: false, clippingPlanes: o.clip || null }), Math.max(1, nB));
-    this.elecMesh = new THREE.InstancedMesh(new THREE.SphereGeometry(1, 12, 9), new THREE.MeshBasicMaterial({ color: pal.bondE, clippingPlanes: o.clip || null }), Math.max(1, 2 * nB));
+    this.bondMesh = new THREE.InstancedMesh(new THREE.CylinderGeometry(1, 1, 1, 8, 1, true), new THREE.MeshStandardMaterial({ color: 0xffffff, roughness: 0.7, transparent: true, opacity: o.bondOpacity || 0.55, depthWrite: false, clippingPlanes: o.clip || null }), Math.max(1, nB));
+    this.open = o.stubs ? L.openBonds(crystal) : [];
+    this.elecMesh = new THREE.InstancedMesh(new THREE.SphereGeometry(1, 12, 9), new THREE.MeshBasicMaterial({ color: pal.bondE, clippingPlanes: o.clip || null }), Math.max(1, 2 * nB + this.open.length));
     var self = this;
     [this.bondMesh, this.atomMesh, this.elecMesh].forEach(function (m) { m.frustumCulled = false; self.group.add(m); });
-    this.open = o.stubs ? L.openBonds(crystal) : [];
     if (this.open.length) {
-      // Short, faint rods that point at atoms in the next cell, which are not drawn.
-      this.stubMesh = new THREE.InstancedMesh(new THREE.CylinderGeometry(1, 1, 1, 8, 1, true), new THREE.MeshStandardMaterial({ color: pal.bond, roughness: 0.7, transparent: true, opacity: 0.32, depthWrite: false }), this.open.length);
+      // Half-bonds: the atom's own half of a bond whose other atom is not drawn, with its own electron.
+      this.stubMesh = new THREE.InstancedMesh(new THREE.CylinderGeometry(1, 1, 1, 12), new THREE.MeshStandardMaterial({ color: 0xffffff, roughness: 0.7, transparent: true, opacity: o.bondOpacity || 0.55, depthWrite: false }), this.open.length);
       this.stubMesh.frustumCulled = false; this.group.add(this.stubMesh);
       this.stubBasis = this.open.map(function (s) { return new THREE.Matrix4().makeRotationFromQuaternion(new THREE.Quaternion().setFromUnitVectors(new THREE.Vector3(0, 1, 0), new THREE.Vector3(s.dir[0], s.dir[1], s.dir[2]))).elements; });
     }
@@ -107,8 +107,11 @@
     var self = this, c = new THREE.Color();
     this.c.atoms.forEach(function (a, i) { self.atomMesh.setColorAt(i, c.set(self.o.color ? self.o.color(a) : pal.si)); });
     this.atomMesh.instanceColor.needsUpdate = true;
-    if (this.stubMesh) this.stubMesh.material.color.set(pal.bond);
-    this.bondMesh.material.color.set(pal.bond); this.elecMesh.material.color.set(pal.bondE);
+    this.c.bonds.forEach(function (b, i) { self.bondMesh.setColorAt(i, c.set(self.o.bondColor ? self.o.bondColor(b) : pal.bond)); });
+    this.open.forEach(function (s, i) { self.stubMesh.setColorAt(i, c.set(self.o.stubColor ? self.o.stubColor(s) : pal.bond)); });
+    if (this.c.bonds.length) this.bondMesh.instanceColor.needsUpdate = true;
+    if (this.stubMesh) this.stubMesh.instanceColor.needsUpdate = true;
+    this.elecMesh.material.color.set(pal.bondE);
   };
 
   /** rms: shake in Angstrom. this.missing[bond] = how many of its two electrons are away. this.hide[atom] = true. */
@@ -128,12 +131,15 @@
 
     for (i = 0; i < this.open.length; i++) {
       var st = this.open[i], rot = this.stubBasis[i], c = this.now[st.atom], f = grown[st.atom] || 0, sm = this.stubMesh.instanceMatrix.array, y = i * 16;
-      var wide = (this.hide[st.atom] ? 0 : o.bondR * f) || 1e-6, far = o.atomR + STUB / 2;
+      var wide = (this.hide[st.atom] ? 0 : o.bondR * f) || 1e-6, ee = this.elecMesh.instanceMatrix.array, eo = (2 * bonds.length + i) * 16;
+      var turn = t * 0.6 + i * 1.7, r1 = Math.cos(turn) * (o.bondR + 0.1), r2 = Math.sin(turn) * (o.bondR + 0.1);
       for (k = 0; k < 3; k++) {
-        sm[y + k] = rot[k] * wide; sm[y + 4 + k] = rot[4 + k] * STUB; sm[y + 8 + k] = rot[8 + k] * wide;
-        sm[y + 12 + k] = c[k] + st.dir[k] * far;
+        sm[y + k] = rot[k] * wide; sm[y + 4 + k] = rot[4 + k] * HALF; sm[y + 8 + k] = rot[8 + k] * wide;
+        sm[y + 12 + k] = c[k] + st.dir[k] * HALF / 2;
+        ee[eo + 12 + k] = c[k] + st.dir[k] * (HALF - 0.3) + rot[k] * r1 + rot[8 + k] * r2;   // where this atom's electron sits in a full bond
+        ee[eo + 5 * k] = this.hide[st.atom] ? 1e-6 : o.elecR * f || 1e-6;
       }
-      sm[y + 15] = 1;
+      sm[y + 15] = ee[eo + 15] = 1;
     }
     if (this.stubMesh) this.stubMesh.instanceMatrix.needsUpdate = true;
 
@@ -205,11 +211,27 @@
   var VIEWS = {};
 
   VIEWS.crystal = function (S) {
-    var g = new THREE.Group(), cv, box, small, clip = null, mode = S.build;
+    var g = new THREE.Group(), cv, box, small, sheet, clip = null, mode = S.build;
     if (mode === 'atom') {
       var tet = L.tetrahedron(A);
       cv = new CrystalView(tet, { atomR: 0.62, bondR: 0.14, elecR: 0.11, detail: 36, bondOpacity: 0.6 });
       aim([5.6, 3.0, 8.6], [0, 0, 0]);
+    } else if (mode === 'cell' && S.plane !== 'none') {
+      // The cell cut along a plane. Bonds of the atoms on it are sorted by where they point.
+      var cut = L.cutCell(A, S.plane);
+      var hueOf = function (v) { return v > 0 ? pal.dangling : v === 0 ? pal.flat : pal.back; };
+      cv = new CrystalView(cut.crystal, {
+        atomR: 0.46, bondR: 0.11, elecR: 0.09, detail: 36, stubs: true, bondOpacity: 0.8,
+        color: function (a) { return cut.on[a.id] ? pal.inside : pal.back; },
+        bondColor: function (b) { return cut.on[b.a] && cut.on[b.b] ? pal.flat : pal.back; },
+        stubColor: function (s) { return cut.on[s.atom] ? hueOf(cut.side(s.dir)) : pal.back; }
+      });
+      box = cubeEdges([A, A, A], pal.line, 0.7); g.add(box);
+      var fan = new THREE.BufferGeometry(), pts = [];
+      for (var f = 1; f < cut.corners.length - 1; f++) pts = pts.concat(cut.corners[0], cut.corners[f], cut.corners[f + 1]);
+      fan.setAttribute('position', new THREE.Float32BufferAttribute(pts, 3));
+      sheet = new THREE.Mesh(fan, new THREE.MeshBasicMaterial({ color: pal.flat, transparent: true, opacity: 0.16, depthWrite: false, side: THREE.DoubleSide })); g.add(sheet);
+      aim({ '100': [14, 6, 9], '110': [4, 9, 16], '111': [-6, 8, 15] }[S.plane], [0.4, 0.2, 0]);
     } else if (mode === 'cell') {
       var planes = [[1, 0, 0], [-1, 0, 0], [0, 1, 0], [0, -1, 0], [0, 0, 1], [0, 0, -1]].map(function (n) { return new THREE.Plane(new THREE.Vector3(n[0], n[1], n[2]), A / 2 + 0.003); });
       if (S.trim) clip = planes;
@@ -229,7 +251,7 @@
     g.add(cv.group);
     return {
       group: g,
-      repaint: function () { cv.paint(); if (box) box.material.color.set(pal.line); if (small) small.userData.repaint(); },
+      repaint: function () { cv.paint(); if (box) box.material.color.set(pal.line); if (small) small.userData.repaint(); if (sheet) sheet.material.color.set(pal.flat); },
       update: function (dt) {
         cv.update(clock, P.rmsDisplacement(300));
         if (mode !== 'fly') return;

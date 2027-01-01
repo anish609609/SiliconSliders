@@ -9,7 +9,8 @@ Newest first. Each entry says what changed, why, and what not to undo. Add one f
 - Boron becomes B⁻ when a neighbouring electron fills its bond, and stays B⁻. Diffusion uncovers that charge; it does not create it. Do not reword this to "boron becomes negative when the hole leaves".
 - The depletion region in step 5 is not drawn in. It appears from a random walk plus the field of the uncovered ions.
 - At 0 K atoms still tremble (zero-point motion) and bond electrons still move. Do not freeze them: "still" is a common mistake.
-- Unit cell: 8 dotted small cubes, with the 4 filled tetrahedral voids tinted. Bonds that leave the drawn piece show as short faint stubs, so no atom looks unconnected.
+- Unit cell: 8 dotted small cubes, with the 4 filled tetrahedral voids tinted. Bonds that leave the drawn piece show as half-bonds with one electron, in the same style as full bonds, so every atom shows all four. They were too faint at first, and four corners of the unit cell have only these.
+- Unit cell: cut along (100), (110) or (111) to count dangling and in-plane bonds.
 - Atoms shake by the true distance, slowed down. The first version shook them twice as far, which the owner found too much.
 - Left out on purpose: E-k diagrams, density of states, and "which plane conducts best" as a feature, because bulk low-field mobility is the same in every direction. The Theory tab answers that question.
 

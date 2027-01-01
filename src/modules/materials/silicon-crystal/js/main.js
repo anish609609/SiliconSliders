@@ -6,7 +6,7 @@
   var P = window.SiliconCrystalPhysics, G = window.SiliconGraphs, Scene = window.SiliconScene;
   var STEPS = ['crystal', 'band', 'heat', 'doping', 'diffusion'];
   var NAMES = { crystal: 'Crystal', band: 'Bands', heat: 'Heat', doping: 'Doping', diffusion: 'Diffusion' };
-  var DEFAULTS = { build: 'atom', trim: false, cubes: true, flySpeed: 1.5, twoTheta: 40, energy: 0.6, T: 300, type: 'boron', stage: 0, logN: 16, dopeT: 300, bar: 'pn', field: true };
+  var DEFAULTS = { build: 'atom', trim: false, cubes: true, plane: 'none', flySpeed: 1.5, twoTheta: 40, energy: 0.6, T: 300, type: 'boron', stage: 0, logN: 16, dopeT: 300, bar: 'pn', field: true };
   var S = Object.assign({ step: 'crystal' }, DEFAULTS);
   var view = null, band = { free: false, e: 0, tried: 0 }, theory = false;
 
@@ -19,10 +19,15 @@
   var CRYSTAL_TEXT = {
     atom: '<b>One silicon atom has four outer electrons.</b> It shares each one with a neighbour, so it makes four bonds, 109.5° apart. Each bond holds two electrons, shown as saffron dots.',
     cell: '<b>Repeat that rule and a cube appears.</b> This cube is the unit cell: copy it side by side and you get the whole crystal. Count only what is inside it.',
-    block: '<b>27 cells side by side.</b> Every atom has exactly four bonds. Short faint stubs show the bonds that go on past the edge. A real chip is the same pattern, billions of cells wide.',
+    block: '<b>27 cells side by side.</b> Every atom has exactly four bonds. Rods that end in mid-air are half-bonds that go on past the edge. A real chip is the same pattern, billions of cells wide.',
     fly: '<b>Inside the crystal.</b> Every ball is a silicon atom and every rod is a bond. The crystal is mostly open space for an electron.'
   };
   var CAPTION = { atom: 'Four equal bonds, 2.35 Å long', cell: 'One unit cell, a = 5.431 Å', block: '3 × 3 × 3 unit cells, 1.6 nm wide', fly: 'Flying down the [110] tunnel' };
+  var PLANE_WHY = {
+    '100': '<b>Most chips are built on (100).</b> It has the most dangling bonds here, yet once oxide grows on it, fewer stay unpaired than on the other planes. Electrons also move fastest along this surface.',
+    '110': '<b>Follow the zigzag chains.</b> This is the most crowded of the three planes, and two bonds of each atom lie in it. In a MOSFET, holes move fastest along this surface.',
+    '111': '<b>Silicon splits most easily here.</b> This cut breaks the fewest bonds per cm². Each atom points one bond straight up and holds on with three below.'
+  };
   var SCALE = {
     crystal: 'Positions, angles and bond lengths are exact. Atoms are drawn smaller than they are, so that you can see between them, and their shaking covers the true distance but is slowed down tens of trillions of times.',
     band: 'The free electron is slowed down a great deal: a real one crosses this 1 nm block in about 5 femtoseconds. At 300 K a bond in a block this small almost never breaks by itself.',
@@ -45,6 +50,7 @@
     ]
   };
   var LEGEND = {
+    on: '<span><i style="background:var(--c-inside)"></i>Atom on the plane</span>', dangling: '<span><i style="background:var(--c-dangling)"></i>Dangling bond</span>', flat: '<span><i style="background:var(--accent)"></i>Bond in the plane</span>',
     si: '<span><i style="background:var(--c-si)"></i>Silicon</span>', held: '<span><i class="small" style="background:var(--dot-e)"></i>Bond electron</span>',
     e: '<span><i style="background:var(--dot-e)"></i>Free electron</span>', h: '<span><i class="ring" style="border-color:var(--c-hole)"></i>Hole</span>',
     b: '<span><i style="background:var(--c-p)"></i>Boron, fixed</span>', p: '<span><i style="background:var(--c-n)"></i>Phosphorus, fixed</span>'
@@ -53,8 +59,16 @@
   /* ---------- one refresh function per step ---------- */
   var refresh = {
     crystal: function () {
+      var cut = S.build === 'cell' && S.plane !== 'none' ? window.SiliconLattice.cutCell(P.CONSTANTS.A_ANGSTROM, S.plane) : null;
+      mark('#plane-seg button', 'plane', S.plane); $('plane-info').hidden = !cut; $('cell-info').hidden = !!cut;
+      put('legend', cut ? LEGEND.on + LEGEND.dangling + LEGEND.flat + LEGEND.held : LEGEND.si + LEGEND.held);
+      if (cut) {
+        put('plane-text', '<b>Cut along (' + S.plane + ') and throw away the outer side.</b> The picture has ' + cut.count + ' atoms on the plane and ' + cut.count * cut.dangling + ' dangling bonds.');
+        put('plane-dangling', String(cut.dangling)); put('plane-flat', String(cut.inPlane)); put('plane-back', String(4 - cut.dangling - cut.inPlane));
+        put('plane-atoms', G.sci(cut.density) + ' /cm²'); put('plane-total', G.sci(cut.density * cut.dangling) + ' /cm²'); put('plane-why', PLANE_WHY[S.plane]);
+      }
       mark('#build-seg button', 'build', S.build); all('.only', function (d) { d.classList.toggle('active', d.dataset.build === S.build); });
-      put('crystal-text', CRYSTAL_TEXT[S.build]); put('caption', CAPTION[S.build]);
+      put('crystal-text', CRYSTAL_TEXT[S.build]); put('caption', cut ? 'One unit cell cut along (' + S.plane + ')' : CAPTION[S.build]);
       $('trim').checked = S.trim; $('cubes').checked = S.cubes; slider('fly-speed', S.flySpeed, S.flySpeed ? S.flySpeed.toFixed(1) + ' Å/s' : 'stopped');
       slider('two-theta', S.twoTheta, S.twoTheta.toFixed(2) + '°');
       G.xrd($('xrd-canvas'), S.twoTheta);
@@ -159,7 +173,7 @@
     $('btn-prev').disabled = i === 0; $('btn-next').style.visibility = i === 4 ? 'hidden' : '';
     if (i < 4) $('btn-next').textContent = 'Next: ' + NAMES[STEPS[i + 1]] + ' →';
     var b = S.type === 'boron';
-    put('legend', { crystal: LEGEND.si + LEGEND.held, band: LEGEND.held + LEGEND.e + LEGEND.h, heat: LEGEND.held + LEGEND.e + LEGEND.h, doping: (b ? LEGEND.b + LEGEND.h : LEGEND.p + LEGEND.e) + LEGEND.held, diffusion: LEGEND.h + (S.bar === 'pn' ? LEGEND.e : '') + LEGEND.b + (S.bar === 'pn' ? LEGEND.p : '') }[name]);
+    if (name !== 'crystal') put('legend', { band: LEGEND.held + LEGEND.e + LEGEND.h, heat: LEGEND.held + LEGEND.e + LEGEND.h, doping: (b ? LEGEND.b + LEGEND.h : LEGEND.p + LEGEND.e) + LEGEND.held, diffusion: LEGEND.h + (S.bar === 'pn' ? LEGEND.e : '') + LEGEND.b + (S.bar === 'pn' ? LEGEND.p : '') }[name]);
     $('scale-label').textContent = name === 'crystal' ? 'Scale note' : 'Carriers exaggerated';
     $('scale-body').textContent = SCALE[name];
     if (location.hash !== '#' + name) history.replaceState(null, '', '#' + name);
@@ -180,6 +194,7 @@
     function rebuild() { view = Scene.show('crystal', S); redraw(); }
     onClick('#build-seg', 'build', function (b) { S.build = b; mark('#look-seg button', 'look', ''); rebuild(); });
     onClick('#look-seg', 'look', function (d) { Scene.look(d); mark('#look-seg button', 'look', d); });
+    onClick('#plane-seg', 'plane', function (p) { S.plane = p; rebuild(); });
     $('cubes').onchange = function () { S.cubes = this.checked; rebuild(); };
     $('trim').onchange = function () { S.trim = this.checked; rebuild(); };
     onInput('fly-speed', function (v) { S.flySpeed = v; }); onInput('two-theta', function (v) { S.twoTheta = v; });
