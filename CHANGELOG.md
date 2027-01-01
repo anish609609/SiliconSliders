@@ -2,6 +2,11 @@
 
 Newest first. Each entry says what changed, why, and what not to undo. Add one for every behavior change (see `AGENTS.md`). Hashes are git commits.
 
+## 2027-01-01: Two kinds of cube lines, and counts as rows
+
+- "Show cubes" around a cut now draws two things in two styles: solid slate-blue lines around each unit cell (27 in the supercell) and dotted purple lines for the 8 small cubes inside each. The legend names both. Amber was not used because it means electrons here.
+- The sentence about the cut is now a card of rows, "Cut along (110), in this view": atoms on the plane, dangling bonds and, with the full view on, the atoms cut away. These are counts in the picture; the card below it holds the numbers per atom and per cm².
+
 ## 2027-01-01: Cut planes in the supercell
 
 - "Cut along" now works in Supercell too. The chosen plane and the "Show full cell" and "Show cubes" buttons stay as they are when you switch between Unit cell and Supercell. In Supercell they ghost the cut-away part of the block and draw dotted lines around the 27 cells.

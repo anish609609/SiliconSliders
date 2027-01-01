@@ -117,7 +117,15 @@
 
           <div class="only" data-build="cell block">
             <div id="plane-info">
-              <div class="result" id="plane-text" aria-live="polite"></div>
+              <div class="stat-card">
+              <div class="stat-head"><span id="plane-text"></span></div>
+              <dl class="nums" aria-live="polite">
+                <div><dt><span class="key inside"></span> Atoms on the plane</dt><dd id="view-atoms"></dd></div>
+                <div><dt><span class="key dangling"></span> Dangling bonds</dt><dd id="view-dangling"></dd></div>
+                <div id="view-cut-row"><dt><span class="key ghost"></span> Cut away (faint atoms)</dt><dd id="view-cut"></dd></div>
+              </dl>
+              <p class="note" id="view-note">(100) is a face of this cell, so nothing in it is cut away.</p>
+              </div>
               <div class="stat-card">
               <div class="stat-head"><span id="plane-title"></span><button type="button" class="scale-note-btn" id="plane-calc-btn" aria-expanded="false" aria-controls="plane-calc" aria-label="How are these numbers calculated?" title="How are these numbers calculated?"><span class="scale-note-icon">ⓘ</span></button></div>
               <dl class="nums">

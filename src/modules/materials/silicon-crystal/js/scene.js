@@ -9,8 +9,8 @@
   var BAR = 16, REGION = 5.2;                  // half-bar length in step 5; radius of the boron region in step 4
 
   var PALETTE = {
-    dark: { bg: '#0b0e13', si: '#AEBBCB', bond: '#55657C', bondE: '#C98A1B', e: '#F59E0B', h: '#F43F5E', p: '#60A5FA', n: '#4ADE80', line: '#64748B', corner: '#A78BFA', face: '#22D3EE', inside: '#E2E8F0', dangling: '#FF5CC0', flat: '#5FD9C4', back: '#5B6B80', ray: '#F8FAFC', ink: '#0b0e13', text: '#d7dee8', dimP: '#274263', dimN: '#1D4A31', sky: 0.55, sun: 0.75 },
-    light: { bg: '#f4f6f8', si: '#A3B0C2', bond: '#B4C0D0', bondE: '#D9973A', e: '#D97706', h: '#BE123C', p: '#2563EB', n: '#16A34A', line: '#64748B', corner: '#8B5CF6', face: '#06B6D4', inside: '#94A3B8', dangling: '#DB2777', flat: '#0D9488', back: '#B8C3D1', ray: '#334155', ink: '#ffffff', text: '#334155', dimP: '#B9CFEF', dimN: '#B5DFC4', sky: 0.72, sun: 0.5 }
+    dark: { bg: '#0b0e13', si: '#AEBBCB', bond: '#55657C', bondE: '#C98A1B', e: '#F59E0B', h: '#F43F5E', p: '#60A5FA', n: '#4ADE80', line: '#64748B', corner: '#A78BFA', face: '#22D3EE', inside: '#E2E8F0', dangling: '#FF5CC0', flat: '#5FD9C4', back: '#5B6B80', ray: '#F8FAFC', ink: '#0b0e13', text: '#d7dee8', dimP: '#274263', dimN: '#1D4A31', cell: '#8FB4D9', small: '#B197FC', sky: 0.55, sun: 0.75 },
+    light: { bg: '#f4f6f8', si: '#A3B0C2', bond: '#B4C0D0', bondE: '#D9973A', e: '#D97706', h: '#BE123C', p: '#2563EB', n: '#16A34A', line: '#64748B', corner: '#8B5CF6', face: '#06B6D4', inside: '#94A3B8', dangling: '#DB2777', flat: '#0D9488', back: '#B8C3D1', ray: '#334155', ink: '#ffffff', text: '#334155', dimP: '#B9CFEF', dimN: '#B5DFC4', cell: '#3E5C80', small: '#7C3AED', sky: 0.72, sun: 0.5 }
   };
   var pal = PALETTE.dark;
 
@@ -173,22 +173,36 @@
     this.bondMesh.instanceMatrix.needsUpdate = this.elecMesh.instanceMatrix.needsUpdate = true;
   };
 
-  /** Dotted lines that divide a cube at the positions v (first and last are its faces). Its 12 outer edges are left out: they are drawn solid. */
-  function dottedGrid(v, dash) {
-    var h = v[v.length - 1], pts = [], outer = function (p) { return Math.abs(p) === h; };
-    v.forEach(function (p) { v.forEach(function (q) {
-      if (outer(p) && outer(q)) return;
+  /** Lines along x, y and z through a cube from -h to h, at the positions v. skip(i, j) leaves out the lines at v[i], v[j]. */
+  function gridLines(v, skip) {
+    var h = v[v.length - 1], pts = [];
+    v.forEach(function (p, i) { v.forEach(function (q, j) {
+      if (skip && skip(i, j)) return;
       pts.push(-h, p, q, h, p, q, p, -h, q, p, h, q, p, q, -h, p, q, h);
     }); });
     var geo = new THREE.BufferGeometry(); geo.setAttribute('position', new THREE.Float32BufferAttribute(pts, 3));
-    var lines = new THREE.LineSegments(geo, new THREE.LineDashedMaterial({ color: pal.text, dashSize: 0.09 * dash, gapSize: 0.11 * dash, transparent: true, opacity: 0.85, depthWrite: false }));
+    return geo;
+  }
+  function dotted(geo, color, opacity, dash) {
+    var lines = new THREE.LineSegments(geo, new THREE.LineDashedMaterial({ color: color, dashSize: 0.09 * dash, gapSize: 0.11 * dash, transparent: true, opacity: opacity, depthWrite: false }));
     lines.computeLineDistances();
     return lines;
   }
 
+  /** Around a cut, n cells wide: solid lines for the unit cells, dotted lines of another color for the 8 small cubes in each. No tint, because it would hide the cut. */
+  function cellGrid(n) {
+    var g = new THREE.Group(), h = A / 2, half = [], i;
+    for (i = -n; i <= n; i++) half.push(i * h);
+    var cells = new THREE.LineSegments(gridLines(half.filter(function (v, k) { return k % 2 === 0; })), new THREE.LineBasicMaterial({ color: pal.cell, transparent: true, opacity: 0.85, depthWrite: false }));
+    var octants = dotted(gridLines(half, function (a, b) { return a % 2 === 0 && b % 2 === 0; }), pal.small, n > 1 ? 0.65 : 0.8, n > 1 ? 1.6 : 1);
+    g.add(cells, octants);
+    g.userData.repaint = function () { cells.material.color.set(pal.cell); octants.material.color.set(pal.small); };
+    return g;
+  }
+
   /** The unit cell cut into 8 small cubes: dotted edges, and a tint on the 4 that hold an atom. */
   function smallCubes() {
-    var g = new THREE.Group(), h = A / 2, lines = dottedGrid([-h, 0, h], 1); g.add(lines);
+    var g = new THREE.Group(), h = A / 2, lines = dotted(gridLines([-h, 0, h], function (i, j) { return i !== 1 && j !== 1; }), pal.text, 0.85, 1); g.add(lines);   // the outer edges are already drawn solid
     var tint = new THREE.MeshBasicMaterial({ color: pal.inside, transparent: true, opacity: 0.1, depthWrite: false });
     L.block(A, 1).atoms.forEach(function (at) {
       if (at.sub !== 'B') return;
@@ -308,9 +322,7 @@
         ghost = new CrystalView(cut.rest, { atomR: many ? 0.5 : 0.46, bondR: 0.09, elecR: 0, detail: many ? 14 : 24, stubs: true, atomOpacity: many ? 0.24 : 0.3, bondOpacity: many ? 0.18 : 0.22 });
         g.add(ghost.group);
       }
-      // Lines only, because a tint would hide the cut: small cubes in one cell, whole cells in the supercell.
-      small = new THREE.Group(); small.add(dottedGrid(many ? [-1.5 * A, -A / 2, A / 2, 1.5 * A] : [-A / 2, 0, A / 2], n)); g.add(small);
-      small.userData.repaint = function () { small.children[0].material.color.set(pal.text); };
+      small = cellGrid(n); g.add(small);
       var eye = { '100': [14, 6, 9], '110': [4, 9, 16], '111': [-6.5, 8.6, 16.2] }[S.plane];
       aim(many ? eye.map(function (v) { return v * 2.5; }) : eye, many ? [0, 0, 0] : [0.4, 0.2, 0]);
     } else if (mode === 'cell') {
