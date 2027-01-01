@@ -2,6 +2,11 @@
 
 Newest first. Each entry says what changed, why, and what not to undo. Add one for every behavior change (see `AGENTS.md`). Hashes are git commits.
 
+## 2027-01-01: Square logo in the homepage top bar
+
+- The logo left of "SiliconSliders" on the homepage is now a square with rounded corners, like a periodic table tile, instead of a circle. It uses `apple-touch-icon.png`, and `.brand-logo` rounds the corners (9 px, 8 px on phones).
+- The owner asked for this on the homepage only. The browser tab and bookmark icons stay round.
+
 ## 2027-01-01: Microsoft Clarity on the transducer pages
 
 - The LVDT and thermistor pages now load Microsoft Clarity, with the same snippet and project ID as the homepage and the other 8 module pages. They were the only two pages without it, so their visits were not recorded.
