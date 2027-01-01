@@ -6,7 +6,7 @@
   var P = window.SiliconCrystalPhysics, G = window.SiliconGraphs, Scene = window.SiliconScene;
   var STEPS = ['crystal', 'band', 'heat', 'doping', 'diffusion'];
   var NAMES = { crystal: 'Crystal', band: 'Bands', heat: 'Heat', doping: 'Doping', diffusion: 'Diffusion' };
-  var DEFAULTS = { build: 'atom', cubes: true, voids: false, plane: 'none', full: false, calc: false, xray: true, twoTheta: 28.44, energy: 0.6, T: 300, type: 'boron', stage: 0, logN: 16, dopeT: 300, bar: 'pn', field: true };
+  var DEFAULTS = { build: 'atom', cubes: true, voids: false, plane: 'none', full: false, calc: false, xray: true, xrdView: 'cell', twoTheta: 28.44, energy: 0.6, T: 300, type: 'boron', stage: 0, logN: 16, dopeT: 300, bar: 'pn', field: true };
   var S = Object.assign({ step: 'crystal' }, DEFAULTS);
   var view = null, band = { free: false, e: 0, tried: 0 }, theory = false;
 
@@ -17,6 +17,7 @@
   function word(id, on) { $(id).classList.toggle('active', on); $(id).setAttribute('aria-pressed', on); }
   /** Slide a .reveal block open or shut. What it held stays in place while it closes. */
   function open(id, on) { $(id).classList.toggle('open', on); }
+  var calm = window.matchMedia('(prefers-reduced-motion: reduce)');
   function put(id, html) { var el = $(id); if (el.innerHTML !== html) el.innerHTML = html; }
   function length(cm) { return cm === Infinity ? 'no pairs' : cm >= 1 ? (cm > 1e4 ? 'over 100 m' : cm >= 100 ? (cm / 100).toFixed(1) + ' m' : cm.toFixed(1) + ' cm') : cm >= 0.1 ? (cm * 10).toFixed(1) + ' mm' : cm >= 1e-4 ? (cm * 1e4).toFixed(cm < 1e-2 ? 1 : 0) + ' µm' : (cm * 1e7).toFixed(cm < 1e-6 ? 1 : 0) + ' nm'; }
 
@@ -86,11 +87,11 @@
     crystal: function () {
       var many = S.build === 'block', xrd = S.build === 'xrd', cut = S.build !== 'atom' && !xrd && S.plane !== 'none' ? window.SiliconLattice.cutCell(P.CONSTANTS.A_ANGSTROM, S.plane, many ? 3 : 1) : null;
       var hit = P.nearestLine(S.twoTheta, 0.25), rays = xrd && S.xray ? hit : null;
-      view.setPlanes(rays && rays.hkl); word('xray', S.xray);
+      view.setPlanes(rays && rays.hkl); word('xray', S.xray); mark('#xrd-view-seg button', 'size', S.xrdView);
       mark('#plane-seg button', 'plane', S.plane); open('plane-info', !!cut); open('cell-info', !cut && S.build === 'cell'); open('look-note', !cut);
       put('full-cell', many ? 'Show full supercell' : 'Show full cell'); word('full-cell', !!cut && S.full); word('cubes', S.cubes); word('voids', S.voids); view.setOverlays(S);
       $('full-cell').disabled = !cut; $('full-cell').title = cut ? '' : 'Nothing is cut away yet. Choose a plane first.';
-      put('legend', cut ? LEGEND.on + LEGEND.dangling + LEGEND.flat + LEGEND.held + (S.full && cut.rest.atoms.length ? LEGEND.ghost : '') + (S.cubes ? LEGEND.grid : '') : (xrd || S.build === 'cell' ? LEGEND.cell : LEGEND.si) + LEGEND.held + (S.build === 'atom' ? LEGEND.tetra : S.build === 'cell' && S.voids ? LEGEND.voids : '') + (many && S.cubes ? LEGEND.grid : '') + (rays ? LEGEND.ray : ''));
+      put('legend', cut ? LEGEND.on + LEGEND.dangling + LEGEND.flat + LEGEND.held + (S.full && cut.rest.atoms.length ? LEGEND.ghost : '') + (S.cubes ? LEGEND.grid : '') : (S.build === 'cell' || xrd && S.xrdView === 'cell' ? LEGEND.cell : LEGEND.si) + LEGEND.held + (S.build === 'atom' ? LEGEND.tetra : S.build === 'cell' && S.voids ? LEGEND.voids : '') + (many && S.cubes ? LEGEND.grid : '') + (rays ? LEGEND.ray : ''));
       if (cut) {
         var gone = cut.rest.atoms.length;
         put('view-atoms', String(cut.count)); put('view-dangling', String(cut.count * cut.dangling)); put('view-cut', String(gone));
@@ -101,7 +102,7 @@
         open('plane-calc-fold', S.calc); $('plane-calc-btn').classList.toggle('active', S.calc); $('plane-calc-btn').setAttribute('aria-expanded', S.calc);
       }
       mark('#build-seg button', 'build', S.build); all('.only', function (d) { d.classList.toggle('active', d.dataset.build.split(' ').indexOf(S.build) >= 0); });
-      put('crystal-text', CRYSTAL_TEXT[S.build]); put('caption', cut ? (S.full ? 'The (' + S.plane + ') cut inside the full ' + (many ? 'supercell' : 'unit cell') : (many ? '3 × 3 × 3 supercell' : 'One unit cell') + ' cut along (' + S.plane + ')') : xrd ? 'X-ray diffraction — ' + (rays ? rays.label + ' planes, d = ' + rays.d.toFixed(2) + ' Å' : S.xray ? 'no peak at this angle' : 'one unit cell, a = 5.431 Å') : CAPTION[S.build]);
+      put('crystal-text', CRYSTAL_TEXT[S.build]); put('caption', cut ? (S.full ? 'The (' + S.plane + ') cut inside the full ' + (many ? 'supercell' : 'unit cell') : (many ? '3 × 3 × 3 supercell' : 'One unit cell') + ' cut along (' + S.plane + ')') : xrd ? 'X-ray diffraction — ' + (rays ? rays.label + ' planes, d = ' + rays.d.toFixed(2) + ' Å' : S.xray ? 'no peak at this angle' : (S.xrdView === 'cell' ? 'one unit cell, a = 5.431 Å' : '3 × 3 × 3 supercell')) : CAPTION[S.build]);
       slider('two-theta', S.twoTheta, S.twoTheta.toFixed(2) + '°');
       G.xrd($('xrd-canvas'), S.twoTheta);   // draws nothing while its tab is hidden
       mark('#xrd-chips button', 'hkl', hit ? hit.label : '');
@@ -223,7 +224,11 @@
     $('btn-reset').onclick = function () { Object.assign(S, DEFAULTS); showStep(S.step); };
 
     function rebuild() { view = Scene.show('crystal', S); redraw(); }
-    onClick('#build-seg', 'build', function (b) { S.build = b; if (b === 'xrd') S.xray = true; mark('#look-seg button', 'look', ''); rebuild(); });
+    onClick('#build-seg', 'build', function (b) {
+      if (b === S.build) return;
+      S.build = b; if (b === 'xrd') S.xray = true; mark('#look-seg button', 'look', ''); rebuild();
+      if (!calm.matches) $('crystal-text').animate([{ opacity: 0.45 }, { opacity: 1 }], { duration: 240, easing: 'ease-out' });
+    });
     onClick('#look-seg', 'look', function (d) { Scene.look(d); mark('#look-seg button', 'look', d); });
     onClick('#plane-seg', 'plane', function (p) { S.plane = p; mark('#look-seg button', 'look', ''); rebuild(); });
     $('plane-calc-btn').onclick = function () { S.calc = !S.calc; redraw(); };
@@ -231,6 +236,7 @@
     $('voids').onclick = function () { S.voids = !S.voids; redraw(); };
     $('cubes').onclick = function () { S.cubes = !S.cubes; redraw(); };
     onInput('two-theta', function (v) { S.twoTheta = v; });
+    onClick('#xrd-view-seg', 'size', function (v) { if (v !== S.xrdView) { S.xrdView = v; rebuild(); } });
     $('xray').onclick = function () { S.xray = !S.xray; redraw(); };
     $('xrd-chips').innerHTML = P.XRD_LINES.map(function (l) { return '<button data-hkl="' + l.label + '" data-angle="' + l.twoTheta.toFixed(2) + '">' + l.label + '</button>'; }).join('');
     onClick('#xrd-chips', 'angle', function (a) { S.twoTheta = +a; redraw(); });

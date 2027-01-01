@@ -95,14 +95,17 @@
         <!-- 1. CRYSTAL -->
         <section class="pane" data-step="crystal">
           <h2>Build the crystal</h2>
-          <p class="lead" id="crystal-text"></p>
           <div class="seg fill" id="build-seg">
             <button data-build="atom">TETRAHEDRON</button>
             <button data-build="cell">UNIT CELL</button>
             <button data-build="block">SUPERCELL</button>
             <button data-build="xrd">XRD</button>
           </div>
+          <p class="lead" id="crystal-text"></p>
 
+          <div class="only" data-build="atom">
+            <p class="note aside"><b>Why is it moving?</b> Real silicon atoms are never frozen. Heat keeps them vibrating around their lattice sites, about 10¹³ times a second. These lattice vibrations are called phonons, and here they are slowed down enormously. The shared electrons never rest either, not even at 0 K. In reality they form a spread-out cloud along each bond, and the dots only stand in for it.</p>
+          </div>
           <div class="only" data-build="cell block">
             <div class="row"><span>Cut along</span>
               <div class="seg" id="plane-seg"><button data-plane="none">NO PLANE</button><button data-plane="100">(100)</button><button data-plane="110">(110)</button><button data-plane="111">(111)</button></div>
@@ -158,8 +161,8 @@
             <div class="slider"><label for="two-theta">Detector angle 2θ</label><output id="two-theta-val"></output><input type="range" id="two-theta" min="20" max="95" step="0.01"></div>
             <div class="result" id="xrd-result" aria-live="polite"></div>
             <div class="chips" id="xrd-chips"></div>
-            <div class="row"><span>In the 3D view</span><button class="word" id="xray">Show planes</button></div>
-            <details class="fold"><summary>Why is there a peak?</summary><p class="note">The planes are a distance d apart, marked by the arrow in the 3D view. At the peak, a wave that bounces off the next plane travels exactly one wavelength further, so all the waves add up. Only the middle 2 or 3 planes are drawn; the same spacing repeats through the whole crystal.</p></details>
+            <div class="row wrap"><span>In the 3D view</span><button class="word" id="xray">Show planes</button><div class="seg" id="xrd-view-seg"><button data-size="cell">Unit cell</button><button data-size="block">Supercell</button></div></div>
+            <details class="fold"><summary>Why is there a peak?</summary><p class="note">The planes are a distance d apart, marked by the arrow in the 3D view. At the peak, a wave that bounces off the next plane travels exactly one wavelength further, so all the waves add up. Only a few planes near the middle are drawn; the same spacing repeats through the whole crystal.</p></details>
             <details class="fold"><summary>Why are (100) and (110) missing here?</summary><p class="note">Silicon's cell has 8 atoms, in two interlocking FCC lattices. For planes like (100), (110), (200) and (211), the waves from these atoms cancel completely. Two families survive: <b>all odd</b> h, k, l, like (111), (311) and (331), and <b>all even with h + k + l divisible by 4</b>, like (220), (400) and (422). Any FCC crystal lacks the mixed ones, such as (100). Losing (200) as well takes the second lattice, so the missing peaks are the fingerprint of the diamond structure. Every peak that survives gives the same a = 5.431 Å.</p></details>
             <details class="fold"><summary>How does a powder show every plane at once?</summary><p class="note">Powdered silicon holds millions of tiny crystal grains, tilted in every possible direction. At any angle 2θ, only the grains whose (hkl) planes sit at exactly the Bragg angle reflect into the detector. The rest miss. Every tilt is present, so each allowed plane gives its own sharp peak at its own 2θ, and Bragg's law, λ = 2d sin θ, tells you which plane it is.</p></details>
           </div>

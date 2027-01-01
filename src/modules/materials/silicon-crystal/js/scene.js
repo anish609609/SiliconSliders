@@ -254,27 +254,27 @@
     return s;
   }
 
-  /** The middle 2 or 3 (hkl) planes of one X-ray peak, plus a double-headed arrow for the distance d between two of them. */
-  function rayPlanes(hkl) {
+  /** The (hkl) planes nearest the middle of one X-ray peak, 2 or 3 in one cell and 5 in the supercell (n = 3), plus a double-headed arrow for the distance d between two of them. */
+  function rayPlanes(hkl, n) {
     var g = new THREE.Group(), fill = [], edge = [], len = Math.hypot(hkl[0], hkl[1], hkl[2]), d = A / len;
-    L.hklPlanes(A, hkl, 1, 3).forEach(function (p) {
+    L.hklPlanes(A, hkl, n, n > 1 ? 5 : 3).forEach(function (p) {
       p.corners.forEach(function (c, i) {
         edge = edge.concat(c, p.corners[(i + 1) % p.corners.length]);
         if (i > 1) fill = fill.concat(p.corners[0], p.corners[i - 1], c);
       });
     });
     var geo = function (pts) { var b = new THREE.BufferGeometry(); b.setAttribute('position', new THREE.Float32BufferAttribute(pts, 3)); return b; };
-    var sheet = new THREE.MeshBasicMaterial({ color: pal.ray, transparent: true, opacity: 0.24, depthWrite: false, side: THREE.DoubleSide });
-    var rim = new THREE.LineBasicMaterial({ color: pal.ray, transparent: true, opacity: 0.9 }), solid = new THREE.MeshBasicMaterial({ color: pal.ray, transparent: true });
+    var sheet = new THREE.MeshBasicMaterial({ color: pal.ray, transparent: true, opacity: n > 1 ? 0.1 : 0.24, depthWrite: false, side: THREE.DoubleSide });
+    var rim = new THREE.LineBasicMaterial({ color: pal.ray, transparent: true, opacity: 0.9 }), solid = new THREE.MeshBasicMaterial({ color: pal.ray, depthTest: n === 1, transparent: true });
     g.add(new THREE.Mesh(geo(fill), sheet), new THREE.LineSegments(geo(edge), rim));
     // The arrow runs along the normal through the middle, from the plane at or just below it to the next one.
-    var half = (hkl[0] + hkl[1] + hkl[2]) / 2, lo = (Math.floor(half) - half) * d, bar = new THREE.Group(), r = 0.035, head = 0.26;
+    var half = (hkl[0] + hkl[1] + hkl[2]) * n / 2, lo = (Math.floor(half) - half) * d, bar = new THREE.Group(), big = n > 1 ? 1.5 : 1, r = 0.035 * big, head = 0.26 * big;
     bar.add(new THREE.Mesh(new THREE.CylinderGeometry(r, r, d - head, 8), solid));
-    [-1, 1].forEach(function (s) { var tip = new THREE.Mesh(new THREE.ConeGeometry(0.1, head, 14), solid); tip.position.y = s * (d - head) / 2; if (s < 0) tip.rotation.x = Math.PI; bar.add(tip); });
+    [-1, 1].forEach(function (s) { var tip = new THREE.Mesh(new THREE.ConeGeometry(0.1 * big, head, 14), solid); tip.position.y = s * (d - head) / 2; if (s < 0) tip.rotation.x = Math.PI; bar.add(tip); });
     bar.children.forEach(function (m) { m.renderOrder = 9; });
     var dir = new THREE.Vector3(hkl[0] / len, hkl[1] / len, hkl[2] / len);
     bar.quaternion.setFromUnitVectors(new THREE.Vector3(0, 1, 0), dir); bar.position.copy(dir).multiplyScalar(lo + d / 2); g.add(bar);
-    var tag = textLabel('d = ' + d.toFixed(2) + ' Å', 0.5);
+    var tag = textLabel('d = ' + d.toFixed(2) + ' Å', n > 1 ? 1.15 : 0.5);
     tag.position.copy(bar.position); tag.center.set(-0.06, 1.3);   // to the lower right: the arrow rises from left to right in the X-ray view
     g.add(tag);
     g.userData.repaint = function () { [sheet, rim, solid].forEach(function (m) { m.color.set(pal.ray); }); tag.userData.paint(); };
@@ -310,10 +310,11 @@
       hull = tetraHull([tet.atoms.filter(function (a) { return a.bonds.length === 1; }).map(function (a) { return a.id; })]); g.add(hull);
       aim([3.6, 2.9, 8.9], [0, 0, 0]);   // all four corners in sight
     } else if (mode === 'xrd') {
-      // One bare unit cell, so that the planes are unobstructed. The cut, cubes and voids of the other tabs are only left out, never changed.
-      cv = new CrystalView(L.block(A, 1), { atomR: 0.42, bondR: 0.09, elecR: 0.08, detail: 36, stubs: true, color: kindColor });
-      box = cubeEdges([A, A, A], pal.line, 0.9); g.add(box);
-      aim([-11.4, 3.5, 13.7], [0, 0, 0]);   // sees all six plane families nearly edge-on
+      // A bare unit cell or supercell, so that the planes are unobstructed. The cut, cubes and voids of the other tabs are only left out, never changed.
+      var big = S.xrdView === 'block', w = big ? 3 * A : A;
+      cv = new CrystalView(L.block(A, big ? 3 : 1), big ? { atomR: 0.4, bondR: 0.07, elecR: 0.085, detail: 16, stubs: true } : { atomR: 0.42, bondR: 0.09, elecR: 0.08, detail: 36, stubs: true, color: kindColor });
+      box = cubeEdges([w, w, w], pal.line, big ? 0.5 : 0.9); g.add(box);
+      aim(big ? [-27, 8.2, 32.4] : [-11.4, 3.5, 13.7], [0, 0, 0]);   // sees all six plane families nearly edge-on
     } else if (S.plane !== 'none') {
       // The cell or supercell cut along a plane. Bonds of the atoms on it are sorted by where they point.
       var many = mode === 'block', n = many ? 3 : 1, cut = L.cutCell(A, S.plane, n);
@@ -373,7 +374,7 @@
         if (mode !== 'xrd') hkl = null;
         var key = hkl ? hkl.join() : ''; if (key === rayKey) return; rayKey = key;
         if (rays) { g.remove(rays); dispose(rays); rays = null; }
-        if (hkl) { rays = rayPlanes(hkl); g.add(rays); }
+        if (hkl) { rays = rayPlanes(hkl, S.xrdView === 'block' ? 3 : 1); g.add(rays); }
       },
       update: function (dt) {
         cv.update(clock, P.rmsDisplacement(300));

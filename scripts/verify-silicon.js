@@ -82,6 +82,10 @@ check('2 or 3 X-ray planes are drawn, and the arrow joins two of them', P.XRD_LI
   const m = L.hklPlanes(a, l.hkl, n, 3).map((q) => q.m), lo = Math.floor(l.hkl.reduce((s, v) => s + v, 0) * n / 2);
   return m.length >= 2 && m.length <= 3 && m.includes(lo) && m.includes(lo + 1);
 })));
+check('5 planes in the X-ray supercell, next to each other, with the arrow between two of them', P.XRD_LINES.every((l) => {
+  const m = L.hklPlanes(a, l.hkl, 3, 5).map((q) => q.m), lo = Math.floor(l.hkl.reduce((s, v) => s + v, 0) * 3 / 2);
+  return m.length === 5 && m.every((v, i) => !i || v === m[i - 1] + 1) && m.includes(lo) && m.includes(lo + 1);
+}));
 check('d readout to 2 decimals', P.XRD_LINES.map((l) => l.d.toFixed(2)).join() === '3.14,1.92,1.64,1.36,1.25,1.11');
 const bl = (b, c) => Math.hypot(...[0, 1, 2].map((k) => c.atoms[b.a].pos[k] - c.atoms[b.b].pos[k]));
 check('every bond is 2.35 Angstrom', big.bonds.every((b) => near(bl(b, big), 2.352, 1e-3)));

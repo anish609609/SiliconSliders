@@ -2,6 +2,13 @@
 
 Newest first. Each entry says what changed, why, and what not to undo. Add one for every behavior change (see `AGENTS.md`). Hashes are git commits.
 
+## 2027-01-01: Steady tab row, XRD in the supercell, and why things move
+
+- The tab row of the Crystal step now sits right under the heading, above the intro text, so it stays in one place for every tab.
+- XRD has a "Unit cell / Supercell" choice next to "Show planes". The supercell shows 5 neighbouring planes with the same d. This brings back supercell planes, which the previous change had removed, but only inside the XRD tab.
+- Tetrahedron has a short note on why the picture moves: heat shakes the atoms, and the electrons never rest, even at 0 K.
+- The content of a tab fades in gently when you switch. Updates within a tab still have no fade.
+
 ## 2027-01-01: X-rays get their own tab
 
 - New fourth tab, XRD, in the Crystal step. The whole section "How do we know the size of the cell?" moved there from below Unit cell and Supercell.
