@@ -17,9 +17,6 @@
   function word(id, on) { $(id).classList.toggle('active', on); $(id).setAttribute('aria-pressed', on); }
   /** Slide a .reveal block open or shut. What it held stays in place while it closes. */
   function open(id, on) { $(id).classList.toggle('open', on); }
-  /** New numbers fade in, so that switching planes does not flicker. */
-  var calm = window.matchMedia('(prefers-reduced-motion: reduce)'), lastCut = '';
-  function fadeIn(sel) { if (!calm.matches) all(sel, function (el) { el.animate([{ opacity: 0.1 }, { opacity: 1 }], { duration: 260, easing: 'ease-out' }); }); }
   function put(id, html) { var el = $(id); if (el.innerHTML !== html) el.innerHTML = html; }
   function length(cm) { return cm === Infinity ? 'no pairs' : cm >= 1 ? (cm > 1e4 ? 'over 100 m' : cm >= 100 ? (cm / 100).toFixed(1) + ' m' : cm.toFixed(1) + ' cm') : cm >= 0.1 ? (cm * 10).toFixed(1) + ' mm' : cm >= 1e-4 ? (cm * 1e4).toFixed(cm < 1e-2 ? 1 : 0) + ' µm' : (cm * 1e7).toFixed(cm < 1e-6 ? 1 : 0) + ' nm'; }
 
@@ -92,17 +89,14 @@
       put('full-cell', many ? 'Show full supercell' : 'Show full cell'); word('full-cell', !!cut && S.full); word('cubes', S.cubes); word('voids', S.voids); view.setOverlays(S);
       $('full-cell').disabled = !cut; $('full-cell').title = cut ? '' : 'Nothing is cut away yet. Choose a plane first.';
       put('legend', cut ? LEGEND.on + LEGEND.dangling + LEGEND.flat + LEGEND.held + (S.full && cut.rest.atoms.length ? LEGEND.ghost : '') + (S.cubes ? LEGEND.grid : '') : (S.build === 'cell' ? LEGEND.cell : LEGEND.si) + LEGEND.held + (S.build === 'atom' ? LEGEND.tetra : S.build === 'cell' && S.voids ? LEGEND.voids : '') + (many && S.cubes ? LEGEND.grid : '') + (rays ? LEGEND.ray : ''));
-      var shown = cut ? S.build + S.plane : '';
-      if (cut && lastCut && shown !== lastCut) fadeIn('#plane-info dd, #plane-info .stat-head span, #plane-calc, #plane-why');
-      lastCut = shown;
       if (cut) {
         var gone = cut.rest.atoms.length;
         put('view-atoms', String(cut.count)); put('view-dangling', String(cut.count * cut.dangling)); put('view-cut', String(gone));
-        $('view-cut-row').hidden = !S.full; $('view-note').hidden = !S.full || gone > 0;
+        open('view-cut-row', S.full); open('view-note', S.full && !gone);
         put('plane-dangling', String(cut.dangling)); put('plane-flat', String(cut.inPlane)); put('plane-back', String(4 - cut.dangling - cut.inPlane));
         put('plane-atoms', G.sci(cut.density)); put('plane-total', G.sci(cut.density * cut.dangling)); put('plane-why', PLANE_WHY[S.plane]);
         put('plane-title', 'The (' + S.plane + ') surface'); put('plane-calc', planeCalc(S.plane, cut) + (many ? '<p>Steps 1 and 2 use the slice through one cell. The whole slice you see is larger, but atoms and area grow together, so the numbers per cm² stay the same.</p>' : ''));
-        $('plane-calc').hidden = !S.calc; $('plane-calc-btn').classList.toggle('active', S.calc); $('plane-calc-btn').setAttribute('aria-expanded', S.calc);
+        open('plane-calc-fold', S.calc); $('plane-calc-btn').classList.toggle('active', S.calc); $('plane-calc-btn').setAttribute('aria-expanded', S.calc);
       }
       mark('#build-seg button', 'build', S.build); all('.only', function (d) { d.classList.toggle('active', d.dataset.build.split(' ').indexOf(S.build) >= 0); });
       put('crystal-text', CRYSTAL_TEXT[S.build]); put('caption', cut ? (S.full ? 'The (' + S.plane + ') cut inside the full ' + (many ? 'supercell' : 'unit cell') : (many ? '3 × 3 × 3 supercell' : 'One unit cell') + ' cut along (' + S.plane + ')') : rays ? rays.label + ' planes, d = ' + rays.d.toFixed(2) + ' Å apart' : CAPTION[S.build]);
@@ -198,12 +192,12 @@
 
   /* ---------- moving between steps ---------- */
   function showStep(name) {
-    S.step = name; theory = false; lastPair = null;
+    var fresh = name !== S.step; S.step = name; theory = false; lastPair = null;
     band = { free: false, e: 0, goal: 0, tried: 0 };
     view = Scene.show(name, S);
     if (name === 'doping') view.setStage(S.stage);
     mark('#steps button', 'step', name); all('.pane', function (p) { p.classList.toggle('active', p.dataset.step === name); });
-    $('panes').scrollTop = 0;
+    if (fresh) $('panes').scrollTop = 0;
     var i = STEPS.indexOf(name);
     $('btn-prev').disabled = i === 0; $('btn-next').style.visibility = i === 4 ? 'hidden' : '';
     if (i < 4) $('btn-next').textContent = 'Next: ' + NAMES[STEPS[i + 1]] + ' →';

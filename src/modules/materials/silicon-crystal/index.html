@@ -123,9 +123,9 @@
                 <dl class="nums" aria-live="polite">
                   <div><dt><span class="key inside"></span> Atoms on the plane</dt><dd id="view-atoms"></dd></div>
                   <div><dt><span class="key dangling"></span> Dangling bonds</dt><dd id="view-dangling"></dd></div>
-                  <div id="view-cut-row"><dt><span class="key ghost"></span> Cut away (faint atoms)</dt><dd id="view-cut"></dd></div>
                 </dl>
-                <p class="note" id="view-note">(100) is a face of this cell, so nothing in it is cut away.</p>
+                <div class="reveal" id="view-cut-row"><div><dl class="nums more"><div><dt><span class="key ghost"></span> Cut away (faint atoms)</dt><dd id="view-cut"></dd></div></dl></div></div>
+                <div class="reveal" id="view-note"><div><p class="note">(100) is a face of this cell, so nothing in it is cut away.</p></div></div>
                 <h4 class="stat-sub split">Ideal large crystal</h4>
                 <dl class="nums">
                   <div><dt><span class="key dangling"></span> Dangling bonds per atom</dt><dd id="plane-dangling"></dd></div>
@@ -134,7 +134,7 @@
                   <div><dt>Atoms on the plane (/cm²)</dt><dd id="plane-atoms"></dd></div>
                   <div><dt>Dangling bonds in all (/cm²)</dt><dd id="plane-total"></dd></div>
                 </dl>
-                <div id="plane-calc" hidden></div>
+                <div class="reveal" id="plane-calc-fold"><div><div id="plane-calc"></div></div></div>
               </div>
               <p class="note" id="plane-why"></p>
               <p class="note">These numbers are for a perfect flat cut through a large crystal. On a real surface, atoms shift and pair up to remove some dangling bonds.</p>

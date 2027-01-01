@@ -2,6 +2,13 @@
 
 Newest first. Each entry says what changed, why, and what not to undo. Add one for every behavior change (see `AGENTS.md`). Hashes are git commits.
 
+## 2027-01-01: No more flashing when you switch
+
+- Switching (100), (110) and (111) made the 3D crystal vanish and grow back from the middle each time, and faded the card's numbers from almost nothing. Both are gone: the crystal stays on screen while the camera turns, and the numbers change in place.
+- The same holds for boron and phosphorus, the two bars of the diffusion step, and the crystal tabs. In Supercell only the atoms beyond the unit cell grow in. Opening a step still starts with the grow-in.
+- Result texts keep room for their longest version, so the panel no longer shifts while a slider moves. Changing the dopant or the bar no longer scrolls the panel to the top.
+- This replaces the number fade described in the next entry.
+
 ## 2027-01-01: Steady buttons and one sliding card
 
 - "Show full cell" and "Show cubes" now stay below "Cut along" for every plane choice, so the sidebar does not jump. With NO PLANE, "Show full cell" is greyed out because nothing is cut away.

@@ -15,10 +15,13 @@
   var pal = PALETTE.dark;
 
   var renderer, scene, camera, controls, host, hemi, sun, root, view = null, clock = 0, flight = null;
-  var fade = 0;
+  // Atoms appear from the middle outward when a step is opened. Within a step, what fits in the radius already on screen (kept) stays, and only atoms beyond it grow in.
+  var fade = 0, shown = '', kept = 0, reached = 0;
 
   /* ---------- small helpers ---------- */
   function col(hex) { return new THREE.Color(hex); }
+  /** A number from 0 to 1 that looks random but is always the same for the same place. */
+  function scatter(p, k) { var v = Math.sin(p[0] * 12.99 + p[1] * 78.23 + p[2] * 37.72 + k * 11.13 + 1) * 43758.55; return v - Math.floor(v); }
   function smooth(x) { x = Math.max(0, Math.min(1, x)); return x * x * (3 - 2 * x); }
 
   /** Round token with a sign: disc for electrons and ions, ring for holes. White, so it can be tinted. */
@@ -81,7 +84,7 @@
 
   /* ---------- one crystal: atoms, bonds and bond electrons as instanced meshes ---------- */
   function CrystalView(crystal, o) {
-    this.c = crystal; this.o = o; this.born = clock;
+    this.c = crystal; this.o = o; this.born = clock; this.start = kept;
     this.group = new THREE.Group();
     var nA = crystal.atoms.length, nB = crystal.bonds.length;
     var mat = { roughness: 0.62, metalness: 0.05 };
@@ -99,9 +102,12 @@
       this.stubBasis = this.open.map(function (s) { return new THREE.Matrix4().makeRotationFromQuaternion(new THREE.Quaternion().setFromUnitVectors(new THREE.Vector3(0, 1, 0), new THREE.Vector3(s.dir[0], s.dir[1], s.dir[2]))).elements; });
     }
     if (!nB) this.bondMesh.count = this.elecMesh.count = 0;
-    this.phase = crystal.atoms.map(function () { return [0, 1, 2].map(function () { return [Math.random() * 6.28, 1.6 + 1.2 * Math.random()]; }); });
+    // Fixed by the place in the crystal, so that atoms and electrons carry on without a jump when a view is rebuilt.
+    this.phase = crystal.atoms.map(function (a) { return [0, 1, 2].map(function (k) { return [scatter(a.pos, k) * 6.28, 1.6 + 1.2 * scatter(a.pos, k + 3)]; }); });
+    this.turn = crystal.bonds.map(function (b) { return scatter(b.mid, 0) * 6.28; });
     this.now = crystal.atoms.map(function (a) { return a.pos.slice(); });
     this.reach = Math.max.apply(null, crystal.atoms.map(function (a) { return Math.hypot(a.pos[0], a.pos[1], a.pos[2]); }));
+    reached = Math.max(reached, this.reach);
     this.hide = {}; this.missing = {};
     this.paint();
   }
@@ -120,7 +126,7 @@
   /** rms: shake in Angstrom. this.missing[bond] = how many of its two electrons are away. this.hide[atom] = true. */
   CrystalView.prototype.update = function (t, rms) {
     var o = this.o, atoms = this.c.atoms, bonds = this.c.bonds, amp = rms * Math.SQRT2;   // true distance, slowed down
-    var age = (t - this.born) / 1.1, front = age >= 1.2 ? Infinity : smooth(age) * (this.reach + 2.5);
+    var age = (t - this.born) / 1.1, end = this.reach + 2.5, front = age >= 1.2 || this.start >= end ? Infinity : this.start + smooth(age) * (end - this.start);
     var m = this.atomMesh.instanceMatrix.array, i, k, grown = this.grown || (this.grown = []);
     for (i = 0; i < atoms.length; i++) {
       var p = atoms[i].pos, ph = this.phase[i], q = this.now[i];
@@ -161,7 +167,7 @@
       b[n + 8] = bx * w; b[n + 9] = by * w; b[n + 10] = bz * w;
       b[n + 12] = mx; b[n + 13] = my; b[n + 14] = mz; b[n + 15] = 1;
       for (k = 0; k < 2; k++) {
-        var s = k ? 1 : -1, ang = t * 0.6 * s + i * 1.7, off = 0.3 * s + 0.06 * Math.sin(t * 0.9 + i), rr = o.bondR + 0.1;
+        var s = k ? 1 : -1, ang = t * 0.6 * s + this.turn[i], off = 0.3 * s + 0.06 * Math.sin(t * 0.9 + this.turn[i]), rr = o.bondR + 0.1;
         var ca = Math.cos(ang) * rr, sa = Math.sin(ang) * rr, z = (i * 2 + k) * 16;
         var size = (this.missing[i] || 0) > k ? 1e-6 : (o.elecR * g || 1e-6);
         e[z] = e[z + 5] = e[z + 10] = size; e[z + 15] = 1;
@@ -606,10 +612,12 @@
   }
 
   function show(name, S) {
-    if (view) { root.remove(view.group); dispose(view.group); }
+    // Build the new view before the old one goes: nothing is blank in between, and the compiled shaders are kept.
+    var old = view; kept = name === shown ? reached + 2.5 : 0; reached = 0; shown = name;
     scene.fog = null; fade = 0;
     view = VIEWS[name](S);
     root.add(view.group);
+    if (old) { root.remove(old.group); dispose(old.group); }
     if (fade) scene.fog = new THREE.Fog(pal.bg, 1, 100);
     return view;
   }
@@ -618,6 +626,7 @@
     var w = host.clientWidth, h = host.clientHeight;
     if (!w || !h) return;
     renderer.setSize(w, h); camera.aspect = w / h; camera.updateProjectionMatrix();
+    if (view) renderer.render(scene, camera);   // setSize clears the canvas
   }
 
   function applyTheme(theme) {

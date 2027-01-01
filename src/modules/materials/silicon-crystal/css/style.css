@@ -59,6 +59,7 @@ button:focus-visible, a:focus-visible, input:focus-visible { outline:2px solid v
 #steps button.active { color:var(--text); border-bottom-color:var(--accent); }
 #steps button.active i { background:var(--accent); border-color:var(--accent); color:var(--on-accent); }
 
+#panel, #caption { font-variant-numeric:tabular-nums; }
 #panes { flex:1; overflow-y:auto; padding:16px 18px 22px; min-height:0; }
 .pane { display:none; flex-direction:column; gap:12px; }
 .pane.active { display:flex; }
@@ -81,10 +82,10 @@ button:focus-visible, a:focus-visible, input:focus-visible { outline:2px solid v
 .key.dangling { background:var(--c-dangling); } .key.flat { background:var(--accent); } .key.back { background:var(--c-back); } .key.ghost { background:var(--c-si); opacity:.4; }
 .stat-card { border:1px solid var(--border); border-radius:8px; padding:8px 12px 4px; }
 .stat-card .nums div { border-bottom:0; }
-.stat-card .nums div + div { border-top:1px solid var(--border); }
+.stat-card .nums div + div, .stat-card .nums.more div { border-top:1px solid var(--border); }
 .stat-sub { margin:4px 0 0; font-size:10.5px; font-weight:600; letter-spacing:.06em; text-transform:uppercase; color:var(--text-dim); }
 .stat-sub.split { margin-top:4px; padding-top:10px; border-top:1px solid var(--border); }
-#view-note { margin:0; padding:6px 0; border-top:1px solid var(--border); }
+#view-note p { margin:0; padding:6px 0; border-top:1px solid var(--border); }
 .stat-head { min-height:26px; display:flex; align-items:center; justify-content:space-between; font-size:12.5px; font-weight:600; color:var(--text); }
 #plane-calc { border-top:1px solid var(--border); padding:10px 0 8px; font-size:12.5px; line-height:1.5; color:var(--text-dim); }
 #plane-calc ol { list-style:none; margin:0 0 8px; padding:0; display:grid; gap:8px; }
@@ -93,7 +94,6 @@ button:focus-visible, a:focus-visible, input:focus-visible { outline:2px solid v
 #plane-calc p { margin:0; }
 #plane-calc p + p { margin-top:8px; }
 .nums .key { display:inline-block; margin-right:4px; }
-#view-cut-row[hidden] { display:none; }
 /* A block that slides open and shut: one child, toggled with .open. visibility keeps closed buttons out of the tab order. */
 .reveal { display:grid; grid-template:0fr / minmax(0,1fr); opacity:0; transform:translateY(-6px); visibility:hidden; transition:grid-template-rows .28s ease-out, margin .28s ease-out, opacity .28s ease-out, transform .28s ease-out, visibility 0s .28s; }
 .reveal.open { grid-template-rows:1fr; opacity:1; transform:none; visibility:visible; transition-delay:0s; }
@@ -127,7 +127,8 @@ input[type="range"]::-moz-range-thumb { width:13px; height:13px; border-radius:5
 .act:disabled { opacity:.4; pointer-events:none; }
 .act.link { align-self:flex-start; }
 
-.result { font-size:13.5px; line-height:1.5; color:var(--text); min-height:2.9em; }
+.result { font-size:13.5px; line-height:1.5; color:var(--text); min-height:3em; }   /* room for the longest text, so that nothing below moves while a slider is dragged */
+#xrd-result { min-height:4.5em; }
 .result code { font:600 13px var(--mono); color:var(--accent); }
 .chips { display:grid; grid-template-columns:repeat(3, 1fr); gap:6px; }
 .chips button { font:500 11.5px var(--mono); min-height:28px; padding:0 9px; border-radius:5px; border:1px solid var(--border); background:none; color:var(--text-dim); cursor:pointer; }
@@ -184,5 +185,7 @@ canvas.graph { width:100%; display:block; }
   .scale-note-wrap { bottom:38px !important; }
   .seg button, .chips button, .word { min-height:36px; }
   .act { min-height:42px; }
+  .result { min-height:4.5em; }
+  #plane-why { min-height:6em; }
 }
 @media (prefers-reduced-motion:reduce) { .reveal { transition:none; } #loading .spin { animation:none; } }
