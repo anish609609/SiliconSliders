@@ -113,17 +113,22 @@
 
   /** One unit cell cut along a plane: the kept atoms, which ones are on the plane, and its bond counts. */
   function cutCell(a, key) {
-    var p = PLANES[key], s = 4 / a, crystal = build({
-      a: a, lo: [0, 0, 0], hi: [4, 4, 4], center: [2, 2, 2],
-      keep: function (pos) { return along(pos, p.n) * s + 2 * (p.n[0] + p.n[1] + p.n[2]) <= p.at + 1e-6; }
-    });
+    var p = PLANES[key], s = 4 / a;
+    function part(beyond) {
+      return build({
+        a: a, lo: [0, 0, 0], hi: [4, 4, 4], center: [2, 2, 2],
+        keep: function (pos) { return along(pos, p.n) * s + 2 * (p.n[0] + p.n[1] + p.n[2]) > p.at + 1e-6 === beyond; }
+      });
+    }
+    var crystal = part(false);
     var on = {}, count = 0, one = null;
     crystal.atoms.forEach(function (at) { if (along(at.q, p.n) === p.at) { on[at.id] = true; count++; one = at; } });
     /** What a bond from an atom on the plane does: 1 = dangling, 0 = lies in the plane, -1 = goes down into the crystal. */
     function side(dir) { var d = along(dir, p.n); return Math.abs(d) < 1e-6 ? 0 : d > 0 ? 1 : -1; }
     var sign = one.sub === 'A' ? 1 : -1, arms = TETRA.map(function (d) { return side([sign * d[0], sign * d[1], sign * d[2]]); });
     return {
-      crystal: crystal, on: on, count: count, side: side,
+      crystal: crystal, rest: part(true), on: on,   // rest: the atoms cut away, none for (100), which is a face of the cell
+      count: count, side: side,
       dangling: arms.filter(function (v) { return v === 1; }).length, inPlane: arms.filter(function (v) { return v === 0; }).length,
       atoms: p.atoms, area: p.area * a * a * 1e-16,   // whole atoms on the drawn slice, and its area in cm^2
       density: p.atoms / (p.area * a * a * 1e-16),

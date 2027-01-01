@@ -6,7 +6,7 @@
   var P = window.SiliconCrystalPhysics, G = window.SiliconGraphs, Scene = window.SiliconScene;
   var STEPS = ['crystal', 'band', 'heat', 'doping', 'diffusion'];
   var NAMES = { crystal: 'Crystal', band: 'Bands', heat: 'Heat', doping: 'Doping', diffusion: 'Diffusion' };
-  var DEFAULTS = { build: 'atom', cubes: true, voids: false, plane: 'none', calc: false, xray: false, twoTheta: 28.44, energy: 0.6, T: 300, type: 'boron', stage: 0, logN: 16, dopeT: 300, bar: 'pn', field: true };
+  var DEFAULTS = { build: 'atom', cubes: true, voids: false, plane: 'none', full: false, cutCubes: true, calc: false, xray: false, twoTheta: 28.44, energy: 0.6, T: 300, type: 'boron', stage: 0, logN: 16, dopeT: 300, bar: 'pn', field: true };
   var S = Object.assign({ step: 'crystal' }, DEFAULTS);
   var view = null, band = { free: false, e: 0, tried: 0 }, theory = false;
 
@@ -67,6 +67,7 @@
   var LEGEND = {
     ray: '<span><i style="background:var(--c-ray)"></i>X-ray planes</span>',
     on: '<span><i style="background:var(--c-inside)"></i>Atom on the plane</span>', dangling: '<span><i style="background:var(--c-dangling)"></i>Dangling bond</span>', flat: '<span><i style="background:var(--accent)"></i>Bond in the plane</span>',
+    ghost: '<span><i style="background:var(--c-si);opacity:.4"></i>Cut away</span>',
     tetra: '<span><i style="background:var(--text)"></i>Tetrahedron, 3.84 Å edges (not bonds)</span>',
     voids: '<span><i style="background:var(--text)"></i>Filled void (edges are not bonds)</span><span><i class="ring dashed" style="border-color:var(--text)"></i>Empty void</span>',
     cell: '<span><i style="background:var(--c-corner)"></i>Corner atom</span><span><i style="background:var(--c-face)"></i>Face atom</span><span><i style="background:var(--c-inside)"></i>Inside atom</span>',
@@ -82,16 +83,17 @@
       var hit = P.nearestLine(S.twoTheta, 0.25), rays = S.xray && !cut && S.build !== 'atom' ? hit : null;
       view.setPlanes(rays && rays.hkl); word('xray', S.xray);
       mark('#plane-seg button', 'plane', S.plane); $('plane-info').hidden = !cut; $('cell-info').hidden = !!cut;
-      put('legend', cut ? LEGEND.on + LEGEND.dangling + LEGEND.flat + LEGEND.held : (S.build === 'cell' ? LEGEND.cell : LEGEND.si) + LEGEND.held + (S.build === 'atom' ? LEGEND.tetra : S.build === 'cell' && S.voids ? LEGEND.voids : '') + (rays ? LEGEND.ray : ''));
+      put('legend', cut ? LEGEND.on + LEGEND.dangling + LEGEND.flat + LEGEND.held + (S.full && cut.rest.atoms.length ? LEGEND.ghost : '') : (S.build === 'cell' ? LEGEND.cell : LEGEND.si) + LEGEND.held + (S.build === 'atom' ? LEGEND.tetra : S.build === 'cell' && S.voids ? LEGEND.voids : '') + (rays ? LEGEND.ray : ''));
       if (cut) {
-        put('plane-text', '<b>Cut along (' + S.plane + ') and throw away the outer side.</b> The picture has ' + cut.count + ' atoms on the plane and ' + cut.count * cut.dangling + ' dangling bonds.');
+        put('plane-text', '<b>Cut along (' + S.plane + ') and throw away the outer side.</b> The picture has ' + cut.count + ' atoms on the plane and ' + cut.count * cut.dangling + ' dangling bonds.' + (!S.full ? '' : cut.rest.atoms.length ? ' The ' + cut.rest.atoms.length + ' faint atoms are the part that was cut away.' : ' This plane is a face of the cube, so none of this cell is cut away. The dangling bonds pointed into the next cell.'));
+        word('full-cell', S.full); word('cut-cubes', S.cutCubes); $('cut-cubes').hidden = !S.full; view.setFull(S.full, S.cutCubes);
         put('plane-dangling', String(cut.dangling)); put('plane-flat', String(cut.inPlane)); put('plane-back', String(4 - cut.dangling - cut.inPlane));
         put('plane-atoms', G.sci(cut.density) + ' /cm²'); put('plane-total', G.sci(cut.density * cut.dangling) + ' /cm²'); put('plane-why', PLANE_WHY[S.plane]);
         put('plane-title', 'The (' + S.plane + ') surface'); put('plane-calc', planeCalc(S.plane, cut));
         $('plane-calc').hidden = !S.calc; $('plane-calc-btn').classList.toggle('active', S.calc); $('plane-calc-btn').setAttribute('aria-expanded', S.calc);
       }
       mark('#build-seg button', 'build', S.build); all('.only', function (d) { d.classList.toggle('active', d.dataset.build === S.build); });
-      put('crystal-text', CRYSTAL_TEXT[S.build]); put('caption', cut ? 'One unit cell cut along (' + S.plane + ')' : rays ? rays.label + ' planes, d = ' + rays.d.toFixed(2) + ' Å apart' : CAPTION[S.build]);
+      put('crystal-text', CRYSTAL_TEXT[S.build]); put('caption', cut ? (S.full ? 'The (' + S.plane + ') cut inside the full unit cell' : 'One unit cell cut along (' + S.plane + ')') : rays ? rays.label + ' planes, d = ' + rays.d.toFixed(2) + ' Å apart' : CAPTION[S.build]);
       word('cubes', S.cubes); word('voids', S.voids); view.setVoids(S.voids);
       slider('two-theta', S.twoTheta, S.twoTheta.toFixed(2) + '°');
       G.xrd($('xrd-canvas'), S.twoTheta);
@@ -218,6 +220,8 @@
     onClick('#look-seg', 'look', function (d) { Scene.look(d); mark('#look-seg button', 'look', d); });
     onClick('#plane-seg', 'plane', function (p) { S.plane = p; if (p !== 'none') S.xray = false; rebuild(); });
     $('plane-calc-btn').onclick = function () { S.calc = !S.calc; redraw(); };
+    $('full-cell').onclick = function () { S.full = !S.full; redraw(); };
+    $('cut-cubes').onclick = function () { S.cutCubes = !S.cutCubes; redraw(); };
     $('voids').onclick = function () { S.voids = !S.voids; redraw(); };
     $('cubes').onclick = function () { S.cubes = !S.cubes; rebuild(); };
     // Using the X-ray part shows its planes, so it needs a view with whole cells. Only a real slider move, button or click does this, never page load.

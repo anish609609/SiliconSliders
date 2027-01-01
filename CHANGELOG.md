@@ -2,6 +2,11 @@
 
 Newest first. Each entry says what changed, why, and what not to undo. Add one for every behavior change (see `AGENTS.md`). Hashes are git commits.
 
+## 2027-01-01: The full cell around a cut
+
+- New "Show full cell" button under "Cut along", off by default. It draws the cut-away atoms and bonds as faint ghosts around the highlighted cut, with the dotted cubes, which have their own button next to it.
+- (110) gets 5 ghost atoms and (111) gets 10. (100) gets none, because that plane is a face of the cube; the panel explains it.
+
 ## 2027-01-01: How the surface numbers are calculated
 
 - The five "Cut along" numbers now sit in a card. Its ⓘ button opens a four-step calculation for the active plane, and it follows along when you switch planes: atoms on the slice, its area, atoms per cm², dangling bonds per cm².

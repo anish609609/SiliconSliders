@@ -57,6 +57,10 @@ if (norm(u) < 1e-9 || norm(v) < 1e-9) return t;
     return Math.PI - ang < 1e-6 ? t : t + ang / (2 * Math.PI);   // the edge an atom sits on covers none of it
   }, 0), 0);
   check('(' + k + '): rim atoms shared out leave ' + c.atoms + ' whole atoms on the slice', c.atoms === { 100: 2, 110: 4, 111: 2 }[k] && Math.abs(share - c.atoms) < 1e-6, share.toFixed(3) + ', area ' + c.area.toExponential(2));
+  // Half-bonds that meet: a dangling bond of the cut and the ghost's half of the same bond share their middle
+  const tips = (x) => L.openBonds(x).map((s) => x.atoms[s.atom].pos.map((v, i) => (v + s.dir[i] * P.bondLength() / 2 + 99).toFixed(2)).join());
+  const ghostTips = new Set(tips(c.rest)), met = tips(c.crystal).filter((t) => ghostTips.has(t)).length;
+  check('(' + k + '): the cut part and the ghosts make the whole cell, with its 16 bonds', c.crystal.atoms.length + c.rest.atoms.length === 18 && c.crystal.bonds.length + c.rest.bonds.length + met === 16, c.rest.atoms.length + ' ghosts, ' + met + ' bonds cut');
   const drawn = L.openBonds(c.crystal).filter((s) => c.on[s.atom] && c.side(s.dir) === 1).length;
   check('(' + k + '): every dangling bond is drawn', drawn === c.count * d, c.count + ' atoms, ' + drawn + ' bonds');
 });

@@ -86,6 +86,7 @@
     var nA = crystal.atoms.length, nB = crystal.bonds.length;
     var mat = { roughness: 0.62, metalness: 0.05 };
     this.atomMesh = new THREE.InstancedMesh(new THREE.SphereGeometry(1, o.detail || 20, Math.round((o.detail || 20) * 0.7)), new THREE.MeshStandardMaterial(mat), nA);
+    if (o.atomOpacity) Object.assign(this.atomMesh.material, { transparent: true, opacity: o.atomOpacity, depthWrite: false });
     this.bondMesh = new THREE.InstancedMesh(new THREE.CylinderGeometry(1, 1, 1, 8, 1, true), new THREE.MeshStandardMaterial({ color: 0xffffff, roughness: 0.7, transparent: true, opacity: o.bondOpacity || 0.55, depthWrite: false }), Math.max(1, nB));
     this.open = o.stubs ? L.openBonds(crystal) : [];
     this.elecMesh = new THREE.InstancedMesh(new THREE.SphereGeometry(1, 12, 9), new THREE.MeshBasicMaterial({ color: pal.bondE }), Math.max(1, 2 * nB + this.open.length));
@@ -275,7 +276,7 @@
   var VIEWS = {};
 
   VIEWS.crystal = function (S) {
-    var g = new THREE.Group(), cv, box, small, sheet, hull, rings, size, rays, rayKey = '', mode = S.build;
+    var g = new THREE.Group(), cv, box, small, sheet, hull, rings, size, ghost, rays, rayKey = '', mode = S.build;
     if (mode === 'atom') {
       var tet = L.tetrahedron(A);
       cv = new CrystalView(tet, { atomR: 0.48, bondR: 0.12, elecR: 0.11, detail: 36, bondOpacity: 0.6 });
@@ -296,7 +297,13 @@
       for (var f = 1; f < cut.corners.length - 1; f++) pts = pts.concat(cut.corners[0], cut.corners[f], cut.corners[f + 1]);
       fan.setAttribute('position', new THREE.Float32BufferAttribute(pts, 3));
       sheet = new THREE.Mesh(fan, new THREE.MeshBasicMaterial({ color: pal.flat, transparent: true, opacity: 0.16, depthWrite: false, side: THREE.DoubleSide })); g.add(sheet);
-      aim({ '100': [14, 6, 9], '110': [4, 9, 16], '111': [-6, 8, 15] }[S.plane], [0.4, 0.2, 0]);
+      // The part that was cut away, as faint ghosts, and the dotted cubes. Hidden until "Show full cell" is on.
+      if (cut.rest.atoms.length) {
+        ghost = new CrystalView(cut.rest, { atomR: 0.46, bondR: 0.09, elecR: 0, detail: 24, stubs: true, atomOpacity: 0.3, bondOpacity: 0.22 });
+        g.add(ghost.group);
+      }
+      small = smallCubes(); small.children.forEach(function (m) { if (m.isMesh) m.visible = false; }); g.add(small);   // lines only: a tint would hide the cut
+      aim({ '100': [14, 6, 9], '110': [4, 9, 16], '111': [-6.5, 8.6, 16.2] }[S.plane], [0.4, 0.2, 0]);
     } else if (mode === 'cell') {
       size = S.xray ? 0.42 : S.cubes ? 0.5 : 0.72;
       cv = new CrystalView(L.block(A, 1), { atomR: size, bondR: 0.09, elecR: 0.08, detail: 36, stubs: true, color: function (a) { return pal[L.cellShare(a, 1).kind]; } });
@@ -318,7 +325,13 @@
     g.add(cv.group);
     return {
       group: g,
-      repaint: function () { cv.paint(); if (box) box.material.color.set(pal.line); if (small) small.userData.repaint(); if (sheet) sheet.material.color.set(pal.flat); if (rays) rays.userData.repaint(); if (hull) hull.userData.repaint(); if (rings) rings.children.forEach(function (s) { s.material.color.set(pal.text); }); },
+      repaint: function () { cv.paint(); if (ghost) ghost.paint(); if (box) box.material.color.set(pal.line); if (small) small.userData.repaint(); if (sheet) sheet.material.color.set(pal.flat); if (rays) rays.userData.repaint(); if (hull) hull.userData.repaint(); if (rings) rings.children.forEach(function (s) { s.material.color.set(pal.text); }); },
+      /** Cut only: show the rest of the cell around the cut, with or without the dotted cubes. */
+      setFull: function (on, cubes) {
+        if (!sheet) return;
+        if (ghost) ghost.group.visible = on;
+        small.visible = on && cubes;
+      },
       /** Unit cell only: outline the 4 filled voids and mark the 4 empty ones. */
       setVoids: function (on) {
         if (!rings) return;
@@ -335,6 +348,7 @@
       },
       update: function (dt) {
         cv.update(clock, P.rmsDisplacement(300));
+        if (ghost && ghost.group.visible) ghost.update(clock, P.rmsDisplacement(300));
         if (hull) hull.userData.follow(cv.now);
       }
     };
