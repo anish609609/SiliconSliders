@@ -65,8 +65,6 @@ const t = L.tetrahedron(a), ctr = t.atoms.find((x) => x.sub === 'B');
 const arms = ctr.bonds.map((i) => t.atoms[t.bonds[i].a].pos);
 const ang = Math.acos(arms[0].reduce((s, v, k) => s + v * arms[1][k], 0) / 2.352 ** 2) * 180 / Math.PI;
 check('one atom has 4 arms at 109.5 degrees', t.atoms.length === 5 && near(ang, 109.47, 2e-3), ang.toFixed(2));
-const tun = L.tunnel110(a);
-check('the [110] tunnel is open', tun.radius > 2 && tun.radius < 2.6, tun.radius.toFixed(2) + ' A');
 
 // Numbers
 check('8/a^3 = 4.99e22', near(P.atomDensity(), 4.994e22, 1e-3), P.atomDensity().toExponential(3));

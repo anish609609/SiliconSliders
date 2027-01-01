@@ -100,7 +100,6 @@
             <button data-build="atom">ONE ATOM</button>
             <button data-build="cell">UNIT CELL</button>
             <button data-build="block">MANY CELLS</button>
-            <button data-build="fly">FLY INSIDE</button>
           </div>
 
           <div class="only" data-build="cell">
@@ -127,7 +126,6 @@
               <li class="sum">Atoms that belong to one cell<b>8</b></li>
             </ul>
             <label class="check"><input type="checkbox" id="cubes"> Show the 8 small cubes (dotted)</label>
-            <label class="check"><input type="checkbox" id="trim"> Cut away the parts outside the cell</label>
             <details class="fold"><summary>Small cubes</summary><p class="note">Every small cube has silicon on 4 of its 8 corners. The middle of those 4 is a tetrahedral void. Silicon fills 4 of the 8 voids, in the tinted cubes, and leaves the other 4 empty.</p></details>
             <details class="fold"><summary>Why do some corners look unconnected?</summary><p class="note">A corner atom never bonds to a face atom: they are 3.84 Å apart and a bond is 2.35 Å. Each bonds only to atoms in the middle of small cubes. The rods that end in mid-air are half-bonds: the other half belongs to an atom in the next cell. Four of the 8 corners have all their bonds there.</p></details>
             </div>
@@ -137,10 +135,6 @@
               <div class="seg" id="look-seg"><button data-look="100">[100]</button><button data-look="110">[110]</button><button data-look="111">[111]</button></div>
             </div>
             <p class="note">It is the same crystal each time. Only your direction changes, yet you see squares, open tunnels or hexagons.</p>
-          </div>
-          <div class="only" data-build="fly">
-            <div class="slider"><label for="fly-speed">Speed</label><output id="fly-speed-val"></output><input type="range" id="fly-speed" min="0" max="5" step="0.5" value="1.5"></div>
-            <p class="note">Drag to look around. You are flying down the [110] tunnel, the widest open path in silicon.</p>
           </div>
 
           <div class="card">

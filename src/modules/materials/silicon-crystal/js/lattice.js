@@ -160,17 +160,5 @@
     return best;
   }
 
-  /** Middle of the open tunnel along [110] that passes closest to the origin, and its clear radius. */
-  function tunnel110(a) {
-    var c = ball(a, a * 1.6), s = Math.SQRT1_2, best = { r: 0, u: 0, v: 0 };
-    var pts = c.atoms.map(function (at) { return [(at.pos[0] - at.pos[1]) * s, at.pos[2]]; });
-    for (var i = -40; i <= 40; i++) for (var j = -40; j <= 40; j++) {
-      var u = i / 40 * a * 0.5, v = j / 40 * a * 0.5, m = Infinity;
-      for (var k = 0; k < pts.length; k++) m = Math.min(m, Math.hypot(pts[k][0] - u, pts[k][1] - v));
-      if (m > best.r + 1e-9) best = { r: m, u: u, v: v };
-    }
-    return { dir: [s, s, 0], origin: [best.u * s, -best.u * s, best.v], radius: best.r, period: a * s };
-  }
-
-  root.SiliconLattice = { build: build, block: block, openBonds: openBonds, cutCell: cutCell, hklPlanes: hklPlanes, ball: ball, tetrahedron: tetrahedron, cellShare: cellShare, nearestAtom: nearestAtom, nearestBond: nearestBond, tunnel110: tunnel110 };
+  root.SiliconLattice = { build: build, block: block, openBonds: openBonds, cutCell: cutCell, hklPlanes: hklPlanes, ball: ball, tetrahedron: tetrahedron, cellShare: cellShare, nearestAtom: nearestAtom, nearestBond: nearestBond };
 })(typeof window !== 'undefined' ? window : globalThis);

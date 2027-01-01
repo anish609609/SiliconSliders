@@ -6,7 +6,7 @@
   var P = window.SiliconCrystalPhysics, G = window.SiliconGraphs, Scene = window.SiliconScene;
   var STEPS = ['crystal', 'band', 'heat', 'doping', 'diffusion'];
   var NAMES = { crystal: 'Crystal', band: 'Bands', heat: 'Heat', doping: 'Doping', diffusion: 'Diffusion' };
-  var DEFAULTS = { build: 'atom', trim: false, cubes: true, plane: 'none', xray: false, flySpeed: 1.5, twoTheta: 28.44, energy: 0.6, T: 300, type: 'boron', stage: 0, logN: 16, dopeT: 300, bar: 'pn', field: true };
+  var DEFAULTS = { build: 'atom', cubes: true, plane: 'none', xray: false, twoTheta: 28.44, energy: 0.6, T: 300, type: 'boron', stage: 0, logN: 16, dopeT: 300, bar: 'pn', field: true };
   var S = Object.assign({ step: 'crystal' }, DEFAULTS);
   var view = null, band = { free: false, e: 0, tried: 0 }, theory = false;
 
@@ -19,10 +19,9 @@
   var CRYSTAL_TEXT = {
     atom: '<b>One silicon atom has four outer electrons.</b> It shares each one with a neighbour, so it makes four bonds, 109.5° apart. Each bond holds two electrons, shown as saffron dots.',
     cell: '<b>Repeat that rule and a cube appears.</b> This cube is the unit cell: copy it side by side and you get the whole crystal. Count only what is inside it.',
-    block: '<b>27 cells side by side.</b> Every atom has exactly four bonds. Rods that end in mid-air are half-bonds that go on past the edge. A real chip is the same pattern, billions of cells wide.',
-    fly: '<b>Inside the crystal.</b> Every ball is a silicon atom and every rod is a bond. The crystal is mostly open space for an electron.'
+    block: '<b>27 cells side by side.</b> Every atom has exactly four bonds. Rods that end in mid-air are half-bonds that go on past the edge. A real chip is the same pattern, billions of cells wide.'
   };
-  var CAPTION = { atom: 'Four equal bonds, 2.35 Å long', cell: 'One unit cell, a = 5.431 Å', block: '3 × 3 × 3 unit cells, 1.6 nm wide', fly: 'Flying down the [110] tunnel' };
+  var CAPTION = { atom: 'Four equal bonds, 2.35 Å long', cell: 'One unit cell, a = 5.431 Å', block: '3 × 3 × 3 unit cells, 1.6 nm wide' };
   var PLANE_WHY = {
     '100': '<b>Most chips are built on (100).</b> It has the most dangling bonds here, yet once oxide grows on it, fewer stay unpaired than on the other planes. Electrons also move fastest along this surface.',
     '110': '<b>Follow the zigzag chains.</b> This is the most crowded of the three planes, and two bonds of each atom lie in it. In a MOSFET, holes move fastest along this surface.',
@@ -62,7 +61,7 @@
   var refresh = {
     crystal: function () {
       var cut = S.build === 'cell' && S.plane !== 'none' ? window.SiliconLattice.cutCell(P.CONSTANTS.A_ANGSTROM, S.plane) : null;
-      var hit = P.nearestLine(S.twoTheta, 0.25), rays = S.xray && !cut && (S.build === 'cell' || S.build === 'block') ? hit : null;
+      var hit = P.nearestLine(S.twoTheta, 0.25), rays = S.xray && !cut && S.build !== 'atom' ? hit : null;
       view.setPlanes(rays && rays.hkl); $('xray').checked = S.xray;
       mark('#plane-seg button', 'plane', S.plane); $('plane-info').hidden = !cut; $('cell-info').hidden = !!cut;
       put('legend', cut ? LEGEND.on + LEGEND.dangling + LEGEND.flat + LEGEND.held : (S.build === 'cell' ? LEGEND.cell : LEGEND.si) + LEGEND.held + (rays ? LEGEND.ray : ''));
@@ -73,7 +72,7 @@
       }
       mark('#build-seg button', 'build', S.build); all('.only', function (d) { d.classList.toggle('active', d.dataset.build === S.build); });
       put('crystal-text', CRYSTAL_TEXT[S.build]); put('caption', cut ? 'One unit cell cut along (' + S.plane + ')' : rays ? rays.label + ' planes, d = ' + rays.d.toFixed(2) + ' Å apart' : CAPTION[S.build]);
-      $('trim').checked = S.trim; $('cubes').checked = S.cubes; slider('fly-speed', S.flySpeed, S.flySpeed ? S.flySpeed.toFixed(1) + ' Å/s' : 'stopped');
+      $('cubes').checked = S.cubes;
       slider('two-theta', S.twoTheta, S.twoTheta.toFixed(2) + '°');
       G.xrd($('xrd-canvas'), S.twoTheta);
       mark('#xrd-chips button', 'hkl', hit ? hit.label : '');
@@ -199,13 +198,11 @@
     onClick('#look-seg', 'look', function (d) { Scene.look(d); mark('#look-seg button', 'look', d); });
     onClick('#plane-seg', 'plane', function (p) { S.plane = p; if (p !== 'none') S.xray = false; rebuild(); });
     $('cubes').onchange = function () { S.cubes = this.checked; rebuild(); };
-    $('trim').onchange = function () { S.trim = this.checked; rebuild(); };
-    onInput('fly-speed', function (v) { S.flySpeed = v; });
     // Using the X-ray part shows its planes, so it needs a view with whole cells. Only a real slider move, button or tick does this, never page load.
     function xray(angle) {
       S.twoTheta = angle;
-      if (S.xray && (S.build === 'cell' || S.build === 'block')) { redraw(); return; }   // only the planes change
-      if (S.build === 'atom' || S.build === 'fly') S.build = 'cell';
+      if (S.xray && S.build !== 'atom') { redraw(); return; }   // only the planes change
+      if (S.build === 'atom') S.build = 'cell';
       S.xray = true; S.plane = 'none'; S.cubes = false;   // one overlay at a time; the cubes can be ticked back on
       rebuild();
     }

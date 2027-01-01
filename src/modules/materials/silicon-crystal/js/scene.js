@@ -15,7 +15,7 @@
   var pal = PALETTE.dark;
 
   var renderer, scene, camera, controls, host, hemi, sun, root, view = null, clock = 0, flight = null;
-  var fade = 0, lookYaw = 0, lookPitch = 0, drag = null, tunnel = L.tunnel110(A), flyAt = 0;
+  var fade = 0;
 
   /* ---------- small helpers ---------- */
   function col(hex) { return new THREE.Color(hex); }
@@ -83,11 +83,10 @@
     this.group = new THREE.Group();
     var nA = crystal.atoms.length, nB = crystal.bonds.length;
     var mat = { roughness: 0.62, metalness: 0.05 };
-    if (o.clip) { mat.clippingPlanes = o.clip; mat.side = THREE.DoubleSide; }
     this.atomMesh = new THREE.InstancedMesh(new THREE.SphereGeometry(1, o.detail || 20, Math.round((o.detail || 20) * 0.7)), new THREE.MeshStandardMaterial(mat), nA);
-    this.bondMesh = new THREE.InstancedMesh(new THREE.CylinderGeometry(1, 1, 1, 8, 1, true), new THREE.MeshStandardMaterial({ color: 0xffffff, roughness: 0.7, transparent: true, opacity: o.bondOpacity || 0.55, depthWrite: false, clippingPlanes: o.clip || null }), Math.max(1, nB));
+    this.bondMesh = new THREE.InstancedMesh(new THREE.CylinderGeometry(1, 1, 1, 8, 1, true), new THREE.MeshStandardMaterial({ color: 0xffffff, roughness: 0.7, transparent: true, opacity: o.bondOpacity || 0.55, depthWrite: false }), Math.max(1, nB));
     this.open = o.stubs ? L.openBonds(crystal) : [];
-    this.elecMesh = new THREE.InstancedMesh(new THREE.SphereGeometry(1, 12, 9), new THREE.MeshBasicMaterial({ color: pal.bondE, clippingPlanes: o.clip || null }), Math.max(1, 2 * nB + this.open.length));
+    this.elecMesh = new THREE.InstancedMesh(new THREE.SphereGeometry(1, 12, 9), new THREE.MeshBasicMaterial({ color: pal.bondE }), Math.max(1, 2 * nB + this.open.length));
     var self = this;
     [this.bondMesh, this.atomMesh, this.elecMesh].forEach(function (m) { m.frustumCulled = false; self.group.add(m); });
     if (this.open.length) {
@@ -255,7 +254,7 @@
   var VIEWS = {};
 
   VIEWS.crystal = function (S) {
-    var g = new THREE.Group(), cv, box, small, sheet, rays, rayKey = '', clip = null, mode = S.build;
+    var g = new THREE.Group(), cv, box, small, sheet, rays, rayKey = '', mode = S.build;
     if (mode === 'atom') {
       var tet = L.tetrahedron(A);
       cv = new CrystalView(tet, { atomR: 0.62, bondR: 0.14, elecR: 0.11, detail: 36, bondOpacity: 0.6 });
@@ -277,20 +276,14 @@
       sheet = new THREE.Mesh(fan, new THREE.MeshBasicMaterial({ color: pal.flat, transparent: true, opacity: 0.16, depthWrite: false, side: THREE.DoubleSide })); g.add(sheet);
       aim({ '100': [14, 6, 9], '110': [4, 9, 16], '111': [-6, 8, 15] }[S.plane], [0.4, 0.2, 0]);
     } else if (mode === 'cell') {
-      var planes = [[1, 0, 0], [-1, 0, 0], [0, 1, 0], [0, -1, 0], [0, 0, 1], [0, 0, -1]].map(function (n) { return new THREE.Plane(new THREE.Vector3(n[0], n[1], n[2]), A / 2 + 0.003); });
-      if (S.trim) clip = planes;
-      cv = new CrystalView(L.block(A, 1), { atomR: S.xray ? 0.42 : S.cubes ? 0.5 : 0.72, bondR: 0.09, elecR: 0.08, detail: 36, clip: clip, stubs: !S.trim, color: function (a) { return pal[L.cellShare(a, 1).kind]; } });
+      cv = new CrystalView(L.block(A, 1), { atomR: S.xray ? 0.42 : S.cubes ? 0.5 : 0.72, bondR: 0.09, elecR: 0.08, detail: 36, stubs: true, color: function (a) { return pal[L.cellShare(a, 1).kind]; } });
       box = cubeEdges([A, A, A], pal.line, 0.9); g.add(box);
       if (S.cubes) { small = smallCubes(); g.add(small); }
       aim(S.xray ? [-11.4, 3.5, 13.7] : [8.2, 5.6, 14], [0, 0, 0]);   // the X-ray view sees all six plane families nearly edge-on
-    } else if (mode === 'block') {
+    } else {
       cv = new CrystalView(L.block(A, 3), { atomR: S.xray ? 0.4 : 0.6, bondR: S.xray ? 0.07 : 0.12, elecR: 0.085, detail: 16, stubs: true });
       box = cubeEdges([3 * A, 3 * A, 3 * A], pal.line, 0.35); g.add(box);
       aim(S.xray ? [-24, 7.3, 29] : [19, 14, 30], [0, 0, 0]);
-    } else {
-      cv = new CrystalView(L.ball(A, 17), { atomR: 0.62, bondR: 0.12, elecR: 0.1, detail: 26, bondOpacity: 0.75 });
-      scene.fog = new THREE.Fog(pal.bg, 3, 12.5);
-      lookYaw = lookPitch = 0; flyAt = 0;
     }
     g.add(cv.group);
     return {
@@ -305,14 +298,6 @@
       },
       update: function (dt) {
         cv.update(clock, P.rmsDisplacement(300));
-        if (mode !== 'fly') return;
-        // The crystal repeats every `period` along the tunnel, so jumping back one period is invisible.
-        flyAt = (flyAt + dt * S.flySpeed) % tunnel.period;
-        var d = tunnel.dir, o = tunnel.origin, s = flyAt - tunnel.period / 2;
-        camera.position.set(o[0] + d[0] * s, o[1] + d[1] * s, o[2] + d[2] * s);
-        camera.up.set(0, 0, 1);
-        var yaw = Math.atan2(d[1], d[0]) + lookYaw, cp = Math.cos(lookPitch);
-        camera.lookAt(camera.position.x + Math.cos(yaw) * cp, camera.position.y + Math.sin(yaw) * cp, camera.position.z + Math.sin(lookPitch));
       }
     };
   };
@@ -554,13 +539,9 @@
   function show(name, S) {
     if (view) { root.remove(view.group); dispose(view.group); }
     scene.fog = null; fade = 0;
-    var fly = name === 'crystal' && S.build === 'fly';
     view = VIEWS[name](S);
     root.add(view.group);
     if (fade) scene.fog = new THREE.Fog(pal.bg, 1, 100);
-    controls.enabled = !fly;
-    camera.fov = fly ? 72 : 34; camera.updateProjectionMatrix();
-    if (fly) flight = null;
     return view;
   }
 
@@ -582,7 +563,6 @@
     host = el;
     renderer = new THREE.WebGLRenderer({ antialias: true });
     renderer.setPixelRatio(Math.min(2, window.devicePixelRatio || 1));
-    renderer.localClippingEnabled = true;
     host.appendChild(renderer.domElement);
     scene = new THREE.Scene(); root = new THREE.Group(); scene.add(root);
     camera = new THREE.PerspectiveCamera(34, 1, 0.1, 300); camera.position.set(8, 6, 14);
@@ -591,13 +571,6 @@
     controls = new THREE.OrbitControls(camera, renderer.domElement);
     controls.enableDamping = true; controls.dampingFactor = 0.08; controls.minDistance = 3; controls.maxDistance = 90;
     controls.addEventListener('start', function () { flight = null; });
-    renderer.domElement.addEventListener('pointerdown', function (e) { drag = { x: e.clientX, y: e.clientY }; });
-    window.addEventListener('pointerup', function () { drag = null; });
-    window.addEventListener('pointermove', function (e) {
-      if (!drag || controls.enabled) return;
-      lookYaw += (e.clientX - drag.x) * 0.005; lookPitch = Math.max(-1.4, Math.min(1.4, lookPitch + (e.clientY - drag.y) * 0.005));
-      drag = { x: e.clientX, y: e.clientY };
-    });
     new ResizeObserver(resize).observe(host);
     resize();
     applyTheme(document.documentElement.getAttribute('data-theme'));
@@ -612,7 +585,7 @@
       camera.position.lerpVectors(flight.from, flight.to, s); controls.target.lerpVectors(flight.tFrom, flight.tTo, s);
       if (flight.k >= 1) flight = null;
     }
-    if (controls.enabled) controls.update();
+    controls.update();
     if (fade) fadeFar();
     renderer.render(scene, camera);
   }

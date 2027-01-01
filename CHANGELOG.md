@@ -2,6 +2,12 @@
 
 Newest first. Each entry says what changed, why, and what not to undo. Add one for every behavior change (see `AGENTS.md`). Hashes are git commits.
 
+## 2027-01-01: Fly inside and "Cut away" removed from the crystal step
+
+- Removed the Fly inside view, with its flight, look-around and speed code, and the "Cut away the parts outside the cell" checkbox, with its clipping. The owner found them cluttering. Do not add them back.
+- Also removed what only they used: `tunnel110` in `lattice.js` and its check, and the renderer's clipping planes.
+- The X-ray planes still end at the cube and "Cut along" still works: both are cut in the geometry, not by the renderer.
+
 ## 2027-01-01: X-ray section tied to the unit cell
 
 - Each peak now draws only the middle 2 or 3 planes, in every view, with a double-headed arrow labelled d between two of them. More planes hid the atoms.
@@ -11,7 +17,7 @@ Newest first. Each entry says what changed, why, and what not to undo. Add one f
 
 ## 2027-01-01: X-ray planes in the silicon crystal step
 
-- Moving the 2θ slider or pressing an (hkl) button now draws that peak's planes through the crystal, with the spacing d marked. One atom and Fly inside switch to Unit cell first, because a family of planes needs whole cells. Opening the page does not switch the view.
+- Moving the 2θ slider or pressing an (hkl) button now draws that peak's planes through the crystal, with the spacing d marked. One atom switches to Unit cell first, because a family of planes needs whole cells. Opening the page does not switch the view.
 - The X-ray planes and the "Cut along" planes are different things: a family at spacing d against one cut with dangling bonds. Keep their colors and wording apart, and show one at a time.
 - The angle starts on the (111) peak (28.44°) instead of 40°, where there is no peak. `SLIDERS` in `physics.js` and `DEFAULTS` in `main.js` must agree.
 - The six (hkl) buttons sit in a 3 by 2 grid. The Theory tab now says why there is no (100) or (110) peak.
