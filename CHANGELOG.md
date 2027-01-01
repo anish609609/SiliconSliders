@@ -4,7 +4,7 @@ Newest first. Each entry says what changed, why, and what not to undo. Add one f
 
 ## 2027-01-01: Clickable words instead of tick boxes
 
-- The silicon page has no tick boxes any more. On/off options are words that invert their colors when on: Show cubes and Show voids (side by side under Small cubes), Show planes, and Electric field in the diffusion step. The owner found tick boxes old-fashioned.
+- The silicon page has no tick boxes any more. On/off options are words that invert their colors when on: Show cubes and Show voids (inside the "What are the small cubes and voids?" card, which starts closed, so the sidebar stays short), Show planes, and Electric field in the diffusion step. The owner found tick boxes old-fashioned.
 - They are real buttons with `aria-pressed`, so the keyboard and screen readers still work. What each option does has not changed.
 
 ## 2027-01-01: Tetrahedral voids in the unit cell
