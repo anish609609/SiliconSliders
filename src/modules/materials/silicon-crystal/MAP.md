@@ -2,6 +2,8 @@
 
 **Purpose:** What silicon is before any device: crystal, bond to band, temperature, doping and diffusion, in five steps that lead into the PN diode.
 
+**Name:** "Silicon Crystal" on the homepage button and in the browser tab, at the owner's request. "Intrinsic" and "extrinsic" stay in the lessons and the Theory tab, because students need those terms. The address and the `/silicon` link did not change.
+
 ## Files
 
 - `index.html` -> Panel with one `.pane[data-step]` per step, the 3D viewport, and the hand-written Theory tab (`#si-*` sections).

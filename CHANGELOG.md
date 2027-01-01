@@ -2,6 +2,11 @@
 
 Newest first. Each entry says what changed, why, and what not to undo. Add one for every behavior change (see `AGENTS.md`). Hashes are git commits.
 
+## 2027-01-01: Homepage button renamed to Silicon Crystal
+
+- The homepage button "Intrinsic & Extrinsic Silicon" now reads "Silicon Crystal", and the module's browser tab title matches it. It is shorter and uses the word visitors look for.
+- "Start Here", the page address and the `/silicon` link are unchanged. The Theory tab keeps "Intrinsic & Extrinsic Silicon" as its heading.
+
 ## 2027-01-01: Solid atoms, two-beat colors, bond electrons off
 
 - Atoms in the Crystal step now appear and leave by changing size and stay solid all the way. Before, they faded, and the bonds and cube lines showed through them. Bonds start at the surface of an atom and follow a moment after it; the cube lines come last. This replaces the fading and the 88% start of the entry below.
