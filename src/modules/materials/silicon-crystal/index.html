@@ -161,6 +161,8 @@
             <div class="chips" id="xrd-chips"></div>
             <div class="row"><span>In the 3D view</span><button class="word" id="xray">Show planes</button></div>
             <details class="fold"><summary>Why is there a peak?</summary><p class="note">The planes are a distance d apart, marked by the arrow in the 3D view. At the peak, a wave that bounces off the next plane travels exactly one wavelength further, so all the waves add up. Only the middle 2 or 3 planes are drawn; the same spacing repeats through the whole crystal.</p></details>
+            <details class="fold"><summary>Why are (100) and (110) missing here?</summary><p class="note">Silicon's cell has 8 atoms, in two interlocking FCC lattices. For planes like (100), (110), (200) and (211), the waves from these atoms cancel completely. Two families survive: <b>all odd</b> h, k, l, like (111), (311) and (331), and <b>all even with h + k + l divisible by 4</b>, like (220), (400) and (422). Any FCC crystal lacks the mixed ones, such as (100). Losing (200) as well takes the second lattice, so the missing peaks are the fingerprint of the diamond structure. Every peak that survives gives the same a = 5.431 Å.</p></details>
+            <details class="fold"><summary>How does a powder show every plane at once?</summary><p class="note">Powdered silicon holds millions of tiny crystal grains, tilted in every possible direction. At any angle 2θ, only the grains whose (hkl) planes sit at exactly the Bragg angle reflect into the detector. The rest miss. Every tilt is present, so each allowed plane gives its own sharp peak at its own 2θ, and Bragg's law, λ = 2d sin θ, tells you which plane it is.</p></details>
           </div>
         </section>
 
@@ -297,16 +299,17 @@
           <div class="theory-table-wrap"><table class="theory-table">
             <thead><tr><th>Plane</th><th>Atoms per cm²</th><th>Dangling per atom</th><th>In the plane per atom</th><th>Dangling per cm²</th></tr></thead>
             <tbody>
-              <tr><td>(100)</td><td>2 / a² = 6.8 × 10¹⁴</td><td>2</td><td>0</td><td>1.4 × 10¹⁵</td></tr>
-              <tr><td>(110)</td><td>4 / (√2·a²) = 9.6 × 10¹⁴</td><td>1</td><td>2</td><td>9.6 × 10¹⁴</td></tr>
-              <tr><td>(111)</td><td>4 / (√3·a²) = 7.8 × 10¹⁴</td><td>1</td><td>0</td><td>7.8 × 10¹⁴</td></tr>
+              <tr><td>(100)</td><td>2 / a² = 6.78 × 10¹⁴</td><td>2</td><td>0</td><td>1.36 × 10¹⁵</td></tr>
+              <tr><td>(110)</td><td>4 / (√2·a²) = 9.59 × 10¹⁴</td><td>1</td><td>2</td><td>9.59 × 10¹⁴</td></tr>
+              <tr><td>(111)</td><td>4 / (√3·a²) = 7.83 × 10¹⁴</td><td>1</td><td>0</td><td>7.83 × 10¹⁴</td></tr>
             </tbody>
           </table></div>
-          <p class="theory-p"><b>Counting the atoms on a slice:</b> an atom on the rim is shared with the neighbouring slices, so only part of it counts. In one cell, (100) has 4 corners × ¼ + 1 centre = 2 atoms on a². (110) has 4 corners × ¼ + 2 edge atoms × ½ + 2 inside = 4 atoms on √2·a². (111) has 3 corners × ⅙ + 3 edge atoms × ½ = 2 atoms on (√3/2)·a².</p>
+          <p class="theory-p"><b>Counting the atoms on a slice:</b> think of each atom on the cut as a flat circle. Only the part of the circle inside the shape counts: 1 inside, ½ on an edge, ¼ on a 90° corner, ⅙ on a 60° corner. In one cell, (100) has 4 corners × ¼ + 1 centre = 2 atoms on a². (110) has 4 corners × ¼ + 2 edge atoms × ½ + 2 inside = 4 atoms on √2·a². (111) has 3 corners × ⅙ + 3 edge atoms × ½ = 2 atoms on (√3/2)·a².</p>
           <p class="theory-p">The (111) plane can also be cut just below this layer, which would leave 3 dangling bonds per atom. The crystal prefers the cut with 1. These are ideal counts: real surfaces rearrange, and growing oxide ties up almost all dangling bonds. The few that stay become interface traps in a MOSFET.</p>
           <div class="theory-formula-box"><div class="theory-formula-main">λ = 2·d·sin θ &nbsp;·&nbsp; a = d·√(h² + k² + l²) &nbsp;·&nbsp; N<sub>Si</sub> = 8 / a³</div><div class="theory-formula-sub">Copper X-rays, λ = 1.5406 Å. The (400) peak at 2θ = 69.13° gives d = 1.358 Å and a = 5.431 Å, so N<sub>Si</sub> = 8 / (5.431 × 10⁻⁸ cm)³ = 4.99 × 10²² cm⁻³</div></div>
           <p class="theory-p"><b>X-ray planes are not cuts:</b> an (hkl) peak comes from a whole family of parallel planes, d = a/√(h² + k² + l²) apart. Nothing is removed from the crystal. At the peak angle the wave from each next plane travels 2·d·sin θ = λ further, so they all arrive in step.</p>
           <p class="theory-p"><b>Why is there no (100) or (110) peak?</b> Silicon has extra layers of atoms exactly halfway between those planes. Their waves arrive half a wavelength late and cancel the rest. The first peaks that survive in those directions are (400), whose planes are parallel to (100), and (220), parallel to (110).</p>
+          <p class="theory-p"><b>Which peaks survive?</b> Two rules act together. The FCC lattice cancels every plane that mixes odd and even numbers, such as (100), (110) and (211). The second FCC lattice, shifted by a quarter of the cube diagonal, also cancels the all-even planes where h + k + l is not divisible by 4, such as (200) and (222). What is left is all odd, or all even with h + k + l = 4n. So a missing (200) is what tells silicon from a plain FCC crystal. Bonding electrons leave a trace of (222), far too weak to see on this graph.</p>
           <p class="theory-p">Each atom brings 4 outer electrons, so there are about 2 × 10²³ bond electrons per cm³. Keep that number in mind: almost all of them are held.</p>
         </article>
 

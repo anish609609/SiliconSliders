@@ -33,12 +33,13 @@
     '111': ['3 corners × ⅙ + 3 edge atoms × ½', '(√3 / 2) · a²', 'triangle']
   };
   function planeCalc(key, cut) {
-    var sum = PLANE_SUM[key], area = (cut.area * 1e15).toFixed(2) + ' × 10⁻¹⁵', rho = G.sci(cut.density), all = G.sci(cut.density * cut.dangling);
+    // Enough digits that each step can be checked on a calculator: 3 decimals for the area, 2 for the results.
+    var sum = PLANE_SUM[key], area = (cut.area * 1e15).toFixed(3) + ' × 10⁻¹⁵', rho = G.sci(cut.density, 2), all = G.sci(cut.density * cut.dangling, 2);
     return '<ol><li><b>1. Count the atoms on the ' + sum[2] + '</b>' + sum[0] + ' = <code>' + cut.atoms + '</code></li>' +
       '<li><b>2. Find its area</b>' + sum[1] + ' = <code>' + area + ' cm²</code></li>' +
       '<li><b>3. Divide: atoms on the plane</b>' + cut.atoms + ' ÷ (' + area + ') = <code>' + rho + ' /cm²</code></li>' +
       '<li><b>4. Multiply: dangling bonds in all</b>' + rho + ' × ' + cut.dangling + ' per atom = <code>' + all + ' /cm²</code></li></ol>' +
-      '<p>a = 5.431 Å = 5.431 × 10⁻⁸ cm. Atoms on the rim are shared with the next slices, so only part of each one counts.</p>';
+      '<p>Think of each atom on the cut as a flat 2D circle. Only the fraction of the circle landing inside the shape counts: inside&nbsp;=&nbsp;1, on an edge&nbsp;=&nbsp;½, on a 90° corner&nbsp;=&nbsp;¼, on a 60° corner&nbsp;=&nbsp;⅙.</p><p>a = 5.431 Å = 5.431 × 10⁻⁸ cm.</p>';
   }
   var PLANE_WHY = {
     '100': '<b>Most chips are built on (100).</b> It has the most dangling bonds here, yet once oxide grows on it, fewer stay unpaired than on the other planes. Electrons also move fastest along this surface.',
@@ -94,7 +95,7 @@
         put('view-atoms', String(cut.count)); put('view-dangling', String(cut.count * cut.dangling)); put('view-cut', String(gone));
         open('view-cut-row', S.full); open('view-note', S.full && !gone);
         put('plane-dangling', String(cut.dangling)); put('plane-flat', String(cut.inPlane)); put('plane-back', String(4 - cut.dangling - cut.inPlane));
-        put('plane-atoms', G.sci(cut.density)); put('plane-total', G.sci(cut.density * cut.dangling)); put('plane-why', PLANE_WHY[S.plane]);
+        put('plane-atoms', G.sci(cut.density, 2)); put('plane-total', G.sci(cut.density * cut.dangling, 2)); put('plane-why', PLANE_WHY[S.plane]);
         put('plane-title', 'The (' + S.plane + ') surface'); put('plane-calc', planeCalc(S.plane, cut) + (many ? '<p>Steps 1 and 2 use the slice through one cell. The whole slice you see is larger, but atoms and area grow together, so the numbers per cm² stay the same.</p>' : ''));
         open('plane-calc-fold', S.calc); $('plane-calc-btn').classList.toggle('active', S.calc); $('plane-calc-btn').setAttribute('aria-expanded', S.calc);
       }

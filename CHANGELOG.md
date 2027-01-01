@@ -2,6 +2,12 @@
 
 Newest first. Each entry says what changed, why, and what not to undo. Add one for every behavior change (see `AGENTS.md`). Hashes are git commits.
 
+## 2027-01-01: Exact surface numbers and two X-ray notes
+
+- The surface card, its ⓘ steps and the Theory table show two decimals: (100) 6.78 × 10¹⁴ atoms and 1.36 × 10¹⁵ dangling bonds per cm², (110) 9.59 × 10¹⁴ for both, (111) 7.83 × 10¹⁴ for both. The area in the steps has three decimals, because 2 ÷ 2.55 would give 7.84 for (111).
+- The shared atoms are now explained as flat circles: 1 inside, ½ on an edge, ¼ on a 90° corner, ⅙ on a 60° corner.
+- Two new closed notes under "Why is there a peak?": why (100) and (110) are missing, and how a powder shows every plane at once. The Theory tab adds which of the two lattices cancels which peaks.
+
 ## 2027-01-01: No more flashing when you switch
 
 - Switching (100), (110) and (111) made the 3D crystal vanish and grow back from the middle each time, and faded the card's numbers from almost nothing. Both are gone: the crystal stays on screen while the camera turns, and the numbers change in place.

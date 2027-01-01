@@ -8,14 +8,15 @@
 
   function power(n) { return '10' + String(n).split('').map(function (c) { return SUP[c]; }).join(''); }
 
-  /** 9.85e9 -> "9.9 × 10⁹" */
-  function sci(v) {
+  /** 9.85e9 -> "9.9 × 10⁹". digits: decimals of the front number, 1 if left out. */
+  function sci(v, digits) {
+    digits = digits || 1;
     if (!(v > 0)) return '0';
     if (v < 1) return 'less than 1';
     if (v < 1000) return String(Math.round(v));
-    var e = Math.floor(Math.log(v) / Math.LN10 + 1e-9), m = (v / Math.pow(10, e)).toFixed(1);
-    if (m === '10.0') { m = '1.0'; e++; }
-    return (m === '1.0' ? '' : m + ' × ') + power(e);
+    var e = Math.floor(Math.log(v) / Math.LN10 + 1e-9), m = (v / Math.pow(10, e)).toFixed(digits);
+    if (+m === 10) { m = (1).toFixed(digits); e++; }
+    return (+m === 1 ? '' : m + ' × ') + power(e);
   }
 
   function css(name) { return getComputedStyle(document.documentElement).getPropertyValue(name).trim(); }

@@ -95,6 +95,13 @@ check('one atom has 4 arms at 109.5 degrees', t.atoms.length === 5 && near(ang, 
 // Numbers
 check('8/a^3 = 4.99e22', near(P.atomDensity(), 4.994e22, 1e-3), P.atomDensity().toExponential(3));
 check('X-ray peaks at published angles', [28.44, 47.30, 56.12, 69.13, 76.38, 88.03].every((v, i) => Math.abs(P.XRD_LINES[i].twoTheta - v) < 0.03));
+// Waves from the 8 atoms of one cell: which planes cancel, and which survive
+const wave = (hkl) => Math.hypot(...[Math.cos, Math.sin].map((f) => L.block(a, 1).atoms.reduce((s, x) => s + L.cellShare(x, 1).share * f(Math.PI / 2 * hkl.reduce((t, v, i) => t + v * x.q[i], 0)), 0)));
+check('(100), (110), (200) and (211) cancel; the six peaks do not', [[1, 0, 0], [1, 1, 0], [2, 0, 0], [2, 1, 1]].every((h) => wave(h) < 1e-9) && P.XRD_LINES.every((l) => wave(l.hkl) > 5));
+check('the steps behind the surface numbers work out with the digits shown', ['100', '110', '111'].every((k) => {
+  const c = L.cutCell(a, k), rho = (c.density / 1e14).toFixed(2);
+  return (c.atoms / (c.area * 1e15).toFixed(3) * 10).toFixed(2) === rho && Math.abs(rho * c.dangling - c.density * c.dangling / 1e14) < 0.005 * c.dangling;
+}));
 check('each peak gives back a', P.XRD_LINES.every((l) => near(P.latticeFromPeak(l.twoTheta, l.hkl), a, 1e-9)));
 check('ni(300 K) about 1e10', near(P.intrinsicDensity(300), 1e10, 0.05), P.intrinsicDensity(300).toExponential(2));
 check('ni is exactly 0 at 0 K and always rises', P.intrinsicDensity(0) === 0 && [...Array(59)].every((_, i) => P.intrinsicDensity(10 * i + 20) >= P.intrinsicDensity(10 * i + 10)));
