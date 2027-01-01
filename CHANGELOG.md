@@ -2,6 +2,13 @@
 
 Newest first. Each entry says what changed, why, and what not to undo. Add one for every behavior change (see `AGENTS.md`). Hashes are git commits.
 
+## 2027-01-01: Ready for Cloudflare Pages
+
+- Added `_redirects`, which gives Cloudflare Pages the same short links as `vercel.json` (`/diode`, `/nand`, `/lvdt` and so on). When you add a short link, add it to `_redirects`, `vercel.json` and `dev-server.js`.
+- Added `404.html`. Without it, Cloudflare Pages shows the homepage for every wrong address. Do not delete it. Its links start with `/` because it can appear at any address.
+- Removed the Vercel Web Analytics and Speed Insights scripts and the unused `@vercel/analytics` package, because they only work on Vercel. Microsoft Clarity still records visits.
+- `vercel.json` stays until siliconsliders.com has moved.
+
 ## 2027-01-01: AI voice tutor removed
 
 - Removed the Sarvam AI voice tutor from all 7 pages that had it (PN diode, 4 MOSFETs, CMOS inverter, NAND2): the microphone button, the chat panel, the API key window, `js/voice-assistant.js`, and every `api/` folder.

@@ -20,8 +20,5 @@
     "silicon"
   ],
   "author": "Raydurg Anish",
-  "license": "Apache-2.0",
-  "dependencies": {
-    "@vercel/analytics": "^2.0.1"
-  }
+  "license": "Apache-2.0"
 }

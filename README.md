@@ -55,6 +55,8 @@ SiliconSliders/
 ├── index.html                           # Silicon Sliders Homepage (Lightweight Landing Hub)
 ├── dev-server.js                        # Local Node.js server (static files and short links)
 ├── package.json                         # Unified package scripts (npm start, npm dev)
+├── _redirects                           # Short links on Cloudflare Pages
+├── 404.html                             # Not-found page
 ├── CHANGELOG.md                         # Change history: what changed and why
 ├── README.md                            # Platform Master Documentation (This file)
 │
@@ -185,7 +187,7 @@ The Silicon Sliders architecture is engineered to make adding new devices, proce
 ### 4. Adding a New Transducer Module
 1. Create a directory: `src/modules/transducers/<transducer-name>/`
 2. Implement the 3-Stage Lab Layout (`Theory | Sliders | Industry`) with a procedural Three.js cutaway CAD viewport, `physics.js` analytical model, real-time 2D `<canvas>` oscilloscope/transfer plots, and interactive Mini Lab Challenges.
-3. Add a `MAP.md` and `README.md`, then register clean routes in `dev-server.js`, `vercel.json`, and `index.html`.
+3. Add a `MAP.md` and `README.md`, then register clean routes in `dev-server.js`, `_redirects`, `vercel.json`, and `index.html`.
 
 ---
 

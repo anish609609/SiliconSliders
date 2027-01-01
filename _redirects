@@ -1,0 +1,23 @@
+# Short links for Cloudflare Pages. Keep in step with vercel.json and dev-server.js.
+/inverter /src/modules/transistors/cmos/cmos-inverter/ 302
+/inverter/ /src/modules/transistors/cmos/cmos-inverter/ 302
+/nand /src/modules/transistors/cmos/cmos-nand/ 302
+/nand/ /src/modules/transistors/cmos/cmos-nand/ 302
+/nmos /src/modules/transistors/mosfet/nmos/ 302
+/nmos/ /src/modules/transistors/mosfet/nmos/ 302
+/pmos /src/modules/transistors/mosfet/pmos/ 302
+/pmos/ /src/modules/transistors/mosfet/pmos/ 302
+/oxidation /src/modules/processes/oxidation/ 302
+/oxidation/ /src/modules/processes/oxidation/ 302
+/cmos_inverter_CAD /src/modules/transistors/cmos/cmos-inverter/ 302
+/cmos_inverter_CAD/ /src/modules/transistors/cmos/cmos-inverter/ 302
+/CMOS_NAND /src/modules/transistors/cmos/cmos-nand/ 302
+/CMOS_NAND/ /src/modules/transistors/cmos/cmos-nand/ 302
+/diode /src/modules/diodes/pn-diode/ 302
+/diode/ /src/modules/diodes/pn-diode/ 302
+/pn-diode /src/modules/diodes/pn-diode/ 302
+/pn-diode/ /src/modules/diodes/pn-diode/ 302
+/lvdt /src/modules/transducers/lvdt/ 302
+/lvdt/ /src/modules/transducers/lvdt/ 302
+/thermistor /src/modules/transducers/thermistor/ 302
+/thermistor/ /src/modules/transducers/thermistor/ 302
