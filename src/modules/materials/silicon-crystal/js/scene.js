@@ -296,7 +296,7 @@
   var VIEWS = {};
 
   VIEWS.crystal = function (S) {
-    var g = new THREE.Group(), cv, box, small, sheet, hull, rings, size, ghost, rays, rayKey = '', mode = S.build;
+    var g = new THREE.Group(), cv, box, small, sheet, hull, rings, ghost, rays, rayKey = '', mode = S.build;
     if (mode === 'atom') {
       var tet = L.tetrahedron(A);
       cv = new CrystalView(tet, { atomR: 0.48, bondR: 0.12, elecR: 0.11, detail: 36, bondOpacity: 0.6 });
@@ -317,7 +317,7 @@
       for (var f = 1; f < cut.corners.length - 1; f++) pts = pts.concat(cut.corners[0], cut.corners[f], cut.corners[f + 1]);
       fan.setAttribute('position', new THREE.Float32BufferAttribute(pts, 3));
       sheet = new THREE.Mesh(fan, new THREE.MeshBasicMaterial({ color: pal.flat, transparent: true, opacity: 0.16, depthWrite: false, side: THREE.DoubleSide })); g.add(sheet);
-      // The part that was cut away, as faint ghosts, and the dotted cubes. Hidden until "Show full cell" is on.
+      // The part that was cut away, as faint ghosts. Hidden until "Show full cell" is on.
       if (cut.rest.atoms.length) {
         ghost = new CrystalView(cut.rest, { atomR: many ? 0.5 : 0.46, bondR: 0.09, elecR: 0, detail: many ? 14 : 24, stubs: true, atomOpacity: many ? 0.24 : 0.3, bondOpacity: many ? 0.18 : 0.22 });
         g.add(ghost.group);
@@ -326,10 +326,9 @@
       var eye = { '100': [14, 6, 9], '110': [4, 9, 16], '111': [-6.5, 8.6, 16.2] }[S.plane];
       aim(many ? eye.map(function (v) { return v * 2.5; }) : eye, many ? [0, 0, 0] : [0.4, 0.2, 0]);
     } else if (mode === 'cell') {
-      size = S.xray ? 0.42 : S.cubes ? 0.5 : 0.72;
-      cv = new CrystalView(L.block(A, 1), { atomR: size, bondR: 0.09, elecR: 0.08, detail: 36, stubs: true, color: function (a) { return pal[L.cellShare(a, 1).kind]; } });
+      cv = new CrystalView(L.block(A, 1), { atomR: 0.72, bondR: 0.09, elecR: 0.08, detail: 36, stubs: true, color: function (a) { return pal[L.cellShare(a, 1).kind]; } });
       box = cubeEdges([A, A, A], pal.line, 0.9); g.add(box);
-      if (S.cubes) { small = smallCubes(); g.add(small); }
+      small = smallCubes(); g.add(small);
       var voids = L.cellVoids(cv.c, A);
       hull = tetraHull(voids.filled); g.add(hull);
       rings = new THREE.Group(); g.add(rings);
@@ -341,24 +340,21 @@
     } else {
       cv = new CrystalView(L.block(A, 3), { atomR: S.xray ? 0.4 : 0.6, bondR: S.xray ? 0.07 : 0.12, elecR: 0.085, detail: 16, stubs: true });
       box = cubeEdges([3 * A, 3 * A, 3 * A], pal.line, 0.35); g.add(box);
+      small = cellGrid(3); g.add(small);
       aim(S.xray ? [-24, 7.3, 29] : [19, 14, 30], [0, 0, 0]);
     }
     g.add(cv.group);
     return {
       group: g,
       repaint: function () { cv.paint(); if (ghost) ghost.paint(); if (box) box.material.color.set(pal.line); if (small) small.userData.repaint(); if (sheet) sheet.material.color.set(pal.flat); if (rays) rays.userData.repaint(); if (hull) hull.userData.repaint(); if (rings) rings.children.forEach(function (s) { s.material.color.set(pal.text); }); },
-      /** Cut only: show the rest of the cell or supercell around the cut, with or without the dotted cubes. */
-      setFull: function (on, cubes) {
-        if (!sheet) return;
-        if (ghost) ghost.group.visible = on;
-        small.visible = on && cubes;
-      },
-      /** Unit cell only: outline the 4 filled voids and mark the 4 empty ones. */
-      setVoids: function (on) {
+      /** Follow the on/off buttons, without rebuilding or moving the camera: cubes, the ghosts around a cut, and the voids of the plain unit cell. */
+      setOverlays: function (S) {
+        if (small) small.visible = S.cubes;
+        if (ghost) ghost.group.visible = S.full;
         if (!rings) return;
-        hull.visible = rings.visible = on;
-        cv.o.atomR = on ? 0.38 : size;   // smaller atoms leave the edges in sight
-        if (small) small.children.forEach(function (m) { if (m.isMesh) m.visible = !on; });   // the faces already show which voids are filled
+        hull.visible = rings.visible = S.voids;   // 4 filled voids outlined, 4 empty ones marked
+        cv.o.atomR = S.voids ? 0.38 : S.xray ? 0.42 : S.cubes ? 0.5 : 0.72;   // smaller atoms leave the lines in sight
+        small.children.forEach(function (m) { if (m.isMesh) m.visible = !S.voids; });   // the faces already show which voids are filled
       },
       /** Show the planes of one peak ([h, k, l]) or none (null). Only the overlay changes, never the atoms. */
       setPlanes: function (hkl) {

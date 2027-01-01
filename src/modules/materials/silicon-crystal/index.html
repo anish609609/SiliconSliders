@@ -106,52 +106,51 @@
             <div class="row"><span>Cut along</span>
               <div class="seg" id="plane-seg"><button data-plane="none">NO PLANE</button><button data-plane="100">(100)</button><button data-plane="110">(110)</button><button data-plane="111">(111)</button></div>
             </div>
-            <div class="row" id="plane-btns"><button class="word" id="full-cell">Show full cell</button><button class="word" id="cut-cubes">Show cubes</button></div>
+            <div class="row" id="plane-btns"><button class="word" id="full-cell">Show full cell</button><button class="word" id="cubes">Show cubes</button></div>
           </div>
           <div class="only" data-build="block">
             <div class="row"><span>Look along</span>
               <div class="seg" id="look-seg"><button data-look="100">[100]</button><button data-look="110">[110]</button><button data-look="111">[111]</button></div>
             </div>
-            <p class="note" id="look-note">It is the same crystal each time. Only your direction changes, yet you see squares, open tunnels or hexagons.</p>
+            <div class="reveal" id="look-note"><div><p class="note">It is the same crystal each time. Only your direction changes, yet you see squares, open tunnels or hexagons.</p></div></div>
           </div>
 
-          <div class="only" data-build="cell block">
-            <div id="plane-info">
+          <div class="only" id="crystal-info" data-build="cell block">
+            <div class="reveal" id="plane-info"><div>
               <div class="stat-card">
-              <div class="stat-head"><span id="plane-text"></span></div>
-              <dl class="nums" aria-live="polite">
-                <div><dt><span class="key inside"></span> Atoms on the plane</dt><dd id="view-atoms"></dd></div>
-                <div><dt><span class="key dangling"></span> Dangling bonds</dt><dd id="view-dangling"></dd></div>
-                <div id="view-cut-row"><dt><span class="key ghost"></span> Cut away (faint atoms)</dt><dd id="view-cut"></dd></div>
-              </dl>
-              <p class="note" id="view-note">(100) is a face of this cell, so nothing in it is cut away.</p>
-              </div>
-              <div class="stat-card">
-              <div class="stat-head"><span id="plane-title"></span><button type="button" class="scale-note-btn" id="plane-calc-btn" aria-expanded="false" aria-controls="plane-calc" aria-label="How are these numbers calculated?" title="How are these numbers calculated?"><span class="scale-note-icon">ⓘ</span></button></div>
-              <dl class="nums">
-                <div><dt><span class="key dangling"></span> Dangling bonds per atom</dt><dd id="plane-dangling"></dd></div>
-                <div><dt><span class="key flat"></span> Bonds in the plane per atom</dt><dd id="plane-flat"></dd></div>
-                <div><dt><span class="key back"></span> Bonds down into the crystal</dt><dd id="plane-back"></dd></div>
-                <div><dt>Atoms on the plane</dt><dd id="plane-atoms"></dd></div>
-                <div><dt>Dangling bonds in all</dt><dd id="plane-total"></dd></div>
-              </dl>
-              <div id="plane-calc" hidden></div>
+                <div class="stat-head"><span id="plane-title"></span><button type="button" class="scale-note-btn" id="plane-calc-btn" aria-expanded="false" aria-controls="plane-calc" aria-label="How are these numbers calculated?" title="How are these numbers calculated?"><span class="scale-note-icon">ⓘ</span></button></div>
+                <h4 class="stat-sub">In this view</h4>
+                <dl class="nums" aria-live="polite">
+                  <div><dt><span class="key inside"></span> Atoms on the plane</dt><dd id="view-atoms"></dd></div>
+                  <div><dt><span class="key dangling"></span> Dangling bonds</dt><dd id="view-dangling"></dd></div>
+                  <div id="view-cut-row"><dt><span class="key ghost"></span> Cut away (faint atoms)</dt><dd id="view-cut"></dd></div>
+                </dl>
+                <p class="note" id="view-note">(100) is a face of this cell, so nothing in it is cut away.</p>
+                <h4 class="stat-sub split">Ideal large crystal</h4>
+                <dl class="nums">
+                  <div><dt><span class="key dangling"></span> Dangling bonds per atom</dt><dd id="plane-dangling"></dd></div>
+                  <div><dt><span class="key flat"></span> Bonds in the plane per atom</dt><dd id="plane-flat"></dd></div>
+                  <div><dt><span class="key back"></span> Bonds down into the crystal</dt><dd id="plane-back"></dd></div>
+                  <div><dt>Atoms on the plane (/cm²)</dt><dd id="plane-atoms"></dd></div>
+                  <div><dt>Dangling bonds in all (/cm²)</dt><dd id="plane-total"></dd></div>
+                </dl>
+                <div id="plane-calc" hidden></div>
               </div>
               <p class="note" id="plane-why"></p>
               <p class="note">These numbers are for a perfect flat cut through a large crystal. On a real surface, atoms shift and pair up to remove some dangling bonds.</p>
-            </div>
-            <div id="cell-info">
+            </div></div>
+            <div class="reveal" id="cell-info"><div>
             <ul class="tally" id="cell-tally">
               <li><span class="key corner"></span>8 corners, ⅛ of each inside<b>1</b></li>
               <li><span class="key face"></span>6 faces, ½ of each inside<b>3</b></li>
               <li><span class="key inside"></span>4 fully inside<b>4</b></li>
               <li class="sum">Atoms that belong to one cell<b>8</b></li>
             </ul>
-            <details class="fold"><summary>What are the small cubes and voids?</summary><p class="note">Every small cube has silicon on 4 of its 8 corners. The middle of those 4 is a tetrahedral void. Silicon fills 4 of the 8 voids, in the tinted cubes, and leaves the other 4 empty. Show the voids to see each filled one as a tetrahedron of 1 corner atom and 3 face atoms. A dashed ring marks each empty one.</p>
-              <div class="row"><button class="word" id="cubes">Show cubes</button><button class="word" id="voids">Show voids</button></div>
+            <details class="fold"><summary>What are the small cubes and voids?</summary><p class="note">Every small cube has silicon on 4 of its 8 corners. The middle of those 4 is a tetrahedral void. Silicon fills 4 of the 8 voids and leaves the other 4 empty. "Show cubes", above, tints the filled ones. Show the voids to see each filled one as a tetrahedron of 1 corner atom and 3 face atoms. A dashed ring marks each empty one.</p>
+              <div class="row"><button class="word" id="voids">Show voids</button></div>
             </details>
             <details class="fold"><summary>Why do some corners look unconnected?</summary><p class="note">A corner atom never bonds to a face atom: they are 3.84 Å apart and a bond is 2.35 Å. Each bonds only to atoms in the middle of small cubes. The rods that end in mid-air are half-bonds: the other half belongs to an atom in the next cell. Four of the 8 corners have all their bonds there.</p></details>
-            </div>
+            </div></div>
           </div>
           <div class="card">
             <h3>How do we know the size of the cell?</h3>

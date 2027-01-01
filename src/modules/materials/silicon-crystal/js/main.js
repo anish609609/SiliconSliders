@@ -6,7 +6,7 @@
   var P = window.SiliconCrystalPhysics, G = window.SiliconGraphs, Scene = window.SiliconScene;
   var STEPS = ['crystal', 'band', 'heat', 'doping', 'diffusion'];
   var NAMES = { crystal: 'Crystal', band: 'Bands', heat: 'Heat', doping: 'Doping', diffusion: 'Diffusion' };
-  var DEFAULTS = { build: 'atom', cubes: true, voids: false, plane: 'none', full: false, cutCubes: true, calc: false, xray: false, twoTheta: 28.44, energy: 0.6, T: 300, type: 'boron', stage: 0, logN: 16, dopeT: 300, bar: 'pn', field: true };
+  var DEFAULTS = { build: 'atom', cubes: false, voids: false, plane: 'none', full: false, calc: false, xray: false, twoTheta: 28.44, energy: 0.6, T: 300, type: 'boron', stage: 0, logN: 16, dopeT: 300, bar: 'pn', field: true };
   var S = Object.assign({ step: 'crystal' }, DEFAULTS);
   var view = null, band = { free: false, e: 0, tried: 0 }, theory = false;
 
@@ -15,6 +15,11 @@
   function mark(sel, key, val) { all(sel, function (b) { var on = b.dataset[key] === String(val); b.classList.toggle('active', on); if (b.tagName === 'BUTTON') b.setAttribute('aria-pressed', on); }); }
   /** An on/off word: click it and its colors invert. */
   function word(id, on) { $(id).classList.toggle('active', on); $(id).setAttribute('aria-pressed', on); }
+  /** Slide a .reveal block open or shut. What it held stays in place while it closes. */
+  function open(id, on) { $(id).classList.toggle('open', on); }
+  /** New numbers fade in, so that switching planes does not flicker. */
+  var calm = window.matchMedia('(prefers-reduced-motion: reduce)'), lastCut = '';
+  function fadeIn(sel) { if (!calm.matches) all(sel, function (el) { el.animate([{ opacity: 0.1 }, { opacity: 1 }], { duration: 260, easing: 'ease-out' }); }); }
   function put(id, html) { var el = $(id); if (el.innerHTML !== html) el.innerHTML = html; }
   function length(cm) { return cm === Infinity ? 'no pairs' : cm >= 1 ? (cm > 1e4 ? 'over 100 m' : cm >= 100 ? (cm / 100).toFixed(1) + ' m' : cm.toFixed(1) + ' cm') : cm >= 0.1 ? (cm * 10).toFixed(1) + ' mm' : cm >= 1e-4 ? (cm * 1e4).toFixed(cm < 1e-2 ? 1 : 0) + ' µm' : (cm * 1e7).toFixed(cm < 1e-6 ? 1 : 0) + ' nm'; }
 
@@ -83,22 +88,24 @@
       var many = S.build === 'block', cut = S.build !== 'atom' && S.plane !== 'none' ? window.SiliconLattice.cutCell(P.CONSTANTS.A_ANGSTROM, S.plane, many ? 3 : 1) : null;
       var hit = P.nearestLine(S.twoTheta, 0.25), rays = S.xray && !cut && S.build !== 'atom' ? hit : null;
       view.setPlanes(rays && rays.hkl); word('xray', S.xray);
-      mark('#plane-seg button', 'plane', S.plane); $('plane-info').hidden = $('plane-btns').hidden = !cut; $('cell-info').hidden = !!cut || many; $('look-note').hidden = !!cut;
-      put('legend', cut ? LEGEND.on + LEGEND.dangling + LEGEND.flat + LEGEND.held + (S.full && cut.rest.atoms.length ? LEGEND.ghost : '') + (S.full && S.cutCubes ? LEGEND.grid : '') : (S.build === 'cell' ? LEGEND.cell : LEGEND.si) + LEGEND.held + (S.build === 'atom' ? LEGEND.tetra : S.build === 'cell' && S.voids ? LEGEND.voids : '') + (rays ? LEGEND.ray : ''));
+      mark('#plane-seg button', 'plane', S.plane); open('plane-info', !!cut); open('cell-info', !cut && S.build === 'cell'); open('look-note', !cut);
+      put('full-cell', many ? 'Show full supercell' : 'Show full cell'); word('full-cell', !!cut && S.full); word('cubes', S.cubes); word('voids', S.voids); view.setOverlays(S);
+      $('full-cell').disabled = !cut; $('full-cell').title = cut ? '' : 'Nothing is cut away yet. Choose a plane first.';
+      put('legend', cut ? LEGEND.on + LEGEND.dangling + LEGEND.flat + LEGEND.held + (S.full && cut.rest.atoms.length ? LEGEND.ghost : '') + (S.cubes ? LEGEND.grid : '') : (S.build === 'cell' ? LEGEND.cell : LEGEND.si) + LEGEND.held + (S.build === 'atom' ? LEGEND.tetra : S.build === 'cell' && S.voids ? LEGEND.voids : '') + (many && S.cubes ? LEGEND.grid : '') + (rays ? LEGEND.ray : ''));
+      var shown = cut ? S.build + S.plane : '';
+      if (cut && lastCut && shown !== lastCut) fadeIn('#plane-info dd, #plane-info .stat-head span, #plane-calc, #plane-why');
+      lastCut = shown;
       if (cut) {
         var gone = cut.rest.atoms.length;
-        put('plane-text', 'Cut along (' + S.plane + '), in this view');
         put('view-atoms', String(cut.count)); put('view-dangling', String(cut.count * cut.dangling)); put('view-cut', String(gone));
         $('view-cut-row').hidden = !S.full; $('view-note').hidden = !S.full || gone > 0;
-        put('full-cell', many ? 'Show full supercell' : 'Show full cell'); word('full-cell', S.full); word('cut-cubes', S.cutCubes); $('cut-cubes').hidden = !S.full; view.setFull(S.full, S.cutCubes);
         put('plane-dangling', String(cut.dangling)); put('plane-flat', String(cut.inPlane)); put('plane-back', String(4 - cut.dangling - cut.inPlane));
-        put('plane-atoms', G.sci(cut.density) + ' /cm²'); put('plane-total', G.sci(cut.density * cut.dangling) + ' /cm²'); put('plane-why', PLANE_WHY[S.plane]);
+        put('plane-atoms', G.sci(cut.density)); put('plane-total', G.sci(cut.density * cut.dangling)); put('plane-why', PLANE_WHY[S.plane]);
         put('plane-title', 'The (' + S.plane + ') surface'); put('plane-calc', planeCalc(S.plane, cut) + (many ? '<p>Steps 1 and 2 use the slice through one cell. The whole slice you see is larger, but atoms and area grow together, so the numbers per cm² stay the same.</p>' : ''));
         $('plane-calc').hidden = !S.calc; $('plane-calc-btn').classList.toggle('active', S.calc); $('plane-calc-btn').setAttribute('aria-expanded', S.calc);
       }
       mark('#build-seg button', 'build', S.build); all('.only', function (d) { d.classList.toggle('active', d.dataset.build.split(' ').indexOf(S.build) >= 0); });
       put('crystal-text', CRYSTAL_TEXT[S.build]); put('caption', cut ? (S.full ? 'The (' + S.plane + ') cut inside the full ' + (many ? 'supercell' : 'unit cell') : (many ? '3 × 3 × 3 supercell' : 'One unit cell') + ' cut along (' + S.plane + ')') : rays ? rays.label + ' planes, d = ' + rays.d.toFixed(2) + ' Å apart' : CAPTION[S.build]);
-      word('cubes', S.cubes); word('voids', S.voids); view.setVoids(S.voids);
       slider('two-theta', S.twoTheta, S.twoTheta.toFixed(2) + '°');
       G.xrd($('xrd-canvas'), S.twoTheta);
       mark('#xrd-chips button', 'hkl', hit ? hit.label : '');
@@ -225,9 +232,8 @@
     onClick('#plane-seg', 'plane', function (p) { S.plane = p; if (p !== 'none') S.xray = false; mark('#look-seg button', 'look', ''); rebuild(); });
     $('plane-calc-btn').onclick = function () { S.calc = !S.calc; redraw(); };
     $('full-cell').onclick = function () { S.full = !S.full; redraw(); };
-    $('cut-cubes').onclick = function () { S.cutCubes = !S.cutCubes; redraw(); };
     $('voids').onclick = function () { S.voids = !S.voids; redraw(); };
-    $('cubes').onclick = function () { S.cubes = !S.cubes; rebuild(); };
+    $('cubes').onclick = function () { S.cubes = !S.cubes; redraw(); };
     // Using the X-ray part shows its planes, so it needs a view with whole cells. Only a real slider move, button or click does this, never page load.
     function xray(angle) {
       S.twoTheta = angle;
