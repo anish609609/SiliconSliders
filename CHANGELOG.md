@@ -2,6 +2,11 @@
 
 Newest first. Each entry says what changed, why, and what not to undo. Add one for every behavior change (see `AGENTS.md`). Hashes are git commits.
 
+## 2027-01-01: Microsoft Clarity on the transducer pages
+
+- The LVDT and thermistor pages now load Microsoft Clarity, with the same snippet and project ID as the homepage and the other 8 module pages. They were the only two pages without it, so their visits were not recorded.
+- No physics or visuals changed.
+
 ## 2027-01-01: Vercel files removed
 
 - siliconsliders.com moved from Vercel to Cloudflare, and the owner deleted the Vercel project. Removed `vercel.json` and `.vercelignore`.

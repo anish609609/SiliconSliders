@@ -43,6 +43,7 @@ SiliconSliders/
 
 - **Change History:** Read `CHANGELOG.md` before changing a module's physics or visuals. Every behavior change adds an entry there and updates, in the same commit, that module's `MAP.md`, `README.md` (if it has one) and the hand-written `THEORY` tab text in its `index.html`. The physics PDF updates itself from `MODEL_SPEC`; the Theory tab does not.
 - **Site Icon:** Every page `<head>` carries three icon links right after `<title>`: `favicon.ico`, `src/shared/icons/icon-192.png` and `src/shared/icons/apple-touch-icon.png`. Copy them into each new module page and use relative paths (`../`), so they also work on `file://`.
+- **Microsoft Clarity:** Every page carries the same Clarity `<script>` just before `</head>`. Copy it from the root `index.html` into each new module page, unchanged.
 - **Short Links & Hosting:** Short links such as `/diode` live in two places: `_redirects` (Cloudflare) and `dev-server.js` (local). Change both together. Cloudflare needs no build step: it publishes the repo root, minus the files in `.assetsignore`.
 - **Verify on older Node:** `npm run verify` needs a Node version that runs `.ts` files directly. If it fails with `ERR_UNKNOWN_FILE_EXTENSION` (seen on v22.16.0), run `node --experimental-strip-types scripts/verify-devices.ts`.
 - **Verification Gate:** Always run `npm run verify` (`scripts/verify-devices.ts`) after code changes and fix all failures before completing a task.
