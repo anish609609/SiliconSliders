@@ -6,7 +6,7 @@
   var P = window.SiliconCrystalPhysics, G = window.SiliconGraphs, Scene = window.SiliconScene;
   var STEPS = ['crystal', 'band', 'heat', 'doping', 'diffusion'];
   var NAMES = { crystal: 'Crystal', band: 'Bands', heat: 'Heat', doping: 'Doping', diffusion: 'Diffusion' };
-  var DEFAULTS = { build: 'atom', cubes: true, plane: 'none', xray: false, twoTheta: 28.44, energy: 0.6, T: 300, type: 'boron', stage: 0, logN: 16, dopeT: 300, bar: 'pn', field: true };
+  var DEFAULTS = { build: 'atom', cubes: true, voids: false, plane: 'none', xray: false, twoTheta: 28.44, energy: 0.6, T: 300, type: 'boron', stage: 0, logN: 16, dopeT: 300, bar: 'pn', field: true };
   var S = Object.assign({ step: 'crystal' }, DEFAULTS);
   var view = null, band = { free: false, e: 0, tried: 0 }, theory = false;
 
@@ -52,6 +52,7 @@
     ray: '<span><i style="background:var(--c-ray)"></i>X-ray planes</span>',
     on: '<span><i style="background:var(--c-inside)"></i>Atom on the plane</span>', dangling: '<span><i style="background:var(--c-dangling)"></i>Dangling bond</span>', flat: '<span><i style="background:var(--accent)"></i>Bond in the plane</span>',
     tetra: '<span><i style="background:var(--text)"></i>Tetrahedron, 3.84 Å edges (not bonds)</span>',
+    voids: '<span><i style="background:var(--text)"></i>Filled void (edges are not bonds)</span><span><i class="ring dashed" style="border-color:var(--text)"></i>Empty void</span>',
     cell: '<span><i style="background:var(--c-corner)"></i>Corner atom</span><span><i style="background:var(--c-face)"></i>Face atom</span><span><i style="background:var(--c-inside)"></i>Inside atom</span>',
     si: '<span><i style="background:var(--c-si)"></i>Silicon</span>', held: '<span><i class="small" style="background:var(--dot-e)"></i>Bond electron</span>',
     e: '<span><i style="background:var(--dot-e)"></i>Free electron</span>', h: '<span><i class="ring" style="border-color:var(--c-hole)"></i>Hole</span>',
@@ -65,7 +66,7 @@
       var hit = P.nearestLine(S.twoTheta, 0.25), rays = S.xray && !cut && S.build !== 'atom' ? hit : null;
       view.setPlanes(rays && rays.hkl); $('xray').checked = S.xray;
       mark('#plane-seg button', 'plane', S.plane); $('plane-info').hidden = !cut; $('cell-info').hidden = !!cut;
-      put('legend', cut ? LEGEND.on + LEGEND.dangling + LEGEND.flat + LEGEND.held : (S.build === 'cell' ? LEGEND.cell : LEGEND.si) + LEGEND.held + (S.build === 'atom' ? LEGEND.tetra : '') + (rays ? LEGEND.ray : ''));
+      put('legend', cut ? LEGEND.on + LEGEND.dangling + LEGEND.flat + LEGEND.held : (S.build === 'cell' ? LEGEND.cell : LEGEND.si) + LEGEND.held + (S.build === 'atom' ? LEGEND.tetra : S.build === 'cell' && S.voids ? LEGEND.voids : '') + (rays ? LEGEND.ray : ''));
       if (cut) {
         put('plane-text', '<b>Cut along (' + S.plane + ') and throw away the outer side.</b> The picture has ' + cut.count + ' atoms on the plane and ' + cut.count * cut.dangling + ' dangling bonds.');
         put('plane-dangling', String(cut.dangling)); put('plane-flat', String(cut.inPlane)); put('plane-back', String(4 - cut.dangling - cut.inPlane));
@@ -73,7 +74,7 @@
       }
       mark('#build-seg button', 'build', S.build); all('.only', function (d) { d.classList.toggle('active', d.dataset.build === S.build); });
       put('crystal-text', CRYSTAL_TEXT[S.build]); put('caption', cut ? 'One unit cell cut along (' + S.plane + ')' : rays ? rays.label + ' planes, d = ' + rays.d.toFixed(2) + ' Å apart' : CAPTION[S.build]);
-      $('cubes').checked = S.cubes;
+      $('cubes').checked = S.cubes; $('voids').checked = S.voids; view.setVoids(S.voids);
       slider('two-theta', S.twoTheta, S.twoTheta.toFixed(2) + '°');
       G.xrd($('xrd-canvas'), S.twoTheta);
       mark('#xrd-chips button', 'hkl', hit ? hit.label : '');
@@ -198,13 +199,14 @@
     onClick('#build-seg', 'build', function (b) { S.build = b; mark('#look-seg button', 'look', ''); rebuild(); });
     onClick('#look-seg', 'look', function (d) { Scene.look(d); mark('#look-seg button', 'look', d); });
     onClick('#plane-seg', 'plane', function (p) { S.plane = p; if (p !== 'none') S.xray = false; rebuild(); });
+    $('voids').onchange = function () { S.voids = this.checked; redraw(); };
     $('cubes').onchange = function () { S.cubes = this.checked; rebuild(); };
     // Using the X-ray part shows its planes, so it needs a view with whole cells. Only a real slider move, button or tick does this, never page load.
     function xray(angle) {
       S.twoTheta = angle;
       if (S.xray && S.build !== 'atom') { redraw(); return; }   // only the planes change
       if (S.build === 'atom') S.build = 'cell';
-      S.xray = true; S.plane = 'none'; S.cubes = false;   // one overlay at a time; the cubes can be ticked back on
+      S.xray = true; S.plane = 'none'; S.cubes = S.voids = false;   // one overlay at a time; cubes and voids can be ticked back on
       rebuild();
     }
     $('two-theta').addEventListener('input', function () { xray(+this.value); });

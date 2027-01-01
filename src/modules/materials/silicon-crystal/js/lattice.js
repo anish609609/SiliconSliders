@@ -84,6 +84,23 @@
   }
 
   /**
+   * The 8 tetrahedral voids of one unit cell, at the middles of its small cubes. A filled one is listed by the ids
+   * of the four atoms around it (1 corner, 3 face); an empty one by its position.
+   */
+  function cellVoids(crystal, a) {
+    var filled = [], empty = [], taken = {};
+    crystal.atoms.forEach(function (at) {
+      if (at.sub !== 'B') return;
+      taken[at.q.join()] = true;
+      filled.push(at.bonds.map(function (id) { var b = crystal.bonds[id]; return b.a === at.id ? b.b : b.a; }));
+    });
+    [1, 3].forEach(function (x) { [1, 3].forEach(function (y) { [1, 3].forEach(function (z) {
+      if (!taken[[x, y, z].join()]) empty.push([x, y, z].map(function (v) { return (v - 2) * a / 4; }));
+    }); }); });
+    return { filled: filled, empty: empty };
+  }
+
+  /**
    * Planes of the unit cell, in quarters of a: an atom is on the plane when q . n = at. Everything beyond it
    * is cut away. atoms / area (in a^2) count what belongs to the drawn polygon, sharing edge and corner atoms.
    */
@@ -160,5 +177,5 @@
     return best;
   }
 
-  root.SiliconLattice = { build: build, block: block, openBonds: openBonds, cutCell: cutCell, hklPlanes: hklPlanes, ball: ball, tetrahedron: tetrahedron, cellShare: cellShare, nearestAtom: nearestAtom, nearestBond: nearestBond };
+  root.SiliconLattice = { build: build, block: block, openBonds: openBonds, cellVoids: cellVoids, cutCell: cutCell, hklPlanes: hklPlanes, ball: ball, tetrahedron: tetrahedron, cellShare: cellShare, nearestAtom: nearestAtom, nearestBond: nearestBond };
 })(typeof window !== 'undefined' ? window : globalThis);

@@ -31,6 +31,8 @@
     if (kind === 'hole') {
       x.strokeStyle = '#fff'; x.lineWidth = 13; x.beginPath(); x.arc(0, 0, 46, 0, 7); x.stroke();
       x.lineWidth = 11; x.beginPath(); x.moveTo(-18, 0); x.lineTo(18, 0); x.moveTo(0, -18); x.lineTo(0, 18); x.stroke();
+    } else if (kind === 'void') {
+      x.strokeStyle = '#fff'; x.lineWidth = 9; x.lineCap = 'butt'; x.setLineDash([21, 16.7]); x.beginPath(); x.arc(0, 0, 48, 0, 2 * Math.PI); x.stroke();
     } else if (kind === 'glow') {
       var g = x.createRadialGradient(0, 0, 4, 0, 0, 62);
       g.addColorStop(0, 'rgba(255,255,255,.9)'); g.addColorStop(1, 'rgba(255,255,255,0)');
@@ -190,10 +192,10 @@
     return g;
   }
 
-  /** Edges and faint faces of the tetrahedron through the four outer atoms. `follow` keeps the corners on the atoms. */
-  function tetraHull(ends) {
+  /** Edges and faint faces of tetrahedra, each given by the ids of its four corner atoms. `follow` keeps the corners on the atoms. */
+  function tetraHull(list) {
     var g = new THREE.Group(), order = { edge: [0, 1, 0, 2, 0, 3, 1, 2, 1, 3, 2, 3], face: [0, 1, 2, 0, 1, 3, 0, 2, 3, 1, 2, 3] };
-    var geo = {}; ['edge', 'face'].forEach(function (k) { geo[k] = new THREE.BufferGeometry(); geo[k].setAttribute('position', new THREE.BufferAttribute(new Float32Array(36), 3)); });
+    var geo = {}; ['edge', 'face'].forEach(function (k) { geo[k] = new THREE.BufferGeometry(); geo[k].setAttribute('position', new THREE.BufferAttribute(new Float32Array(36 * list.length), 3)); });
     var rim = new THREE.LineBasicMaterial({ color: pal.text, transparent: true, opacity: 0.9 });
     var skin = new THREE.MeshBasicMaterial({ color: pal.text, transparent: true, opacity: 0.07, depthWrite: false, side: THREE.DoubleSide });
     var parts = [new THREE.LineSegments(geo.edge, rim), new THREE.Mesh(geo.face, skin)];
@@ -201,7 +203,7 @@
     g.userData.follow = function (now) {
       ['edge', 'face'].forEach(function (k) {
         var at = geo[k].attributes.position;
-        order[k].forEach(function (c, i) { var p = now[ends[c]]; at.setXYZ(i, p[0], p[1], p[2]); });
+        list.forEach(function (ends, n) { order[k].forEach(function (c, i) { var p = now[ends[c]]; at.setXYZ(n * 12 + i, p[0], p[1], p[2]); }); });
         at.needsUpdate = true;
       });
     };
@@ -273,11 +275,11 @@
   var VIEWS = {};
 
   VIEWS.crystal = function (S) {
-    var g = new THREE.Group(), cv, box, small, sheet, hull, rays, rayKey = '', mode = S.build;
+    var g = new THREE.Group(), cv, box, small, sheet, hull, rings, size, rays, rayKey = '', mode = S.build;
     if (mode === 'atom') {
       var tet = L.tetrahedron(A);
       cv = new CrystalView(tet, { atomR: 0.48, bondR: 0.12, elecR: 0.11, detail: 36, bondOpacity: 0.6 });
-      hull = tetraHull(tet.atoms.filter(function (a) { return a.bonds.length === 1; }).map(function (a) { return a.id; })); g.add(hull);
+      hull = tetraHull([tet.atoms.filter(function (a) { return a.bonds.length === 1; }).map(function (a) { return a.id; })]); g.add(hull);
       aim([3.6, 2.9, 8.9], [0, 0, 0]);   // all four corners in sight
     } else if (mode === 'cell' && S.plane !== 'none') {
       // The cell cut along a plane. Bonds of the atoms on it are sorted by where they point.
@@ -296,9 +298,17 @@
       sheet = new THREE.Mesh(fan, new THREE.MeshBasicMaterial({ color: pal.flat, transparent: true, opacity: 0.16, depthWrite: false, side: THREE.DoubleSide })); g.add(sheet);
       aim({ '100': [14, 6, 9], '110': [4, 9, 16], '111': [-6, 8, 15] }[S.plane], [0.4, 0.2, 0]);
     } else if (mode === 'cell') {
-      cv = new CrystalView(L.block(A, 1), { atomR: S.xray ? 0.42 : S.cubes ? 0.5 : 0.72, bondR: 0.09, elecR: 0.08, detail: 36, stubs: true, color: function (a) { return pal[L.cellShare(a, 1).kind]; } });
+      size = S.xray ? 0.42 : S.cubes ? 0.5 : 0.72;
+      cv = new CrystalView(L.block(A, 1), { atomR: size, bondR: 0.09, elecR: 0.08, detail: 36, stubs: true, color: function (a) { return pal[L.cellShare(a, 1).kind]; } });
       box = cubeEdges([A, A, A], pal.line, 0.9); g.add(box);
       if (S.cubes) { small = smallCubes(); g.add(small); }
+      var voids = L.cellVoids(cv.c, A);
+      hull = tetraHull(voids.filled); g.add(hull);
+      rings = new THREE.Group(); g.add(rings);
+      voids.empty.forEach(function (p) {
+        var s = new THREE.Sprite(new THREE.SpriteMaterial({ map: token('void'), color: pal.text, transparent: true, opacity: 0.85, depthWrite: false }));
+        s.position.set(p[0], p[1], p[2]); s.scale.setScalar(0.62); rings.add(s);
+      });
       aim(S.xray ? [-11.4, 3.5, 13.7] : [8.2, 5.6, 14], [0, 0, 0]);   // the X-ray view sees all six plane families nearly edge-on
     } else {
       cv = new CrystalView(L.block(A, 3), { atomR: S.xray ? 0.4 : 0.6, bondR: S.xray ? 0.07 : 0.12, elecR: 0.085, detail: 16, stubs: true });
@@ -308,7 +318,14 @@
     g.add(cv.group);
     return {
       group: g,
-      repaint: function () { cv.paint(); if (box) box.material.color.set(pal.line); if (small) small.userData.repaint(); if (sheet) sheet.material.color.set(pal.flat); if (rays) rays.userData.repaint(); if (hull) hull.userData.repaint(); },
+      repaint: function () { cv.paint(); if (box) box.material.color.set(pal.line); if (small) small.userData.repaint(); if (sheet) sheet.material.color.set(pal.flat); if (rays) rays.userData.repaint(); if (hull) hull.userData.repaint(); if (rings) rings.children.forEach(function (s) { s.material.color.set(pal.text); }); },
+      /** Unit cell only: outline the 4 filled voids and mark the 4 empty ones. */
+      setVoids: function (on) {
+        if (!rings) return;
+        hull.visible = rings.visible = on;
+        cv.o.atomR = on ? 0.38 : size;   // smaller atoms leave the edges in sight
+        if (small) small.children.forEach(function (m) { if (m.isMesh) m.visible = !on; });   // the faces already show which voids are filled
+      },
       /** Show the planes of one peak ([h, k, l]) or none (null). Only the overlay changes, never the atoms. */
       setPlanes: function (hkl) {
         if (mode !== 'cell' && mode !== 'block') hkl = null;

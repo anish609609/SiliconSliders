@@ -2,6 +2,12 @@
 
 Newest first. Each entry says what changed, why, and what not to undo. Add one for every behavior change (see `AGENTS.md`). Hashes are git commits.
 
+## 2027-01-01: Tetrahedral voids in the unit cell
+
+- New checkbox "Show the tetrahedral voids", under the dotted cubes and off by default. It outlines the 4 filled voids in the same style as the Tetrahedron view, and marks the 4 empty ones with a small dashed ring.
+- Each void is surrounded by 1 corner atom and 3 face atoms. The outlines are not bonds.
+- Using the X-ray part unticks the voids as well as the dotted cubes, so the planes stay readable. Both can be ticked again.
+
 ## 2027-01-01: Tetrahedron and Supercell views
 
 - The crystal tabs are now Tetrahedron, Unit cell and Supercell. They were One atom and Many cells, so older entries below use those names. The keys in the code are still `atom`, `cell` and `block`.

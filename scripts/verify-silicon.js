@@ -27,6 +27,12 @@ check('one cell has 16 bonds, all between a void atom and a corner or face atom'
 check('4 of the 8 corners have all their bonds outside the cell', cell.atoms.filter((x) => L.cellShare(x, 1).kind === 'corner' && !x.bonds.length).length === 4);
 check('bonds plus stubs make 4 on every atom', [cell, big].every((c) => c.bonds.length * 2 + L.openBonds(c).length === c.atoms.length * 4));
 check('no bondless atom in the supercell', big.atoms.every((x) => x.bonds.length > 0));
+const vo = L.cellVoids(cell, a);
+check('4 filled voids, each between 1 corner and 3 face atoms', vo.filled.length === 4 && vo.filled.every((v) => v.map((i) => L.cellShare(cell.atoms[i], 1).kind).sort().join() === 'corner,face,face,face'));
+check('4 empty voids, each 2.35 A from 4 atoms, with no atom inside', vo.empty.length === 4 && vo.empty.every((p) => {
+  const d = cell.atoms.map((x) => Math.hypot(...x.pos.map((v, k) => v - p[k])));
+  return Math.min(...d) > 2.3 && cell.atoms.filter((x, i) => x.sub === 'A' && Math.abs(d[i] - P.bondLength()) < 1e-6).length === 4;
+}));
 const key = (p) => p.map((v) => v.toFixed(2)).join();
 const wide = L.block(a, 5), at5 = {}; wide.atoms.forEach((x) => { at5[key(x.pos)] = x; });
 const open = L.openBonds(cell);
