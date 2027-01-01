@@ -2,6 +2,13 @@
 
 Newest first. Each entry says what changed, why, and what not to undo. Add one for every behavior change (see `AGENTS.md`). Hashes are git commits.
 
+## 2027-01-01: X-ray section tied to the unit cell
+
+- Each peak now draws only the middle 2 or 3 planes, in every view, with a double-headed arrow labelled d between two of them. More planes hid the atoms.
+- The readout gives d(hkl) = λ / (2 sin θ) first, then a = d × √(h² + k² + l²), then the density. Keep this order: angle to spacing to cube edge to atoms.
+- "Small cubes", "Why do some corners look unconnected?" and "Why is there a peak?" are collapsible and start closed.
+- In Unit cell the legend names corner, face and inside atoms instead of one grey "Silicon".
+
 ## 2027-01-01: X-ray planes in the silicon crystal step
 
 - Moving the 2θ slider or pressing an (hkl) button now draws that peak's planes through the crystal, with the spacing d marked. One atom and Fly inside switch to Unit cell first, because a family of planes needs whole cells. Opening the page does not switch the view.

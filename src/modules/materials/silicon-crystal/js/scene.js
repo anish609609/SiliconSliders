@@ -65,6 +65,7 @@
   function dispose(obj) {
     obj.traverse(function (o) {
       if (o.geometry) o.geometry.dispose();
+      if (o.userData.paint && o.material.map) o.material.map.dispose();   // a text label owns its texture; the others are shared
       if (o.material) o.material.dispose();
       if (o.dispose && o.isInstancedMesh) o.dispose();
     });
@@ -190,10 +191,26 @@
     return g;
   }
 
-  /** The (hkl) planes of one X-ray peak, plus a marker for the distance d between two of them. */
+  /** A line of text that always faces the camera. `size` is its height in Angstrom. */
+  function textLabel(text, size) {
+    var c = document.createElement('canvas'), x = c.getContext('2d'), font = '600 44px Inter, system-ui, sans-serif';
+    x.font = font; c.width = Math.ceil(x.measureText(text).width) + 36; c.height = 64;
+    var s = new THREE.Sprite(new THREE.SpriteMaterial({ depthTest: false, transparent: true }));
+    s.scale.set(size * c.width / c.height, size, 1); s.renderOrder = 10;
+    s.userData.paint = function () {
+      x.clearRect(0, 0, c.width, c.height); x.globalAlpha = 0.82; x.fillStyle = pal.bg; x.fillRect(0, 0, c.width, c.height);
+      x.globalAlpha = 1; x.font = font; x.textAlign = 'center'; x.textBaseline = 'middle'; x.fillStyle = pal.ray; x.fillText(text, c.width / 2, 34);
+      if (s.material.map) s.material.map.dispose();
+      s.material.map = new THREE.CanvasTexture(c); s.material.map.minFilter = THREE.LinearFilter; s.material.needsUpdate = true;
+    };
+    s.userData.paint();
+    return s;
+  }
+
+  /** The middle 2 or 3 (hkl) planes of one X-ray peak, plus a double-headed arrow for the distance d between two of them. */
   function rayPlanes(hkl, n) {
     var g = new THREE.Group(), fill = [], edge = [], len = Math.hypot(hkl[0], hkl[1], hkl[2]), d = A / len;
-    L.hklPlanes(A, hkl, n, n > 1 ? 5 : 0).forEach(function (p) {
+    L.hklPlanes(A, hkl, n, 3).forEach(function (p) {
       p.corners.forEach(function (c, i) {
         edge = edge.concat(c, p.corners[(i + 1) % p.corners.length]);
         if (i > 1) fill = fill.concat(p.corners[0], p.corners[i - 1], c);
@@ -201,15 +218,19 @@
     });
     var geo = function (pts) { var b = new THREE.BufferGeometry(); b.setAttribute('position', new THREE.Float32BufferAttribute(pts, 3)); return b; };
     var sheet = new THREE.MeshBasicMaterial({ color: pal.ray, transparent: true, opacity: n > 1 ? 0.2 : 0.24, depthWrite: false, side: THREE.DoubleSide });
-    var rim = new THREE.LineBasicMaterial({ color: pal.ray, transparent: true, opacity: 0.9 }), solid = new THREE.MeshBasicMaterial({ color: pal.ray });
+    var rim = new THREE.LineBasicMaterial({ color: pal.ray, transparent: true, opacity: 0.9 }), solid = new THREE.MeshBasicMaterial({ color: pal.ray, depthTest: n === 1, transparent: true });
     g.add(new THREE.Mesh(geo(fill), sheet), new THREE.LineSegments(geo(edge), rim));
-    // The marker runs along the normal through the middle, from the plane at or just below it to the next one.
-    var half = (hkl[0] + hkl[1] + hkl[2]) * n / 2, lo = (Math.floor(half) - half) * d, bar = new THREE.Group(), r = 0.045 * (n > 1 ? 2 : 1);
-    bar.add(new THREE.Mesh(new THREE.CylinderGeometry(r, r, d, 8), solid));
-    [-d / 2, d / 2].forEach(function (y) { var cap = new THREE.Mesh(new THREE.CylinderGeometry(4 * r, 4 * r, 0.03, 16), solid); cap.position.y = y; bar.add(cap); });
+    // The arrow runs along the normal through the middle, from the plane at or just below it to the next one.
+    var half = (hkl[0] + hkl[1] + hkl[2]) * n / 2, lo = (Math.floor(half) - half) * d, bar = new THREE.Group(), big = n > 1 ? 1.5 : 1, r = 0.035 * big, head = 0.26 * big;
+    bar.add(new THREE.Mesh(new THREE.CylinderGeometry(r, r, d - head, 8), solid));
+    [-1, 1].forEach(function (s) { var tip = new THREE.Mesh(new THREE.ConeGeometry(0.1 * big, head, 14), solid); tip.position.y = s * (d - head) / 2; if (s < 0) tip.rotation.x = Math.PI; bar.add(tip); });
+    bar.children.forEach(function (m) { m.renderOrder = 9; });
     var dir = new THREE.Vector3(hkl[0] / len, hkl[1] / len, hkl[2] / len);
     bar.quaternion.setFromUnitVectors(new THREE.Vector3(0, 1, 0), dir); bar.position.copy(dir).multiplyScalar(lo + d / 2); g.add(bar);
-    g.userData.repaint = function () { [sheet, rim, solid].forEach(function (m) { m.color.set(pal.ray); }); };
+    var tag = textLabel('d = ' + d.toFixed(2) + ' Å', n > 1 ? 1.15 : 0.5);
+    tag.position.copy(bar.position); tag.center.set(-0.06, 1.3);   // to the lower right: the arrow rises from left to right in the X-ray view
+    g.add(tag);
+    g.userData.repaint = function () { [sheet, rim, solid].forEach(function (m) { m.color.set(pal.ray); }); tag.userData.paint(); };
     return g;
   }
 

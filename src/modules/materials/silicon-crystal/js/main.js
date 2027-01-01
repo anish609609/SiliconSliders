@@ -52,6 +52,7 @@
   var LEGEND = {
     ray: '<span><i style="background:var(--c-ray)"></i>X-ray planes</span>',
     on: '<span><i style="background:var(--c-inside)"></i>Atom on the plane</span>', dangling: '<span><i style="background:var(--c-dangling)"></i>Dangling bond</span>', flat: '<span><i style="background:var(--accent)"></i>Bond in the plane</span>',
+    cell: '<span><i style="background:var(--c-corner)"></i>Corner atom</span><span><i style="background:var(--c-face)"></i>Face atom</span><span><i style="background:var(--c-inside)"></i>Inside atom</span>',
     si: '<span><i style="background:var(--c-si)"></i>Silicon</span>', held: '<span><i class="small" style="background:var(--dot-e)"></i>Bond electron</span>',
     e: '<span><i style="background:var(--dot-e)"></i>Free electron</span>', h: '<span><i class="ring" style="border-color:var(--c-hole)"></i>Hole</span>',
     b: '<span><i style="background:var(--c-p)"></i>Boron, fixed</span>', p: '<span><i style="background:var(--c-n)"></i>Phosphorus, fixed</span>'
@@ -64,7 +65,7 @@
       var hit = P.nearestLine(S.twoTheta, 0.25), rays = S.xray && !cut && (S.build === 'cell' || S.build === 'block') ? hit : null;
       view.setPlanes(rays && rays.hkl); $('xray').checked = S.xray;
       mark('#plane-seg button', 'plane', S.plane); $('plane-info').hidden = !cut; $('cell-info').hidden = !!cut;
-      put('legend', cut ? LEGEND.on + LEGEND.dangling + LEGEND.flat + LEGEND.held : LEGEND.si + LEGEND.held + (rays ? LEGEND.ray : ''));
+      put('legend', cut ? LEGEND.on + LEGEND.dangling + LEGEND.flat + LEGEND.held : (S.build === 'cell' ? LEGEND.cell : LEGEND.si) + LEGEND.held + (rays ? LEGEND.ray : ''));
       if (cut) {
         put('plane-text', '<b>Cut along (' + S.plane + ') and throw away the outer side.</b> The picture has ' + cut.count + ' atoms on the plane and ' + cut.count * cut.dangling + ' dangling bonds.');
         put('plane-dangling', String(cut.dangling)); put('plane-flat', String(cut.inPlane)); put('plane-back', String(4 - cut.dangling - cut.inPlane));
@@ -78,7 +79,7 @@
       mark('#xrd-chips button', 'hkl', hit ? hit.label : '');
       if (hit) {
         var a = P.latticeFromPeak(S.twoTheta, hit.hkl);
-        put('xrd-result', 'Peak ' + hit.label + ': d = λ / (2 sin θ) = <code>' + (a / hit.root).toFixed(3) + ' Å</code><br>a = λ√' + Math.round(hit.root * hit.root) + ' / (2 sin θ) = <code>' + a.toFixed(3) + ' Å</code><br>8 atoms / a³ = <code>' + (P.atomDensity(a) / 1e22).toFixed(2) + ' × 10²² per cm³</code>');
+        put('xrd-result', 'd' + hit.label + ' = λ / (2 sin θ) = <code>' + (a / hit.root).toFixed(2) + ' Å</code><br>a = d × √' + Math.round(hit.root * hit.root) + ' = <code>' + a.toFixed(3) + ' Å</code><br>8 atoms / a³ = <code>' + (P.atomDensity(a) / 1e22).toFixed(2) + ' × 10²² per cm³</code>');
       } else put('xrd-result', 'No peak at this angle. The waves from different planes cancel out.');
     },
     band: function () {

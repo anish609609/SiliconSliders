@@ -128,8 +128,8 @@
             </ul>
             <label class="check"><input type="checkbox" id="cubes"> Show the 8 small cubes (dotted)</label>
             <label class="check"><input type="checkbox" id="trim"> Cut away the parts outside the cell</label>
-            <p class="note"><b>Small cubes.</b> Every small cube has silicon on 4 of its 8 corners. The middle of those 4 is a tetrahedral void. Silicon fills 4 of the 8 voids, in the tinted cubes, and leaves the other 4 empty.</p>
-            <p class="note"><b>Why do some corners look unconnected?</b> A corner atom never bonds to a face atom: they are 3.84 Å apart and a bond is 2.35 Å. Each bonds only to atoms in the middle of small cubes. The rods that end in mid-air are half-bonds: the other half belongs to an atom in the next cell. Four of the 8 corners have all their bonds there.</p>
+            <details class="fold"><summary>Small cubes</summary><p class="note">Every small cube has silicon on 4 of its 8 corners. The middle of those 4 is a tetrahedral void. Silicon fills 4 of the 8 voids, in the tinted cubes, and leaves the other 4 empty.</p></details>
+            <details class="fold"><summary>Why do some corners look unconnected?</summary><p class="note">A corner atom never bonds to a face atom: they are 3.84 Å apart and a bond is 2.35 Å. Each bonds only to atoms in the middle of small cubes. The rods that end in mid-air are half-bonds: the other half belongs to an atom in the next cell. Four of the 8 corners have all their bonds there.</p></details>
             </div>
           </div>
           <div class="only" data-build="block">
@@ -145,13 +145,13 @@
 
           <div class="card">
             <h3>How do we know the size of the cell?</h3>
-            <p>X-rays bounce off planes of atoms. They add up only at certain angles. Move the detector or pick a peak, and its planes appear in the crystal.</p>
+            <p>X-rays bounce off parallel sheets of atoms and add up only at specific angles. Each peak angle gives the sheet spacing d, which directly calculates the cube edge a.</p>
             <canvas class="graph" id="xrd-canvas" data-h="130"></canvas>
             <div class="slider"><label for="two-theta">Detector angle 2θ</label><output id="two-theta-val"></output><input type="range" id="two-theta" min="20" max="95" step="0.01"></div>
             <div class="result" id="xrd-result" aria-live="polite"></div>
             <div class="chips" id="xrd-chips"></div>
             <label class="check"><input type="checkbox" id="xray"> Show these planes in 3D</label>
-            <p class="note"><b>Why a peak?</b> The planes are a distance d apart, marked in the 3D view. At the peak, a wave that bounces off the next plane travels exactly one wavelength further, so all the waves add up. In Many cells only the middle 5 planes are drawn.</p>
+            <details class="fold"><summary>Why is there a peak?</summary><p class="note">The planes are a distance d apart, marked by the arrow in the 3D view. At the peak, a wave that bounces off the next plane travels exactly one wavelength further, so all the waves add up. Only the middle 2 or 3 planes are drawn; the same spacing repeats through the whole crystal.</p></details>
           </div>
         </section>
 

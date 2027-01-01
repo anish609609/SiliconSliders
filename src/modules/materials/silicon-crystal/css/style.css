@@ -82,6 +82,10 @@ button:focus-visible, a:focus-visible, input:focus-visible { outline:2px solid v
 .nums .key { display:inline-block; margin-right:4px; }
 #plane-info, #cell-info { display:flex; flex-direction:column; gap:10px; }
 #plane-info[hidden], #cell-info[hidden] { display:none; }
+.fold { border:1px solid var(--border); border-radius:6px; padding:0 10px; }
+.fold summary { cursor:pointer; font-size:12.5px; font-weight:600; padding:8px 0; color:var(--text); }
+.fold summary:focus-visible { outline:2px solid var(--accent); outline-offset:2px; }
+.fold .note { margin:0 0 10px; }
 .check { display:flex; align-items:center; gap:8px; font-size:12.5px; cursor:pointer; min-height:28px; }
 .check input { width:16px; height:16px; accent-color:var(--accent); margin:0; flex:0 0 auto; }
 
