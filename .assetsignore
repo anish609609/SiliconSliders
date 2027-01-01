@@ -1,0 +1,22 @@
+# Files Cloudflare must not publish with the site (same format as .gitignore)
+.git
+.gitignore
+.assetsignore
+.vercelignore
+.wrangler
+.env
+.env.*
+.dev.vars
+.DS_Store
+node_modules
+promo
+scripts
+dev-server.js
+package.json
+package-lock.json
+vercel.json
+wrangler.jsonc
+AGENTS.md
+CHANGELOG.md
+MAP.md
+README.md

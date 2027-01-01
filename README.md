@@ -55,7 +55,7 @@ SiliconSliders/
 ├── index.html                           # Silicon Sliders Homepage (Lightweight Landing Hub)
 ├── dev-server.js                        # Local Node.js server (static files and short links)
 ├── package.json                         # Unified package scripts (npm start, npm dev)
-├── _redirects                           # Short links on Cloudflare Pages
+├── _redirects                           # Short links on Cloudflare
 ├── 404.html                             # Not-found page
 ├── CHANGELOG.md                         # Change history: what changed and why
 ├── README.md                            # Platform Master Documentation (This file)

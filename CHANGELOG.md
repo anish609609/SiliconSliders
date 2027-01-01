@@ -2,11 +2,12 @@
 
 Newest first. Each entry says what changed, why, and what not to undo. Add one for every behavior change (see `AGENTS.md`). Hashes are git commits.
 
-## 2027-01-01: Ready for Cloudflare Pages
+## 2027-01-01: Ready for Cloudflare
 
-- Added `_redirects`, which gives Cloudflare Pages the same short links as `vercel.json` (`/diode`, `/nand`, `/lvdt` and so on). When you add a short link, add it to `_redirects`, `vercel.json` and `dev-server.js`.
-- Added `404.html`. Without it, Cloudflare Pages shows the homepage for every wrong address. Do not delete it. Its links start with `/` because it can appear at any address.
+- Added `_redirects`, which gives Cloudflare the same short links as `vercel.json` (`/diode`, `/nand`, `/lvdt` and so on). When you add a short link, add it to `_redirects`, `vercel.json` and `dev-server.js`.
+- Added `404.html`. Visitors see it when an address is wrong. Its links start with `/` because it can appear at any address.
 - Removed the Vercel Web Analytics and Speed Insights scripts and the unused `@vercel/analytics` package, because they only work on Vercel. Microsoft Clarity still records visits.
+- Added `wrangler.jsonc` (project name `siliconsliders`, publishes the repo root, no build step) and `.assetsignore` (files that must not be published). Every `git push` to the production branch deploys with `npx wrangler deploy`.
 - `vercel.json` stays until siliconsliders.com has moved.
 
 ## 2027-01-01: AI voice tutor removed
