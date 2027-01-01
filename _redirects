@@ -13,6 +13,8 @@
 /cmos_inverter_CAD/ /src/modules/transistors/cmos/cmos-inverter/ 302
 /CMOS_NAND /src/modules/transistors/cmos/cmos-nand/ 302
 /CMOS_NAND/ /src/modules/transistors/cmos/cmos-nand/ 302
+/silicon /src/modules/materials/silicon-crystal/ 302
+/silicon/ /src/modules/materials/silicon-crystal/ 302
 /diode /src/modules/diodes/pn-diode/ 302
 /diode/ /src/modules/diodes/pn-diode/ 302
 /pn-diode /src/modules/diodes/pn-diode/ 302

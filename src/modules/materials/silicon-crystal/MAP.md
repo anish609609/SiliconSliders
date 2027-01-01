@@ -1,0 +1,30 @@
+# Silicon Crystal Navigation Map (`src/modules/materials/silicon-crystal/`)
+
+**Purpose:** What silicon is before any device: crystal, bond to band, temperature, doping and diffusion, in five steps that lead into the PN diode.
+
+## Files
+
+- `index.html` -> Panel with one `.pane[data-step]` per step, the 3D viewport, and the hand-written Theory tab (`#si-*` sections).
+- `css/style.css` -> Loaded after the shared viewer shell. Panel on the left; on phones the 3D view is on top.
+- `js/physics.js` -> `SiliconCrystalPhysics`: every number on the page, plus `getModelSpec()` for the PDF. No DOM.
+- `js/lattice.js` -> `SiliconLattice`: atoms, bonds and neighbours as plain data, in quarters of `a`. No DOM.
+- `js/carriers.js` -> `SiliconCarriers.LatticeCarriers` (free electrons, hopping holes; steps 2-4) and `JunctionSim` (diffusion bar; step 5). No DOM.
+- `js/scene.js` -> `SiliconScene`: Three.js. `VIEWS.<step>` builds one step and returns `{ group, update, repaint, ... }`. `CrystalView` draws atoms, bonds and bond electrons as instanced meshes.
+- `js/graphs.js` -> `SiliconGraphs`: the small canvas graphs.
+- `js/main.js` -> `SiliconApp`: state, panel text, wiring, loop. `refresh.<step>` updates a pane; `live` updates numbers that change by themselves.
+- `js/theme.js` -> Light and dark theme, same storage keys as the other pages.
+
+Open a step directly with `#crystal`, `#band`, `#heat`, `#doping` or `#diffusion`.
+
+## Rules / Gotchas
+
+- **Same silicon as the diode:** `bandgap` and `intrinsicDensity` must match `pn-diode/js/physics.js`. `scripts/verify-silicon.js` fails if they drift.
+- **Colors:** blue = boron and P-type, green = phosphorus and N-type, saffron = electrons, crimson ring = holes, silver = silicon.
+- **Boron story:** the ion turns on when a neighbour's electron fills its bond, never when the hole leaves. `charges()` counts what is really on screen; do not hard-code the net charge.
+- **Stage d is staged:** in step 4 the carrier is kept from coming back, so that the uncovered charge can be seen. Step 5 is not staged.
+- **Step 5 is emergent:** `LAMBDA` (Debye length) is the only setting for the width of the uncovered strip. Do not draw a depletion region by hand.
+- **Vibration:** atoms move the true rms distance, slowed down. The owner found a larger, faster shake distracting; do not raise it.
+- **Edge bonds:** `openBonds` lists the bonds that leave the drawn piece, drawn as short faint stubs. Corner and face atoms are not bonded to each other (3.84 Å apart); do not add such bonds. `block` leaves out bondless corner atoms when n > 1.
+- **Exaggerated:** `displayedPairs` follows log10(ni). Each step's scale note says so; update `SCALE` in `main.js` if this changes.
+- **Theory tab is hand-written:** update `index.html` when `physics.js` changes. The PDF follows by itself.
+- **Instanced meshes:** never set a matrix scale to exactly 0; the code uses 1e-6.

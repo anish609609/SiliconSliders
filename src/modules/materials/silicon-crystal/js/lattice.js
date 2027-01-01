@@ -1,0 +1,116 @@
+/**
+ * lattice.js - Diamond-cubic silicon as plain data: atoms, bonds and who touches whom.
+ * No DOM, no Three.js. Works in quarters of the lattice constant, so every position is an integer.
+ */
+(function (root) {
+  'use strict';
+
+  // From an A atom (all coordinates even, sum divisible by 4) to its four B neighbours.
+  var TETRA = [[1, 1, 1], [1, -1, -1], [-1, 1, -1], [-1, -1, 1]];
+
+  function isA(x, y, z) {
+    return !(x & 1) && !(y & 1) && !(z & 1) && (((x + y + z) % 4) + 4) % 4 === 0;
+  }
+
+  /**
+   * Builds every atom in the integer box lo..hi that `keep(pos)` accepts.
+   * opts: { a, lo:[x,y,z], hi:[x,y,z], center:[x,y,z], keep }. Positions are in Angstrom, from center.
+   */
+  function build(opts) {
+    var q = opts.a / 4, lo = opts.lo, hi = opts.hi, c = opts.center || [0, 0, 0];
+    var atoms = [], index = {}, bonds = [];
+    for (var x = lo[0]; x <= hi[0]; x++) for (var y = lo[1]; y <= hi[1]; y++) for (var z = lo[2]; z <= hi[2]; z++) {
+      var sub = isA(x, y, z) ? 'A' : (isA(x - 1, y - 1, z - 1) ? 'B' : null);
+      if (!sub) continue;
+      var pos = [(x - c[0]) * q, (y - c[1]) * q, (z - c[2]) * q];
+      if (opts.keep && !opts.keep(pos)) continue;
+      index[x + ',' + y + ',' + z] = atoms.length;
+      atoms.push({ id: atoms.length, q: [x, y, z], pos: pos, sub: sub, bonds: [] });
+    }
+    atoms.forEach(function (at) {
+      if (at.sub !== 'A') return;
+      TETRA.forEach(function (d) {
+        var j = index[(at.q[0] + d[0]) + ',' + (at.q[1] + d[1]) + ',' + (at.q[2] + d[2])];
+        if (j === undefined) return;
+        var b = atoms[j], id = bonds.length;
+        bonds.push({ id: id, a: at.id, b: j, mid: [0, 1, 2].map(function (k) { return (at.pos[k] + b.pos[k]) / 2; }) });
+        at.bonds.push(id); b.bonds.push(id);
+      });
+    });
+    bonds.forEach(function (bd) {
+      bd.next = atoms[bd.a].bonds.concat(atoms[bd.b].bonds).filter(function (i) { return i !== bd.id; });
+    });
+    return { atoms: atoms, bonds: bonds, a: opts.a };
+  }
+
+  /**
+   * n x n x n unit cells, closed on every face, centred on the origin. In a block of several cells, the few
+   * corner atoms whose four neighbours all lie outside are left out. A single cell keeps all 18, for counting.
+   */
+  function block(a, n) {
+    var o = { a: a, lo: [0, 0, 0], hi: [4 * n, 4 * n, 4 * n], center: [2 * n, 2 * n, 2 * n] }, full = build(o);
+    if (n === 1) return full;
+    var alone = {};
+    full.atoms.forEach(function (at) { if (!at.bonds.length) alone[at.pos.join()] = true; });
+    o.keep = function (p) { return !alone[p.join()]; };
+    return build(o);
+  }
+
+  /** Directions (unit vectors) of the bonds that leave the drawn piece, as { atom, dir }. */
+  function openBonds(crystal) {
+    var out = [], s = 1 / Math.sqrt(3);
+    crystal.atoms.forEach(function (at) {
+      var sign = at.sub === 'A' ? 1 : -1;
+      TETRA.forEach(function (d) {
+        var there = at.bonds.some(function (id) {
+          var b = crystal.bonds[id], q = crystal.atoms[b.a === at.id ? b.b : b.a].q;
+          return q[0] - at.q[0] === sign * d[0] && q[1] - at.q[1] === sign * d[1] && q[2] - at.q[2] === sign * d[2];
+        });
+        if (!there) out.push({ atom: at.id, dir: [sign * d[0] * s, sign * d[1] * s, sign * d[2] * s] });
+      });
+    });
+    return out;
+  }
+
+  /** A ball of crystal centred on an atom. */
+  function ball(a, radius) {
+    var r = Math.ceil(radius / (a / 4)) + 1;
+    return build({ a: a, lo: [-r, -r, -r], hi: [r, r, r], keep: function (p) { return p[0] * p[0] + p[1] * p[1] + p[2] * p[2] <= radius * radius + 1e-6; } });
+  }
+
+  /** One B atom with its four neighbours. */
+  function tetrahedron(a) {
+    return build({ a: a, lo: [0, 0, 0], hi: [2, 2, 2], center: [1, 1, 1] });
+  }
+
+  /** How much of an atom lies inside its unit cell: corner 1/8, face 1/2, inside 1. */
+  function cellShare(atom, n) {
+    var walls = atom.q.filter(function (v) { return v === 0 || v === 4 * n; }).length;
+    return walls === 3 ? { kind: 'corner', share: 1 / 8 } : walls === 1 ? { kind: 'face', share: 1 / 2 } : { kind: 'inside', share: 1 };
+  }
+
+  function nearestAtom(crystal, p) { return nearest(crystal.atoms, 'pos', p); }
+  function nearestBond(crystal, p) { return nearest(crystal.bonds, 'mid', p); }
+  function nearest(list, key, p) {
+    var best = -1, bd = Infinity;
+    for (var i = 0; i < list.length; i++) {
+      var v = list[i][key], d = (v[0] - p[0]) * (v[0] - p[0]) + (v[1] - p[1]) * (v[1] - p[1]) + (v[2] - p[2]) * (v[2] - p[2]);
+      if (d < bd) { bd = d; best = i; }
+    }
+    return best;
+  }
+
+  /** Middle of the open tunnel along [110] that passes closest to the origin, and its clear radius. */
+  function tunnel110(a) {
+    var c = ball(a, a * 1.6), s = Math.SQRT1_2, best = { r: 0, u: 0, v: 0 };
+    var pts = c.atoms.map(function (at) { return [(at.pos[0] - at.pos[1]) * s, at.pos[2]]; });
+    for (var i = -40; i <= 40; i++) for (var j = -40; j <= 40; j++) {
+      var u = i / 40 * a * 0.5, v = j / 40 * a * 0.5, m = Infinity;
+      for (var k = 0; k < pts.length; k++) m = Math.min(m, Math.hypot(pts[k][0] - u, pts[k][1] - v));
+      if (m > best.r + 1e-9) best = { r: m, u: u, v: v };
+    }
+    return { dir: [s, s, 0], origin: [best.u * s, -best.u * s, best.v], radius: best.r, period: a * s };
+  }
+
+  root.SiliconLattice = { build: build, block: block, openBonds: openBonds, ball: ball, tetrahedron: tetrahedron, cellShare: cellShare, nearestAtom: nearestAtom, nearestBond: nearestBond, tunnel110: tunnel110 };
+})(typeof window !== 'undefined' ? window : globalThis);

@@ -5,7 +5,7 @@
   "scripts": {
     "start": "node dev-server.js",
     "dev": "node dev-server.js",
-    "verify": "node scripts/verify-devices.ts"
+    "verify": "node scripts/verify-silicon.js && node scripts/verify-devices.ts"
   },
   "keywords": [
     "semiconductor",

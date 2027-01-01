@@ -70,6 +70,8 @@ SiliconSliders/
 │   │   │   └── physics-pdf.js           # Shared zero-dependency PDF 1.4 Physics Spec generator
 │   │
 │   └── modules/
+│       ├── materials/                   # Silicon before any device
+│       │   └── silicon-crystal/         # Crystal, bond to band, temperature, doping & diffusion in 3D
 │       ├── diodes/                      # Diode Family (Junction Devices)
 │       │   └── pn-diode/                # 3D PN Junction Diode CAD viewer, band diagram, depletion & breakdown
 │       │       ├── index.html           # CAD viewport, 3-tab graphs, 2D schematic & theory overlay (PDF spec)

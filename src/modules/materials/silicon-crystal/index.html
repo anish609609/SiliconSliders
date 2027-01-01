@@ -1,0 +1,342 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>Intrinsic &amp; Extrinsic Silicon — Crystal, Bands, Doping &amp; Diffusion in 3D</title>
+<link rel="icon" href="../../../../favicon.ico" sizes="16x16 32x32 48x48">
+<link rel="icon" type="image/png" href="../../../../src/shared/icons/icon-192.png" sizes="192x192">
+<link rel="apple-touch-icon" href="../../../../src/shared/icons/apple-touch-icon.png">
+<script>
+  (function(){
+    try {
+      var t = localStorage.getItem('siliconsliders-theme') ||
+              localStorage.getItem('silicon_sliders_theme') ||
+              localStorage.getItem('cmos_viewer_theme') ||
+              localStorage.getItem('cmos_nand_viewer_theme');
+      if (t !== 'light' && t !== 'dark') {
+        var hr = new Date().getHours();
+        t = (hr >= 6 && hr < 18) ? 'light' : 'dark';
+      }
+      if (t === 'light') {
+        document.documentElement.setAttribute('data-theme', 'light');
+        document.documentElement.classList.add('light');
+      } else {
+        document.documentElement.setAttribute('data-theme', 'dark');
+        document.documentElement.classList.remove('light');
+      }
+    } catch(e){}
+  })();
+</script>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=IBM+Plex+Mono:wght@400;500;600&family=Inter:wght@400;500;600;700&display=swap" rel="stylesheet">
+<script src="https://cdnjs.cloudflare.com/ajax/libs/three.js/r128/three.min.js"></script>
+<script src="https://cdn.jsdelivr.net/npm/three@0.128.0/examples/js/controls/OrbitControls.js"></script>
+<link rel="stylesheet" href="../../../shared/viewer/css/viewer-shell.css">
+<link rel="stylesheet" href="../../../shared/viewer/css/theory.css">
+<link rel="stylesheet" href="css/style.css">
+<script type="text/javascript">
+    (function(c,l,a,r,i,t,y){
+        c[a]=c[a]||function(){(c[a].q=c[a].q||[]).push(arguments)};
+        t=l.createElement(r);t.async=1;t.src="https://www.clarity.ms/tag/"+i;
+        y=l.getElementsByTagName(r)[0];y.parentNode.insertBefore(t,y);
+    })(window, document, "clarity", "script", "zjvuzl4dsp");
+</script>
+</head>
+<body>
+
+<div id="loading"><div class="spin"></div><div>GROWING THE CRYSTAL…</div></div>
+
+<div id="app">
+
+  <div id="topbar">
+    <a href="../../../../index.html" class="tbtn nav-back-link" title="Return to Silicon Sliders"><span class="back-arrow">←</span><span class="back-text"> Silicon Sliders</span></a>
+    <div class="brand"><span class="dot"></span><b class="brand-title-full">SILICON·CRYSTAL</b><b class="brand-title-compact">SILICON</b></div>
+    <div class="seg" id="mode-seg">
+      <button data-mode="theory">THEORY</button>
+      <button data-mode="layout" class="active">SLIDERS</button>
+    </div>
+    <div class="spacer"></div>
+    <div class="right-cluster">
+      <button class="tbtn icon-btn" id="btn-theme-toggle" title="Toggle Light / Dark Mode" aria-label="Toggle Light / Dark Mode">
+        <svg id="theme-icon-sun" class="theme-icon" viewBox="0 0 24 24" width="14" height="14" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+          <circle cx="12" cy="12" r="5"></circle>
+          <line x1="12" y1="1" x2="12" y2="3"></line>
+          <line x1="12" y1="21" x2="12" y2="23"></line>
+          <line x1="4.22" y1="4.22" x2="5.64" y2="5.64"></line>
+          <line x1="18.36" y1="18.36" x2="19.78" y2="19.78"></line>
+          <line x1="1" y1="12" x2="3" y2="12"></line>
+          <line x1="21" y1="12" x2="23" y2="12"></line>
+          <line x1="4.22" y1="19.78" x2="5.64" y2="18.36"></line>
+          <line x1="18.36" y1="5.64" x2="19.78" y2="4.22"></line>
+        </svg>
+        <svg id="theme-icon-moon" class="theme-icon" viewBox="0 0 24 24" width="14" height="14" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+          <path d="M21 12.79A9 9 0 1 1 11.21 3 7 7 0 0 0 21 12.79z"></path>
+        </svg>
+      </button>
+      <button class="tbtn" id="btn-reset">RESET</button>
+    </div>
+  </div>
+
+  <div id="body-row">
+
+    <aside id="panel" aria-label="Silicon crystal controls">
+      <nav id="steps" aria-label="Steps">
+        <button data-step="crystal"><i>1</i>Crystal</button>
+        <button data-step="band"><i>2</i>Bands</button>
+        <button data-step="heat"><i>3</i>Heat</button>
+        <button data-step="doping"><i>4</i>Doping</button>
+        <button data-step="diffusion"><i>5</i>Diffusion</button>
+      </nav>
+
+      <div id="panes">
+
+        <!-- 1. CRYSTAL -->
+        <section class="pane" data-step="crystal">
+          <h2>Build the crystal</h2>
+          <p class="lead" id="crystal-text"></p>
+          <div class="seg fill" id="build-seg">
+            <button data-build="atom">ONE ATOM</button>
+            <button data-build="cell">UNIT CELL</button>
+            <button data-build="block">MANY CELLS</button>
+            <button data-build="fly">FLY INSIDE</button>
+          </div>
+
+          <div class="only" data-build="cell">
+            <ul class="tally" id="cell-tally">
+              <li><span class="key corner"></span>8 corners, ⅛ of each inside<b>1</b></li>
+              <li><span class="key face"></span>6 faces, ½ of each inside<b>3</b></li>
+              <li><span class="key inside"></span>4 fully inside<b>4</b></li>
+              <li class="sum">Atoms that belong to one cell<b>8</b></li>
+            </ul>
+            <label class="check"><input type="checkbox" id="cubes"> Show the 8 small cubes (dotted)</label>
+            <label class="check"><input type="checkbox" id="trim"> Cut away the parts outside the cell</label>
+            <p class="note"><b>Small cubes.</b> Every small cube has silicon on 4 of its 8 corners. The middle of those 4 is a tetrahedral void. Silicon fills 4 of the 8 voids, in the tinted cubes, and leaves the other 4 empty.</p>
+            <p class="note"><b>Why do some corners look unconnected?</b> A corner atom never bonds to a face atom: they are 3.84 Å apart and a bond is 2.35 Å. Each bonds only to atoms in the middle of small cubes. The short faint stubs are bonds to atoms in the next cells. Four of the 8 corners have all their bonds there.</p>
+          </div>
+          <div class="only" data-build="block">
+            <div class="row"><span>Look along</span>
+              <div class="seg" id="look-seg"><button data-look="100">[100]</button><button data-look="110">[110]</button><button data-look="111">[111]</button></div>
+            </div>
+            <p class="note">It is the same crystal each time. Only your direction changes, yet you see squares, open tunnels or hexagons.</p>
+          </div>
+          <div class="only" data-build="fly">
+            <div class="slider"><label for="fly-speed">Speed</label><output id="fly-speed-val"></output><input type="range" id="fly-speed" min="0" max="5" step="0.5" value="1.5"></div>
+            <p class="note">Drag to look around. You are flying down the [110] tunnel, the widest open path in silicon.</p>
+          </div>
+
+          <div class="card">
+            <h3>How do we know the size of the cell?</h3>
+            <p>X-rays bounce off planes of atoms. They add up only at certain angles. Move the detector until you hit a peak.</p>
+            <canvas class="graph" id="xrd-canvas" data-h="130"></canvas>
+            <div class="slider"><label for="two-theta">Detector angle 2θ</label><output id="two-theta-val"></output><input type="range" id="two-theta" min="20" max="95" step="0.01"></div>
+            <div class="result" id="xrd-result" aria-live="polite"></div>
+            <div class="chips" id="xrd-chips"></div>
+          </div>
+        </section>
+
+        <!-- 2. BOND TO BAND -->
+        <section class="pane" data-step="band">
+          <h2>From bond to band</h2>
+          <p class="lead"><b>Valence band</b> means the electron is held in the bonds. <b>Conduction band</b> means it is free to move through the crystal. Give one electron some energy and see which it is.</p>
+          <div class="slider"><label for="energy">Energy given to one electron</label><output id="energy-val"></output><input type="range" id="energy" min="0" max="2" step="0.01"></div>
+          <div class="row">
+            <button class="act" id="btn-excite">Give the energy</button>
+            <button class="act ghost" id="btn-fallback" disabled>Let it fall back</button>
+          </div>
+          <div class="result" id="band-result" aria-live="polite"></div>
+          <canvas class="graph" id="band-canvas" data-h="230"></canvas>
+          <p class="note">The gap is not a place in the crystal. It is a range of energies that no electron in pure silicon can have, so the electron takes all of the 1.12 eV or nothing.</p>
+          <p class="note"><b>Watch the hole.</b> Nothing positive moves. A neighbouring bond electron slides into the empty place, and the empty place is now next door.</p>
+        </section>
+
+        <!-- 3. TEMPERATURE -->
+        <section class="pane" data-step="heat">
+          <h2>Turn up the heat</h2>
+          <p class="lead">Heat shakes the atoms. Now and then a bond gets enough energy to break, and that makes one free electron and one hole together. Later they meet and the bond heals.</p>
+          <div class="slider"><label for="heat-temp">Temperature</label><output id="heat-temp-val"></output><input type="range" id="heat-temp" min="0" max="600" step="5"></div>
+          <div class="seg fill" id="heat-seg"><button data-t="0">0 K</button><button data-t="300">ROOM, 300 K</button><button data-t="400">HOT CHIP, 400 K</button><button data-t="600">600 K</button></div>
+          <div class="result" id="heat-result" aria-live="polite"></div>
+          <dl class="nums">
+            <div><dt>Free electrons = holes, n<sub>i</sub></dt><dd id="heat-ni"></dd></div>
+            <div><dt>Silicon atoms per pair</dt><dd id="heat-ratio"></dd></div>
+            <div><dt>One pair in a cube of side</dt><dd id="heat-cube"></dd></div>
+            <div><dt>Atoms shake by about</dt><dd id="heat-shake"></dd></div>
+          </dl>
+          <canvas class="graph" id="ni-canvas" data-h="190"></canvas>
+        </section>
+
+        <!-- 4. DOPING -->
+        <section class="pane" data-step="doping">
+          <h2>Swap one atom</h2>
+          <div class="seg fill" id="type-seg"><button data-type="boron" class="p">BORON (P-TYPE)</button><button data-type="phosphorus" class="n">PHOSPHORUS (N-TYPE)</button></div>
+          <ol id="stages"></ol>
+          <div class="charge" id="charge" aria-live="polite"></div>
+          <h3>How many, and what changes</h3>
+          <div class="slider"><label for="dope-n" id="dope-n-label">Dopant density</label><output id="dope-n-val"></output><input type="range" id="dope-n" min="14" max="18" step="0.1"></div>
+          <div class="slider"><label for="dope-temp">Temperature</label><output id="dope-temp-val"></output><input type="range" id="dope-temp" min="250" max="600" step="5"></div>
+          <dl class="nums">
+            <div><dt>Holes, p</dt><dd id="dope-p" class="hole"></dd></div>
+            <div><dt>Free electrons, n</dt><dd id="dope-e" class="electron"></dd></div>
+            <div><dt>One dopant per</dt><dd id="dope-ratio"></dd></div>
+            <div><dt>Dopants are apart by about</dt><dd id="dope-space"></dd></div>
+          </dl>
+          <div class="result" id="dope-result" aria-live="polite"></div>
+          <canvas class="graph" id="dope-band-canvas" data-h="200"></canvas>
+          <canvas class="graph" id="dope-canvas" data-h="200"></canvas>
+        </section>
+
+        <!-- 5. DIFFUSION -->
+        <section class="pane" data-step="diffusion">
+          <h2>Let them wander</h2>
+          <p class="lead">Nothing pushes the holes to the right. Each one moves at random. More of them start on the crowded side, so more cross from there.</p>
+          <div class="seg fill" id="bar-seg"><button data-bar="pi">P NEXT TO PURE SILICON</button><button data-bar="pn">P NEXT TO N</button></div>
+          <div class="row">
+            <button class="act" id="btn-wall">Remove the wall</button>
+            <button class="act ghost" id="btn-again">Start again</button>
+          </div>
+          <div class="result" id="diff-result" aria-live="polite"></div>
+          <dl class="nums">
+            <div><dt>Holes crossing right, per second</dt><dd id="diff-right" class="hole"></dd></div>
+            <div><dt>Holes crossing left, per second</dt><dd id="diff-left" class="hole"></dd></div>
+            <div><dt>B⁻ left uncovered</dt><dd id="diff-b" class="ptype"></dd></div>
+            <div id="diff-p-row"><dt>P⁺ left uncovered</dt><dd id="diff-p" class="ntype"></dd></div>
+          </dl>
+          <canvas class="graph" id="diff-canvas" data-h="210"></canvas>
+          <label class="check"><input type="checkbox" id="field" checked> The uncovered ions pull back (electric field)</label>
+          <p class="note">Untick it to pretend that the ions had no pull. The carriers would spread out evenly and never stop.</p>
+          <a class="act link" href="../../diodes/pn-diode/index.html">Continue to the PN diode →</a>
+        </section>
+      </div>
+
+      <footer id="pager"><button class="tbtn" id="btn-prev">← Back</button><button class="tbtn next" id="btn-next"></button></footer>
+    </aside>
+
+    <div id="viewport-wrap">
+      <div id="canvas-host"></div>
+      <div id="caption" aria-live="polite"></div>
+      <div id="legend"></div>
+      <div class="scale-note-wrap">
+        <button type="button" class="scale-note-btn" id="scale-note-btn" aria-expanded="false"><span class="scale-note-icon">ⓘ</span><span class="scale-note-label" id="scale-label"></span></button>
+        <div class="scale-note-popover" id="scale-note-popover" role="tooltip">
+          <div class="scale-note-popover-title">What is not to scale</div>
+          <div class="scale-note-popover-body" id="scale-body"></div>
+        </div>
+      </div>
+    </div>
+
+    <!-- THEORY -->
+    <div id="theory-overlay">
+      <div class="theory-wrap">
+        <div class="theory-hero">
+          <div class="theory-hero-header">
+            <div>
+              <h2 class="theory-hero-title">Intrinsic &amp; Extrinsic Silicon</h2>
+              <p class="theory-hero-subtitle">What a silicon crystal is, when an electron is free, what boron and phosphorus change, and why carriers spread out. Everything you need before the PN junction.</p>
+            </div>
+            <span class="theory-badge">Step 0 of every device</span>
+          </div>
+          <div class="theory-pdf-bar">
+              <button type="button" id="btn-pdf-download" class="theory-pdf-btn primary" title="Download physics specification PDF">
+                <svg viewBox="0 0 24 24" width="13" height="13" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+                  <path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4"></path>
+                  <polyline points="7 10 12 15 17 10"></polyline>
+                  <line x1="12" y1="15" x2="12" y2="3"></line>
+                </svg>
+                <span>Download Physics PDF</span>
+              </button>
+            </div>
+          <div class="theory-jump-bar">
+            <span class="theory-jump-label">Jump to:</span>
+            <a href="#si-crystal" class="theory-jump-chip">1. Crystal &amp; 5×10²²</a>
+            <a href="#si-bands" class="theory-jump-chip">2. Bonds &amp; Bands</a>
+            <a href="#si-heat" class="theory-jump-chip">3. Temperature &amp; n<sub>i</sub></a>
+            <a href="#si-doping" class="theory-jump-chip">4. Doping</a>
+            <a href="#si-diffusion" class="theory-jump-chip">5. Diffusion</a>
+            <a href="#si-questions" class="theory-jump-chip">6. Professor&apos;s Questions</a>
+            <a href="#si-pictures" class="theory-jump-chip">7. Reading the 3D View</a>
+          </div>
+        </div>
+
+        <article id="si-crystal" class="theory-card">
+          <div class="theory-card-header"><h3 class="theory-card-title">1. The Crystal, and Where 5 × 10²² Comes From</h3><span class="theory-card-tag">Diamond Cubic, a = 5.431 Å</span></div>
+          <p class="theory-p">A silicon atom has four outer electrons and shares each one with a neighbour. Four equal bonds push as far apart as they can, which gives an angle of 109.5° and a bond length of 2.35 Å. Repeat that rule in every direction and you get the diamond structure.</p>
+          <p class="theory-p"><b>Counting atoms:</b> a corner atom is shared by 8 cells and a face atom by 2. One cell therefore owns 8 × ⅛ + 6 × ½ + 4 = 8 atoms.</p>
+          <p class="theory-p"><b>Tetrahedral voids:</b> cut the cell into 8 small cubes. The corner and face atoms sit on 4 of the 8 corners of each small cube, and the point in its middle is a tetrahedral void, √3·a/4 = 2.35 Å from all four. Silicon fills every second void: 4 filled, 4 empty. All bonds run between a filled void and a corner or face atom. Corner and face atoms are a/√2 = 3.84 Å apart, so they are never bonded to each other.</p>
+          <div class="theory-formula-box"><div class="theory-formula-main">λ = 2·d·sin θ &nbsp;·&nbsp; a = d·√(h² + k² + l²) &nbsp;·&nbsp; N<sub>Si</sub> = 8 / a³</div><div class="theory-formula-sub">Copper X-rays, λ = 1.5406 Å. The (400) peak at 2θ = 69.13° gives d = 1.358 Å and a = 5.431 Å, so N<sub>Si</sub> = 8 / (5.431 × 10⁻⁸ cm)³ = 4.99 × 10²² cm⁻³</div></div>
+          <p class="theory-p">Each atom brings 4 outer electrons, so there are about 2 × 10²³ bond electrons per cm³. Keep that number in mind: almost all of them are held.</p>
+        </article>
+
+        <article id="si-bands" class="theory-card">
+          <div class="theory-card-header"><h3 class="theory-card-title">2. Bonds and Bands Are the Same Story</h3><span class="theory-card-tag">E<sub>g</sub> = 1.12 eV at 300 K</span></div>
+          <p class="theory-p">One atom has sharp energy levels. Bring many atoms together and each level splits into a huge number of closely spaced ones, which form bands. In silicon the lower band, the <b>valence band</b>, holds exactly the bond electrons. The next one up, the <b>conduction band</b>, is almost empty. No levels exist in between.</p>
+          <div class="theory-grid-2">
+            <div class="theory-subcard"><span class="theory-subcard-title">In the valence band</span><p class="theory-subcard-desc">The electron is part of a bond. If every bond is full, then for each electron moving one way another moves the opposite way, and the net current is zero.</p></div>
+            <div class="theory-subcard"><span class="theory-subcard-title">In the conduction band</span><p class="theory-subcard-desc">The electron has left its bond and can be steered by a field. It belongs to no single atom. The place it left is a hole, which also carries current.</p></div>
+          </div>
+          <p class="theory-p"><b>What a hole is:</b> one missing electron in a nearly full band. A neighbouring bond electron moves in and the gap moves the other way, so it behaves like a positive charge with its own mass and mobility.</p>
+          <p class="theory-p"><b>Where the bond picture stops:</b> valence electrons are really waves spread over the whole crystal, not pairs of balls that stay in one bond. The picture still gets the energy and the counting right.</p>
+        </article>
+
+        <article id="si-heat" class="theory-card">
+          <div class="theory-card-header"><h3 class="theory-card-title">3. Temperature and the Intrinsic Density</h3><span class="theory-card-tag">n = p = n<sub>i</sub></span></div>
+          <p class="theory-p">At 0 K every bond is full, so there are no free carriers and no current. The atoms are not perfectly still even then: zero-point motion moves them by about 0.05 Å. At 300 K they shake by about 0.08 Å, which is 3% of a bond.</p>
+          <div class="theory-formula-box"><div class="theory-formula-main">n<sub>i</sub>(T) = 5.29 × 10¹⁵ · T<sup>1.5</sup> · exp(−E<sub>g</sub> / 2kT) &nbsp; [cm⁻³]</div><div class="theory-formula-sub">E<sub>g</sub>(T) = 1.170 − 4.73 × 10⁻⁴·T² / (T + 636) eV &nbsp;·&nbsp; n<sub>i</sub>(300 K) ≈ 10¹⁰ cm⁻³ &nbsp;·&nbsp; doubles about every 8 K near room temperature</div></div>
+          <p class="theory-p"><b>Why 2kT and not kT:</b> breaking one bond makes two carriers. The product n·p follows exp(−E<sub>g</sub>/kT), and each of them is its square root.</p>
+          <p class="theory-p"><b>How rare they are:</b> 5 × 10²² atoms against 10¹⁰ pairs is one pair for every 5 × 10¹² atoms, or one pair in a cube 4.7 µm wide. That is why pure silicon barely conducts.</p>
+          <p class="theory-p"><b>It is a balance, not a fixed set.</b> Pairs are made and lost all the time at equal rates. Most recombination in silicon happens at defects and gives off heat.</p>
+        </article>
+
+        <article id="si-doping" class="theory-card">
+          <div class="theory-card-header"><h3 class="theory-card-title">4. Doping: One Atom in a Million Takes Over</h3><span class="theory-card-tag">Boron = P · Phosphorus = N</span></div>
+          <p class="theory-p"><b>Boron</b> sits on a silicon site (substitutional) and brings 3 outer electrons, so one of its four bonds is short by one. A neighbouring bond electron needs only 0.045 eV to fill that place. Once it does, boron is B⁻ for good and the hole is free to move.</p>
+          <p class="theory-p"><b>Phosphorus</b> brings 5. Four go into bonds, and the fifth is held so loosely that 0.045 eV frees it. Phosphorus is then P⁺ for good.</p>
+          <div class="theory-formula-box"><div class="theory-formula-main">p = N<sub>A</sub>/2 + √(N<sub>A</sub>²/4 + n<sub>i</sub>²) &nbsp;·&nbsp; n = n<sub>i</sub>² / p</div><div class="theory-formula-sub">N<sub>A</sub> = 10¹⁶ cm⁻³ at 300 K: one atom in 5 million is boron, p = 10¹⁶ and n ≈ 10⁴ cm⁻³. Holes rise a million times and free electrons fall a million times.</div></div>
+          <p class="theory-p"><b>Is P-type silicon charged? No.</b> Every B⁻ comes with one hole, so any piece of it is neutral overall. The charge shows only when the holes leave. Diffusion does not make boron negative. Boron was already negative, and <b>diffusion uncovers it</b>.</p>
+          <p class="theory-p"><b>Too hot:</b> when n<sub>i</sub> grows past the doping, heat makes more carriers than the dopants do and the silicon acts as if it were pure again. That is one reason chips have a maximum temperature.</p>
+        </article>
+
+        <article id="si-diffusion" class="theory-card">
+          <div class="theory-card-header"><h3 class="theory-card-title">5. Diffusion, and the Birth of the Depletion Region</h3><span class="theory-card-tag">Where the PN Diode Begins</span></div>
+          <p class="theory-p">Carriers move fast and change direction about every tenth of a picosecond. No force points from crowded to empty. If 100 stand on the left and 10 on the right, and half of each group steps across, 50 go right and 5 go left. That difference is the diffusion current.</p>
+          <div class="theory-formula-box"><div class="theory-formula-main">J<sub>p</sub> = −q·D<sub>p</sub>·dp/dx &nbsp;·&nbsp; D / µ = kT / q</div><div class="theory-formula-sub">The steeper the change in density, the larger the flow. The same collisions set both D and the mobility µ.</div></div>
+          <p class="theory-p"><b>What stops it:</b> a hole that leaves uncovers a B⁻. In P next to N, electrons leaving the other side also uncover P⁺. These fixed charges make a field that pushes holes back to P and electrons back to N. When as many drift back as diffuse across, the net flow is zero. The uncovered strip is the <b>depletion region</b>.</p>
+          <p class="theory-p">In step 5 nobody draws that strip. Each dot only follows a random walk plus the pull of the uncovered ions, and the strip appears.</p>
+        </article>
+
+        <article id="si-questions" class="theory-card">
+          <div class="theory-card-header"><h3 class="theory-card-title">6. Questions a Professor Would Ask</h3><span class="theory-card-tag">Check Yourself</span></div>
+          <div class="theory-grid-2">
+            <div class="theory-subcard"><span class="theory-subcard-title">Are electrons still at 0 K?</span><p class="theory-subcard-desc">No. Bond electrons always have kinetic energy. They carry no current because every state is full and their motions cancel.</p></div>
+            <div class="theory-subcard"><span class="theory-subcard-title">Can 0.6 eV lift an electron halfway?</span><p class="theory-subcard-desc">Not in pure silicon. There is no state halfway, so the energy is not taken. Dopants and defects can add states in the gap.</p></div>
+            <div class="theory-subcard"><span class="theory-subcard-title">If kT is only 0.026 eV, how does any bond break?</span><p class="theory-subcard-desc">0.026 eV is typical, not the limit. A tiny share of events has far more energy. That share is exp(−E<sub>g</sub>/2kT), which is why n<sub>i</sub> is so small and grows so fast.</p></div>
+            <div class="theory-subcard"><span class="theory-subcard-title">Which crystal plane conducts best?</span><p class="theory-subcard-desc">In bulk silicon at low field, mobility is the same in every direction because the crystal is cubic. Planes matter at a surface: in a MOSFET, electrons are fastest on (100) and holes on (110).</p></div>
+            <div class="theory-subcard"><span class="theory-subcard-title">Does a hole&apos;s charge come from boron?</span><p class="theory-subcard-desc">No. Boron&apos;s nucleus has one proton fewer than it needs for four full bonds, so B⁻ is a fixed minus. The hole is a missing bond electron, which leaves one silicon proton unbalanced wherever it is.</p></div>
+            <div class="theory-subcard"><span class="theory-subcard-title">Why not dope with anything?</span><p class="theory-subcard-desc">The atom must fit a silicon site and have a level close to a band edge. Gold sits near mid-gap, so it gives few carriers and mainly helps them recombine.</p></div>
+          </div>
+        </article>
+
+        <article id="si-pictures" class="theory-card">
+          <div class="theory-card-header"><h3 class="theory-card-title">7. Reading the 3D View</h3><span class="theory-card-tag">What Is Exaggerated</span></div>
+          <p class="theory-p">Silver balls are silicon, blue is boron (P-type) and green is phosphorus (N-type). Small saffron dots are bond electrons, two per bond. A large saffron dot with a minus is a free electron. A crimson ring with a plus is a hole.</p>
+          <p class="theory-p"><b>To scale:</b> atom positions, angles, bond lengths, and every number in the panel. <b>Not to scale:</b> atoms are drawn smaller than they are so that you can see between them, and their shaking covers the true distance but is slowed down tens of trillions of times. Free carriers are slowed down a great deal, turn far more often than they would over this distance, and are hugely more crowded.</p>
+          <p class="theory-p"><b>Step 4</b> plays as a story in four parts. At room temperature all of it happens within a tiny fraction of a second. <b>Step 5</b> shows a much longer piece of crystal, so single atoms are not drawn.</p>
+          <p class="theory-p"><b>What the model leaves out:</b> energy against momentum, density of states, mobility, incomplete ionization and bandgap narrowing. Near 10¹⁸ cm⁻³ some dopants stay neutral, so the real density is somewhat lower than shown.</p>
+        </article>
+      </div>
+    </div>
+  </div>
+</div>
+
+<script src="js/physics.js"></script>
+<script src="../../../shared/js/physics-pdf.js"></script>
+<script src="js/lattice.js"></script>
+<script src="js/carriers.js"></script>
+<script src="js/scene.js"></script>
+<script src="js/graphs.js"></script>
+<script src="js/theme.js"></script>
+<script src="js/main.js"></script>
+
+</body>
+</html>

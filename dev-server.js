@@ -58,6 +58,9 @@ const server = http.createServer((req, res) => {
   } else if (pathname === '/diode' || pathname === '/diode/' || pathname === '/pn-diode' || pathname === '/pn-diode/') {
     res.writeHead(302, { Location: '/src/modules/diodes/pn-diode/index.html' });
     return res.end();
+  } else if (pathname === '/silicon' || pathname === '/silicon/') {
+    res.writeHead(302, { Location: '/src/modules/materials/silicon-crystal/index.html' });
+    return res.end();
   } else if (pathname === '/lvdt' || pathname === '/lvdt/') {
     res.writeHead(302, { Location: '/src/modules/transducers/lvdt/index.html' });
     return res.end();

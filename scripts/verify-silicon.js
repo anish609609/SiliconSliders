@@ -1,0 +1,95 @@
+/**
+ * scripts/verify-silicon.js
+ * Checks the silicon crystal module without a browser: crystal geometry, physics numbers,
+ * agreement with the PN diode's silicon, carrier bookkeeping and the emergent depletion region.
+ */
+const path = require('path');
+const fs = require('fs');
+const vm = require('vm');
+const ROOT = path.resolve(__dirname, '..');
+const DIR = path.join(ROOT, 'src/modules/materials/silicon-crystal');
+['physics', 'lattice', 'carriers'].forEach((f) => require(path.join(DIR, 'js', f + '.js')));
+const P = globalThis.SiliconCrystalPhysics, L = globalThis.SiliconLattice, C = globalThis.SiliconCarriers;
+
+let failed = 0;
+function check(name, ok, got) {
+  if (!ok) failed++;
+  console.log((ok ? '  ok    ' : '  FAIL  ') + name + (got === undefined ? '' : '  [' + got + ']'));
+}
+const near = (a, b, rel) => Math.abs(a - b) <= Math.abs(b) * rel;
+function rng(seed) { return () => { seed = (seed * 1664525 + 1013904223) >>> 0; return seed / 4294967296; }; }
+
+// Crystal
+const a = P.CONSTANTS.A_ANGSTROM, cell = L.block(a, 1), big = L.block(a, 3);
+check('18 atoms touch one cell, 8 belong to it', cell.atoms.length === 18 && cell.atoms.reduce((s, x) => s + L.cellShare(x, 1).share, 0) === 8);
+check('inner atoms have exactly 4 bonds', big.atoms.every((x) => x.bonds.length <= 4) && big.atoms.filter((x) => x.q.every((v) => v > 0 && v < 12)).every((x) => x.bonds.length === 4));
+check('one cell has 16 bonds, all between a void atom and a corner or face atom', cell.bonds.length === 16 && cell.bonds.every((b) => cell.atoms[b.a].sub === 'A' && cell.atoms[b.b].sub === 'B'));
+check('4 of the 8 corners have all their bonds outside the cell', cell.atoms.filter((x) => L.cellShare(x, 1).kind === 'corner' && !x.bonds.length).length === 4);
+check('bonds plus stubs make 4 on every atom', [cell, big].every((c) => c.bonds.length * 2 + L.openBonds(c).length === c.atoms.length * 4));
+check('no bondless atom in many cells', big.atoms.every((x) => x.bonds.length > 0));
+const bl = (b, c) => Math.hypot(...[0, 1, 2].map((k) => c.atoms[b.a].pos[k] - c.atoms[b.b].pos[k]));
+check('every bond is 2.35 Angstrom', big.bonds.every((b) => near(bl(b, big), 2.352, 1e-3)));
+const t = L.tetrahedron(a), ctr = t.atoms.find((x) => x.sub === 'B');
+const arms = ctr.bonds.map((i) => t.atoms[t.bonds[i].a].pos);
+const ang = Math.acos(arms[0].reduce((s, v, k) => s + v * arms[1][k], 0) / 2.352 ** 2) * 180 / Math.PI;
+check('one atom has 4 arms at 109.5 degrees', t.atoms.length === 5 && near(ang, 109.47, 2e-3), ang.toFixed(2));
+const tun = L.tunnel110(a);
+check('the [110] tunnel is open', tun.radius > 2 && tun.radius < 2.6, tun.radius.toFixed(2) + ' A');
+
+// Numbers
+check('8/a^3 = 4.99e22', near(P.atomDensity(), 4.994e22, 1e-3), P.atomDensity().toExponential(3));
+check('X-ray peaks at published angles', [28.44, 47.30, 56.12, 69.13, 76.38, 88.03].every((v, i) => Math.abs(P.XRD_LINES[i].twoTheta - v) < 0.03));
+check('each peak gives back a', P.XRD_LINES.every((l) => near(P.latticeFromPeak(l.twoTheta, l.hkl), a, 1e-9)));
+check('ni(300 K) about 1e10', near(P.intrinsicDensity(300), 1e10, 0.05), P.intrinsicDensity(300).toExponential(2));
+check('ni is exactly 0 at 0 K and always rises', P.intrinsicDensity(0) === 0 && [...Array(59)].every((_, i) => P.intrinsicDensity(10 * i + 20) >= P.intrinsicDensity(10 * i + 10)));
+check('ni doubles about every 8 K at 300 K', near(P.doublingStep(300), 8.4, 0.05), P.doublingStep(300).toFixed(2));
+check('one pair per cube of about 4.7 um', near(P.cubeSide(P.intrinsicDensity(300)) * 1e4, 4.66, 0.01));
+check('atoms move a little even at 0 K', near(P.rmsDisplacement(0), 0.049, 0.02) && near(P.rmsDisplacement(300), 0.076, 0.02), P.rmsDisplacement(0).toFixed(4) + ', ' + P.rmsDisplacement(300).toFixed(4));
+const b16 = P.dopedDensities('boron', 1e16, 300);
+check('boron 1e16: p = 1e16, n*p = ni^2, neutral', near(b16.p, 1e16, 1e-6) && near(b16.n * b16.p, b16.ni ** 2, 1e-9), b16.n.toExponential(2));
+const hot = P.dopedDensities('boron', 1e14, 600);
+check('hot light doping turns intrinsic and stays neutral', hot.regime === 'intrinsic' && near(hot.p - hot.n, 1e14, 1e-6));
+check('1.0 eV frees nothing, 1.2 eV does', !P.excite(1.0).freed && P.excite(1.2).freed);
+
+// Same silicon as the PN diode page
+const ctx = { console }; ctx.window = ctx; ctx.globalThis = ctx; vm.createContext(ctx);
+vm.runInContext(fs.readFileSync(path.join(ROOT, 'src/modules/diodes/pn-diode/js/physics.js'), 'utf8'), ctx);
+const DP = ctx.DiodePhysics, dni = DP.intrinsicCarrierConcentration || null;
+if (dni) check('ni matches the PN diode from 250 to 400 K', [250, 300, 350, 400].every((T) => near(P.intrinsicDensity(T), dni(T), 1e-4)));
+else check('ni constants match the PN diode', /niPrefactor: 5\.29e15/.test(fs.readFileSync(path.join(ROOT, 'src/modules/diodes/pn-diode/js/physics.js'), 'utf8')));
+
+// Carriers in the lattice: never more holes than electrons, pairs leave together
+const lc = new C.LatticeCarriers(big, { bound: 7, random: rng(7) });
+let paired = true, inside = true;
+for (let i = 0; i < 6000; i++) {
+  lc.keepPairs(i < 4000 ? 8 : 0); lc.step(1 / 60);
+  if (lc.holes.length !== lc.electrons.length) paired = false;
+  if (lc.electrons.some((e) => e.pos.some((v) => Math.abs(v) > 8.2))) inside = false;
+  if (new Set(lc.holes.map((h) => h.bond)).size !== lc.holes.length) paired = false;
+}
+check('pairs are made and lost together, one hole per bond', paired && inside);
+check('cooling removes every pair', lc.electrons.length === 0 && lc.holes.length === 0);
+
+// Diffusion bar
+function run(mode, field, secs) {
+  const s = new C.JunctionSim({ mode, random: rng(3) });
+  s.field = field; for (let i = 0; i < 120; i++) s.step(1 / 60);
+  const sealed = s.holes.every((h) => h.x < 0);
+  s.wall = false; for (let i = 0; i < secs * 60; i++) s.step(1 / 60);
+  return { s, sealed };
+}
+const free = run('pi', false, 60), held = run('pi', true, 40), pn = run('pn', true, 40);
+const frac = (s) => s.holes.filter((h) => h.x > 0).length / s.holes.length;
+check('the wall holds carriers in', free.sealed && pn.sealed);
+check('no field: holes end up half and half', Math.abs(frac(free.s) - 0.5) < 0.12, frac(free.s).toFixed(2));
+check('with field: most holes are held back', frac(held.s) < 0.2 && frac(held.s) > 0, frac(held.s).toFixed(2));
+check('crossings balance at the end', near(free.s.crossR, free.s.crossL, 0.6));
+const s = pn.s, U = (x, ty) => s.uncovered({ x }, ty);
+check('PN: ions near the junction are uncovered, far ones covered', U(-0.03, 'acceptor') > 0.7 && U(0.03, 'donor') > 0.7 && U(-0.7, 'acceptor') < 0.35 && U(0.7, 'donor') < 0.35);
+const ua = s.uncoveredCount('acceptor'), ud = s.uncoveredCount('donor');
+const later = run('pn', true, 160).s.uncoveredCount('acceptor');
+check('PN: as many B- as P+ uncovered, and it settles', near(ua, ud, 0.3) && later < ua * 1.5, ua.toFixed(0) + ' / ' + ud.toFixed(0) + ', later ' + later.toFixed(0));
+check('PN: total charge stays zero', s.holes.length - s.electrons.length + s.donors.length - s.acceptors.length === 0);
+
+console.log(failed ? '\n' + failed + ' check(s) failed' : '\nSilicon crystal: all checks passed');
+process.exit(failed ? 1 : 0);

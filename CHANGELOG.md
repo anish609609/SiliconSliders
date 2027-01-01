@@ -2,6 +2,17 @@
 
 Newest first. Each entry says what changed, why, and what not to undo. Add one for every behavior change (see `AGENTS.md`). Hashes are git commits.
 
+## 2027-01-01: Intrinsic and extrinsic silicon module
+
+- New module `src/modules/materials/silicon-crystal/`, short link `/silicon`, first button in Solid-State Device CAD. Five steps: crystal, bond to band, temperature, doping, diffusion. The last step ends where the PN diode begins.
+- `Eg(T)` and `ni(T)` use the same fits as the PN diode, so both pages describe the same silicon. `scripts/verify-silicon.js` checks this. Change both together.
+- Boron becomes B⁻ when a neighbouring electron fills its bond, and stays B⁻. Diffusion uncovers that charge; it does not create it. Do not reword this to "boron becomes negative when the hole leaves".
+- The depletion region in step 5 is not drawn in. It appears from a random walk plus the field of the uncovered ions.
+- At 0 K atoms still tremble (zero-point motion) and bond electrons still move. Do not freeze them: "still" is a common mistake.
+- Unit cell: 8 dotted small cubes, with the 4 filled tetrahedral voids tinted. Bonds that leave the drawn piece show as short faint stubs, so no atom looks unconnected.
+- Atoms shake by the true distance, slowed down. The first version shook them twice as far, which the owner found too much.
+- Left out on purpose: E-k diagrams, density of states, and "which plane conducts best" as a feature, because bulk low-field mobility is the same in every direction. The Theory tab answers that question.
+
 ## 2027-01-01: Square logo in the homepage top bar
 
 - The logo left of "SiliconSliders" on the homepage is now a square with rounded corners, like a periodic table tile, instead of a circle. It uses `apple-touch-icon.png`, and `.brand-logo` rounds the corners (9 px, 8 px on phones).

@@ -1,0 +1,238 @@
+/**
+ * main.js - State, panel wiring and the animation loop. Links open a step directly: #crystal, #band, #heat, #doping, #diffusion.
+ */
+(function () {
+  'use strict';
+  var P = window.SiliconCrystalPhysics, G = window.SiliconGraphs, Scene = window.SiliconScene;
+  var STEPS = ['crystal', 'band', 'heat', 'doping', 'diffusion'];
+  var NAMES = { crystal: 'Crystal', band: 'Bands', heat: 'Heat', doping: 'Doping', diffusion: 'Diffusion' };
+  var DEFAULTS = { build: 'atom', trim: false, cubes: true, flySpeed: 1.5, twoTheta: 40, energy: 0.6, T: 300, type: 'boron', stage: 0, logN: 16, dopeT: 300, bar: 'pn', field: true };
+  var S = Object.assign({ step: 'crystal' }, DEFAULTS);
+  var view = null, band = { free: false, e: 0, tried: 0 }, theory = false;
+
+  function $(id) { return document.getElementById(id); }
+  function all(sel, fn) { Array.prototype.forEach.call(document.querySelectorAll(sel), fn); }
+  function mark(sel, key, val) { all(sel, function (b) { var on = b.dataset[key] === String(val); b.classList.toggle('active', on); if (b.tagName === 'BUTTON') b.setAttribute('aria-pressed', on); }); }
+  function put(id, html) { var el = $(id); if (el.innerHTML !== html) el.innerHTML = html; }
+  function length(cm) { return cm === Infinity ? 'no pairs' : cm >= 1 ? (cm > 1e4 ? 'over 100 m' : cm >= 100 ? (cm / 100).toFixed(1) + ' m' : cm.toFixed(1) + ' cm') : cm >= 0.1 ? (cm * 10).toFixed(1) + ' mm' : cm >= 1e-4 ? (cm * 1e4).toFixed(cm < 1e-2 ? 1 : 0) + ' µm' : (cm * 1e7).toFixed(cm < 1e-6 ? 1 : 0) + ' nm'; }
+
+  var CRYSTAL_TEXT = {
+    atom: '<b>One silicon atom has four outer electrons.</b> It shares each one with a neighbour, so it makes four bonds, 109.5° apart. Each bond holds two electrons, shown as saffron dots.',
+    cell: '<b>Repeat that rule and a cube appears.</b> This cube is the unit cell: copy it side by side and you get the whole crystal. Count only what is inside it.',
+    block: '<b>27 cells side by side.</b> Every atom has exactly four bonds. Short faint stubs show the bonds that go on past the edge. A real chip is the same pattern, billions of cells wide.',
+    fly: '<b>Inside the crystal.</b> Every ball is a silicon atom and every rod is a bond. The crystal is mostly open space for an electron.'
+  };
+  var CAPTION = { atom: 'Four equal bonds, 2.35 Å long', cell: 'One unit cell, a = 5.431 Å', block: '3 × 3 × 3 unit cells, 1.6 nm wide', fly: 'Flying down the [110] tunnel' };
+  var SCALE = {
+    crystal: 'Positions, angles and bond lengths are exact. Atoms are drawn smaller than they are, so that you can see between them, and their shaking covers the true distance but is slowed down tens of trillions of times.',
+    band: 'The free electron is slowed down a great deal: a real one crosses this 1 nm block in about 5 femtoseconds. At 300 K a bond in a block this small almost never breaks by itself.',
+    heat: 'At 300 K this block would hold a pair only about once in 20 billion looks. The dots grow in number with the logarithm of the real density, so they show the trend, not the count.',
+    doping: 'At this zoom a real crystal would almost never show a dopant. The story is slowed down. At room temperature the hole is free within a tiny fraction of a second.',
+    diffusion: 'This is a longer piece of crystal, so single atoms are not drawn. Each dot and each ion stands for many. The width of the uncovered strip comes from the model, in its own units.'
+  };
+  var STAGES = {
+    boron: [
+      ['Pure silicon', 'Every bond has two electrons.'],
+      ['Boron takes a silicon place', 'It brings only 3 electrons, so one of its bonds is short by one. That gap is the hole. Nothing is charged yet.'],
+      ['A neighbour fills the gap', 'Boron now has one electron too many: it is B⁻ and stays that way. The hole wanders close by, so the region is still neutral.'],
+      ['The hole wanders off', 'Boron did not change. It was already B⁻. Without the hole, its charge is now uncovered.']
+    ],
+    phosphorus: [
+      ['Pure silicon', 'Every bond has two electrons.'],
+      ['Phosphorus takes a silicon place', 'It brings 5 electrons. Four go into bonds and the fifth is held only loosely. Nothing is charged yet.'],
+      ['The fifth electron comes loose', 'Phosphorus is now P⁺ and stays that way. The electron wanders close by, so the region is still neutral.'],
+      ['The electron wanders off', 'Phosphorus did not change. It was already P⁺. Without the electron, its charge is now uncovered.']
+    ]
+  };
+  var LEGEND = {
+    si: '<span><i style="background:var(--c-si)"></i>Silicon</span>', held: '<span><i class="small" style="background:var(--dot-e)"></i>Bond electron</span>',
+    e: '<span><i style="background:var(--dot-e)"></i>Free electron</span>', h: '<span><i class="ring" style="border-color:var(--c-hole)"></i>Hole</span>',
+    b: '<span><i style="background:var(--c-p)"></i>Boron, fixed</span>', p: '<span><i style="background:var(--c-n)"></i>Phosphorus, fixed</span>'
+  };
+
+  /* ---------- one refresh function per step ---------- */
+  var refresh = {
+    crystal: function () {
+      mark('#build-seg button', 'build', S.build); all('.only', function (d) { d.classList.toggle('active', d.dataset.build === S.build); });
+      put('crystal-text', CRYSTAL_TEXT[S.build]); put('caption', CAPTION[S.build]);
+      $('trim').checked = S.trim; $('cubes').checked = S.cubes; slider('fly-speed', S.flySpeed, S.flySpeed ? S.flySpeed.toFixed(1) + ' Å/s' : 'stopped');
+      slider('two-theta', S.twoTheta, S.twoTheta.toFixed(2) + '°');
+      G.xrd($('xrd-canvas'), S.twoTheta);
+      var hit = P.nearestLine(S.twoTheta, 0.25);
+      mark('#xrd-chips button', 'hkl', hit ? hit.label : '');
+      if (hit) {
+        var a = P.latticeFromPeak(S.twoTheta, hit.hkl);
+        put('xrd-result', 'Peak ' + hit.label + ': a = λ√' + Math.round(hit.root * hit.root) + ' / (2 sin θ) = <code>' + a.toFixed(3) + ' Å</code><br>8 atoms / a³ = <code>' + (P.atomDensity(a) / 1e22).toFixed(2) + ' × 10²² per cm³</code>');
+      } else put('xrd-result', 'No peak at this angle. The waves from different planes cancel out.');
+    },
+    band: function () {
+      slider('energy', S.energy, S.energy.toFixed(2) + ' eV');
+      $('btn-excite').disabled = band.free; $('btn-fallback').disabled = !band.free; $('energy').disabled = band.free;
+      var x = P.excite(S.energy);
+      put('caption', band.free ? 'The electron is free. The hole moves by swapping places with bond electrons.' : 'The highlighted electron is held in a bond');
+      if (band.free) put('band-result', '<b>Conduction band.</b> It used ' + x.eg.toFixed(2) + ' eV to leave the bond.' + (x.excess > 0.01 ? ' The other ' + x.excess.toFixed(2) + ' eV turned into heat within about a picosecond.' : ''));
+      else if (band.refused) put('band-result', '<b>Still in the valence band.</b> ' + S.energy.toFixed(2) + ' eV is ' + x.missing.toFixed(2) + ' eV short. There is no state to land on, so the electron takes none of it.');
+      else if (band.healed) put('band-result', '<b>Bond healed.</b> The electron gave back ' + x.eg.toFixed(2) + ' eV, in silicon mostly as heat.');
+      else put('band-result', '<b>Valence band.</b> Choose an energy, then press the button.');
+    },
+    heat: function () {
+      var T = S.T, ni = P.intrinsicDensity(T), atoms = P.atomDensity();
+      slider('heat-temp', T, T + ' K' + (T ? ' (' + Math.round(T - 273.15) + ' °C)' : '')); mark('#heat-seg button', 't', T);
+      put('heat-ni', ni ? G.sci(ni) + ' /cm³' : '0'); put('heat-ratio', ni >= 1 ? G.sci(atoms / ni) : 'no pairs');
+      put('heat-cube', ni >= 1e-6 ? length(P.cubeSide(ni)) : 'no pairs'); put('heat-shake', P.rmsDisplacement(T).toFixed(3) + ' Å');
+      put('heat-result', T === 0 ? '<b>Every bond is full.</b> No free electrons and no holes. The atoms still tremble slightly, even at absolute zero.'
+        : ni < 1e3 ? '<b>Too cold.</b> Almost every bond stays whole.'
+        : '<b>Every ' + P.doublingStep(T).toFixed(0) + ' K more doubles the number of pairs.</b> They are made and lost at the same rate, so the total holds steady.');
+      put('caption', T === 0 ? '0 K: every bond is full, so nothing can carry current' : 'Electrons and holes always appear in pairs');
+      G.intrinsic($('ni-canvas'), T);
+    },
+    doping: function () {
+      var b = S.type === 'boron', N = Math.pow(10, S.logN), d = P.dopedDensities(S.type, N, S.dopeT), list = STAGES[S.type];
+      document.documentElement.style.setProperty('--dopant', b ? 'var(--c-p)' : 'var(--c-n)');
+      mark('#type-seg button', 'type', S.type);
+      put('stages', list.map(function (s, i) { return '<li><button data-stage="' + i + '" class="' + (i === S.stage ? 'active' : '') + '"' + (i === S.stage ? ' aria-current="step"' : '') + '><span class="mark">' + 'abcd'[i] + '</span><span>' + s[0] + '<span class="more">' + s[1] + '</span></span></button></li>'; }).join(''));
+      put('caption', list[S.stage][0]);
+      slider('dope-n', S.logN, G.sci(N) + ' /cm³'); slider('dope-temp', S.dopeT, S.dopeT + ' K (' + Math.round(S.dopeT - 273.15) + ' °C)');
+      put('dope-n-label', (b ? 'Boron density, N<sub>A</sub>' : 'Phosphorus density, N<sub>D</sub>'));
+      put('dope-p', G.sci(d.p) + ' /cm³'); put('dope-e', G.sci(d.n) + ' /cm³');
+      put('dope-ratio', G.sci(P.atomDensity() / N) + ' Si atoms'); put('dope-space', length(P.cubeSide(N)));
+      var who = b ? 'Holes' : 'Free electrons', other = b ? 'free electrons' : 'holes';
+      put('dope-result', d.regime === 'intrinsic' ? '<b>Heat has taken over.</b> It makes more pairs than there are dopants, so the silicon acts almost pure again.'
+        : d.regime === 'mixed' ? '<b>Heat is catching up.</b> Broken bonds now add a real share of the carriers.'
+        : '<b>' + who + ' outnumber ' + other + ' by ' + G.sci(d.major / d.minor) + ' to 1.</b> The crystal as a whole is still neutral.');
+      G.dopedBand($('dope-band-canvas'), S.type, N, S.dopeT); G.doped($('dope-canvas'), S.type, N, S.dopeT);
+    },
+    diffusion: function () {
+      mark('#bar-seg button', 'bar', S.bar); $('field').checked = S.field; $('diff-p-row').style.display = S.bar === 'pn' ? '' : 'none';
+      live(true);
+    }
+  };
+
+  function slider(id, value, text) {
+    var el = $(id); el.value = value; $(id + '-val').textContent = text;
+    el.style.setProperty('--pct', (100 * (el.value - el.min) / (el.max - el.min)) + '%');
+  }
+
+  /* ---------- numbers that change while the animation runs ---------- */
+  var lastLive = 0, lastPair = null;
+  function live(force) {
+    var now = performance.now();
+    if (S.step === 'band') {
+      var moving = Math.abs(band.e - band.goal) > 0.002 || band.tried > 0;
+      if (moving || force) G.bondBand($('band-canvas'), { energy: S.energy, eg: P.bandgap(300), free: band.free, e: band.e, tried: band.tried });
+      return;
+    }
+    if (!force && now - lastLive < 120) return;
+    lastLive = now;
+    if (S.step === 'doping' && view.charges) {
+      var c = view.charges(), b = S.type === 'boron', key = [S.stage, S.type, c.ion, c.carrier].join();
+      if (key === lastPair && !force) return; lastPair = key;
+      var sign = function (v) { return v > 0 ? '+1' : v < 0 ? '−1' : '0'; };
+      put('charge', S.stage < 2 ? '<span>Charge here</span><b>0, neutral</b>'
+        : '<span>' + (b ? 'B⁻' : 'P⁺') + ' <b class="' + (b ? 'ptype' : 'ntype') + '">' + sign(c.ion) + '</b> &nbsp; ' + (b ? 'hole' : 'electron') + ' <b class="' + (b ? 'hole' : 'electron') + '">' + sign(c.carrier) + '</b></span><b>' + (c.net ? sign(c.net) + ', uncovered' : '0, neutral') + '</b>');
+    }
+    if (S.step === 'diffusion' && view.sim) {
+      var s = view.sim, r = s.crossR, l = s.crossL;
+      $('btn-wall').disabled = !s.wall;
+      put('diff-right', s.wall ? '0' : r.toFixed(1)); put('diff-left', s.wall ? '0' : l.toFixed(1));
+      put('diff-b', s.wall ? '0' : Math.round(s.uncoveredCount('acceptor')) + ' of ' + s.count); put('diff-p', s.wall || s.mode !== 'pn' ? '0' : Math.round(s.uncoveredCount('donor')) + ' of ' + s.count);
+      var settled = s.time > (s.openedAt || 0) + 9;
+      put('diff-result', s.wall ? 'Each side is neutral: every fixed ion has its own carrier. The thin line follows one hole.'
+        : !S.field ? (settled ? '<b>Spread out.</b> As many cross left as right, only because both sides are now equally crowded.' : '<b>More cross right than left,</b> only because more start on the left.')
+        : !settled ? '<b>More cross right than left,</b> only because more start on the left. Look at what they leave behind.'
+        : S.bar === 'pn' ? '<b>Balance.</b> The bright strip of uncovered B⁻ and P⁺ pulls carriers back as fast as they wander across. This is the depletion region.'
+        : '<b>Balance.</b> The uncovered B⁻ pulls the holes back, so they stay close to the boundary.');
+      put('caption', s.wall ? 'A wall keeps the two sides apart' : S.field && settled ? 'Carriers still move, but the net flow is zero' : 'The wall is gone');
+      G.profile($('diff-canvas'), s);
+    }
+  }
+
+  /* ---------- moving between steps ---------- */
+  function showStep(name) {
+    S.step = name; theory = false; lastPair = null;
+    band = { free: false, e: 0, goal: 0, tried: 0 };
+    view = Scene.show(name, S);
+    if (name === 'doping') view.setStage(S.stage);
+    mark('#steps button', 'step', name); all('.pane', function (p) { p.classList.toggle('active', p.dataset.step === name); });
+    $('panes').scrollTop = 0;
+    var i = STEPS.indexOf(name);
+    $('btn-prev').disabled = i === 0; $('btn-next').style.visibility = i === 4 ? 'hidden' : '';
+    if (i < 4) $('btn-next').textContent = 'Next: ' + NAMES[STEPS[i + 1]] + ' →';
+    var b = S.type === 'boron';
+    put('legend', { crystal: LEGEND.si + LEGEND.held, band: LEGEND.held + LEGEND.e + LEGEND.h, heat: LEGEND.held + LEGEND.e + LEGEND.h, doping: (b ? LEGEND.b + LEGEND.h : LEGEND.p + LEGEND.e) + LEGEND.held, diffusion: LEGEND.h + (S.bar === 'pn' ? LEGEND.e : '') + LEGEND.b + (S.bar === 'pn' ? LEGEND.p : '') }[name]);
+    $('scale-label').textContent = name === 'crystal' ? 'Scale note' : 'Carriers exaggerated';
+    $('scale-body').textContent = SCALE[name];
+    if (location.hash !== '#' + name) history.replaceState(null, '', '#' + name);
+    setTheory(false); redraw();
+  }
+
+  function setTheory(on) { theory = on; $('theory-overlay').classList.toggle('visible', on); mark('#mode-seg button', 'mode', on ? 'theory' : 'layout'); }
+  function redraw() { if (!view) return; refresh[S.step](); live(true); }
+
+  function onClick(sel, key, fn) { document.querySelector(sel).addEventListener('click', function (e) { var b = e.target.closest('button'); if (b) fn(b.dataset[key]); }); }
+  function onInput(id, fn) { $(id).addEventListener('input', function () { fn(this.type === 'checkbox' ? this.checked : +this.value); redraw(); }); }
+
+  function wire() {
+    onClick('#steps', 'step', showStep); onClick('#mode-seg', 'mode', function (m) { setTheory(m === 'theory'); });
+    $('btn-prev').onclick = function () { showStep(STEPS[STEPS.indexOf(S.step) - 1]); }; $('btn-next').onclick = function () { showStep(STEPS[STEPS.indexOf(S.step) + 1]); };
+    $('btn-reset').onclick = function () { Object.assign(S, DEFAULTS); showStep(S.step); };
+
+    function rebuild() { view = Scene.show('crystal', S); redraw(); }
+    onClick('#build-seg', 'build', function (b) { S.build = b; mark('#look-seg button', 'look', ''); rebuild(); });
+    onClick('#look-seg', 'look', function (d) { Scene.look(d); mark('#look-seg button', 'look', d); });
+    $('cubes').onchange = function () { S.cubes = this.checked; rebuild(); };
+    $('trim').onchange = function () { S.trim = this.checked; rebuild(); };
+    onInput('fly-speed', function (v) { S.flySpeed = v; }); onInput('two-theta', function (v) { S.twoTheta = v; });
+    $('xrd-chips').innerHTML = P.XRD_LINES.map(function (l) { return '<button data-hkl="' + l.label + '" data-angle="' + l.twoTheta.toFixed(2) + '">' + l.label + '</button>'; }).join('');
+    onClick('#xrd-chips', 'angle', function (a) { S.twoTheta = +a; redraw(); });
+
+    onInput('energy', function (v) { S.energy = v; band.refused = band.healed = false; });
+    $('btn-excite').onclick = function () {
+      var x = P.excite(S.energy);
+      view.excite(x.freed); band.healed = false; band.refused = !x.freed;
+      if (x.freed) { band.free = true; band.e = S.energy; band.goal = x.eg; } else band.tried = 1;
+      redraw();
+    };
+    $('btn-fallback').onclick = function () { view.fallBack(); this.disabled = true; };
+
+    onInput('heat-temp', function (v) { S.T = v; }); onClick('#heat-seg', 't', function (t) { S.T = +t; redraw(); });
+
+    onClick('#type-seg', 'type', function (t) { S.type = t; S.stage = 0; showStep('doping'); });
+    $('stages').addEventListener('click', function (e) { var b = e.target.closest('button'); if (!b) return; S.stage = +b.dataset.stage; view.setStage(S.stage); redraw(); $('stages').querySelectorAll('button')[S.stage].focus({ preventScroll: true }); });
+    onInput('dope-n', function (v) { S.logN = v; }); onInput('dope-temp', function (v) { S.dopeT = v; });
+
+    onClick('#bar-seg', 'bar', function (b) { S.bar = b; showStep('diffusion'); });
+    $('btn-wall').onclick = function () { view.sim.wall = false; view.sim.openedAt = view.sim.time; redraw(); };
+    $('btn-again').onclick = function () { view.restart(); redraw(); };
+    onInput('field', function (v) { S.field = v; if (view.sim) view.sim.openedAt = view.sim.time; });
+
+    $('scale-note-btn').onclick = function () { var on = $('scale-note-popover').classList.toggle('open'); this.setAttribute('aria-expanded', on); };
+    window.addEventListener('hashchange', function () { var h = location.hash.slice(1); if (STEPS.indexOf(h) >= 0 && h !== S.step) showStep(h); });
+    new ResizeObserver(redraw).observe($('panes'));
+    window.SiliconPhysicsPDF.bindButton('#btn-pdf-download', P.getModelSpec);
+  }
+
+  function tick(dt) {
+    Scene.frame(dt);
+    if (S.step === 'band') {
+      band.e += (band.goal - band.e) * Math.min(1, dt * 1.6); band.tried = Math.max(0, band.tried - dt * 1.4);
+      if (band.free && !view.carriers.electrons.length) { band.free = false; band.healed = true; redraw(); }
+    }
+    live(false);
+  }
+
+  var last = 0;
+  function loop(now) {
+    requestAnimationFrame(loop);
+    var dt = Math.min(0.05, (now - last) / 1000 || 0.016); last = now;
+    if (!theory) tick(dt);
+  }
+
+  window.SiliconApp = { state: S, showStep: showStep, redraw: redraw, tick: tick, view: function () { return view; } };
+  Scene.init($('canvas-host')); initTheme(); wire();
+  var start = location.hash.slice(1);
+  if (/^si-/.test(start)) { showStep('crystal'); setTheory(true); } else showStep(STEPS.indexOf(start) >= 0 ? start : 'crystal');
+  requestAnimationFrame(loop);
+  document.fonts && document.fonts.ready.then(redraw);
+  $('loading').classList.add('done');
+})();
