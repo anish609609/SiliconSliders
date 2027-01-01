@@ -2,6 +2,11 @@
 
 Newest first. Each entry says what changed, why, and what not to undo. Add one for every behavior change (see `AGENTS.md`). Hashes are git commits.
 
+## 2027-01-01: How the surface numbers are calculated
+
+- The five "Cut along" numbers now sit in a card. Its ⓘ button opens a four-step calculation for the active plane, and it follows along when you switch planes: atoms on the slice, its area, atoms per cm², dangling bonds per cm².
+- Whole atoms per slice: (100) 2, (110) 4, (111) 2. Rim atoms count only in part, which is why these differ from the 5, 8 and 6 atoms in the picture. The Theory tab explains the same count.
+
 ## 2027-01-01: Clickable words instead of tick boxes
 
 - The silicon page has no tick boxes any more. On/off options are words that invert their colors when on: Show cubes and Show voids (inside the "What are the small cubes and voids?" card, which starts closed, so the sidebar stays short), Show planes, and Electric field in the diffusion step. The owner found tick boxes old-fashioned.

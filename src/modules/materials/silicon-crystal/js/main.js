@@ -6,7 +6,7 @@
   var P = window.SiliconCrystalPhysics, G = window.SiliconGraphs, Scene = window.SiliconScene;
   var STEPS = ['crystal', 'band', 'heat', 'doping', 'diffusion'];
   var NAMES = { crystal: 'Crystal', band: 'Bands', heat: 'Heat', doping: 'Doping', diffusion: 'Diffusion' };
-  var DEFAULTS = { build: 'atom', cubes: true, voids: false, plane: 'none', xray: false, twoTheta: 28.44, energy: 0.6, T: 300, type: 'boron', stage: 0, logN: 16, dopeT: 300, bar: 'pn', field: true };
+  var DEFAULTS = { build: 'atom', cubes: true, voids: false, plane: 'none', calc: false, xray: false, twoTheta: 28.44, energy: 0.6, T: 300, type: 'boron', stage: 0, logN: 16, dopeT: 300, bar: 'pn', field: true };
   var S = Object.assign({ step: 'crystal' }, DEFAULTS);
   var view = null, band = { free: false, e: 0, tried: 0 }, theory = false;
 
@@ -24,6 +24,20 @@
     block: '<b>A supercell: 27 cells side by side.</b> Every atom has exactly four bonds. Rods that end in mid-air are half-bonds that go on past the edge. A real chip is the same pattern, billions of cells wide.'
   };
   var CAPTION = { atom: 'Four equal bonds, 2.35 Å long, inside a regular tetrahedron', cell: 'One unit cell, a = 5.431 Å', block: '3 × 3 × 3 supercell, 1.6 nm wide' };
+  /* How the atoms on one drawn slice add up to whole atoms, and the slice's area. The numbers come from cutCell. */
+  var PLANE_SUM = {
+    '100': ['4 corners × ¼ + 1 centre', 'a²', 'square'],
+    '110': ['4 corners × ¼ + 2 edge atoms × ½ + 2 inside', '√2 · a²', 'rectangle'],
+    '111': ['3 corners × ⅙ + 3 edge atoms × ½', '(√3 / 2) · a²', 'triangle']
+  };
+  function planeCalc(key, cut) {
+    var sum = PLANE_SUM[key], area = (cut.area * 1e15).toFixed(2) + ' × 10⁻¹⁵', rho = G.sci(cut.density), all = G.sci(cut.density * cut.dangling);
+    return '<ol><li><b>1. Count the atoms on the ' + sum[2] + '</b>' + sum[0] + ' = <code>' + cut.atoms + '</code></li>' +
+      '<li><b>2. Find its area</b>' + sum[1] + ' = <code>' + area + ' cm²</code></li>' +
+      '<li><b>3. Divide: atoms on the plane</b>' + cut.atoms + ' ÷ (' + area + ') = <code>' + rho + ' /cm²</code></li>' +
+      '<li><b>4. Multiply: dangling bonds in all</b>' + rho + ' × ' + cut.dangling + ' per atom = <code>' + all + ' /cm²</code></li></ol>' +
+      '<p>a = 5.431 Å = 5.431 × 10⁻⁸ cm. Atoms on the rim are shared with the next slices, so only part of each one counts.</p>';
+  }
   var PLANE_WHY = {
     '100': '<b>Most chips are built on (100).</b> It has the most dangling bonds here, yet once oxide grows on it, fewer stay unpaired than on the other planes. Electrons also move fastest along this surface.',
     '110': '<b>Follow the zigzag chains.</b> This is the most crowded of the three planes, and two bonds of each atom lie in it. In a MOSFET, holes move fastest along this surface.',
@@ -73,6 +87,8 @@
         put('plane-text', '<b>Cut along (' + S.plane + ') and throw away the outer side.</b> The picture has ' + cut.count + ' atoms on the plane and ' + cut.count * cut.dangling + ' dangling bonds.');
         put('plane-dangling', String(cut.dangling)); put('plane-flat', String(cut.inPlane)); put('plane-back', String(4 - cut.dangling - cut.inPlane));
         put('plane-atoms', G.sci(cut.density) + ' /cm²'); put('plane-total', G.sci(cut.density * cut.dangling) + ' /cm²'); put('plane-why', PLANE_WHY[S.plane]);
+        put('plane-title', 'The (' + S.plane + ') surface'); put('plane-calc', planeCalc(S.plane, cut));
+        $('plane-calc').hidden = !S.calc; $('plane-calc-btn').classList.toggle('active', S.calc); $('plane-calc-btn').setAttribute('aria-expanded', S.calc);
       }
       mark('#build-seg button', 'build', S.build); all('.only', function (d) { d.classList.toggle('active', d.dataset.build === S.build); });
       put('crystal-text', CRYSTAL_TEXT[S.build]); put('caption', cut ? 'One unit cell cut along (' + S.plane + ')' : rays ? rays.label + ' planes, d = ' + rays.d.toFixed(2) + ' Å apart' : CAPTION[S.build]);
@@ -201,6 +217,7 @@
     onClick('#build-seg', 'build', function (b) { S.build = b; mark('#look-seg button', 'look', ''); rebuild(); });
     onClick('#look-seg', 'look', function (d) { Scene.look(d); mark('#look-seg button', 'look', d); });
     onClick('#plane-seg', 'plane', function (p) { S.plane = p; if (p !== 'none') S.xray = false; rebuild(); });
+    $('plane-calc-btn').onclick = function () { S.calc = !S.calc; redraw(); };
     $('voids').onclick = function () { S.voids = !S.voids; redraw(); };
     $('cubes').onclick = function () { S.cubes = !S.cubes; rebuild(); };
     // Using the X-ray part shows its planes, so it needs a view with whole cells. Only a real slider move, button or click does this, never page load.

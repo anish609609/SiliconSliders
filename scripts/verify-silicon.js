@@ -48,6 +48,15 @@ const ball = L.ball(a, 40);
   const c = L.cutCell(a, k), R = 34, len = Math.hypot(...n);
   const patch = ball.atoms.filter((x) => Math.abs(n.reduce((s, v, i) => s + v * x.pos[i], 0) / len) < 0.01 && Math.hypot(...x.pos) < R).length / (Math.PI * R * R * 1e-16);
   check('(' + k + '): ' + d + ' dangling, ' + f + ' in the plane, density matches a large patch', c.dangling === d && c.inPlane === f && near(c.density, patch, 0.05), c.density.toExponential(2) + ' vs ' + patch.toExponential(2));
+  // Share of each atom on the slice: the angle of the polygon it covers, as a part of a full turn
+  const sub3 = (p, q) => p.map((v, i) => v - q[i]), norm = (p) => Math.hypot(...p);
+  const share = c.crystal.atoms.filter((x) => c.on[x.id]).reduce((s, x) => s + c.corners.reduce((t, p, i) => {
+    const u = sub3(p, x.pos), v = sub3(c.corners[(i + 1) % c.corners.length], x.pos);
+if (norm(u) < 1e-9 || norm(v) < 1e-9) return t;
+    const ang = Math.acos(Math.max(-1, Math.min(1, u.reduce((w, e, j) => w + e * v[j], 0) / norm(u) / norm(v))));
+    return Math.PI - ang < 1e-6 ? t : t + ang / (2 * Math.PI);   // the edge an atom sits on covers none of it
+  }, 0), 0);
+  check('(' + k + '): rim atoms shared out leave ' + c.atoms + ' whole atoms on the slice', c.atoms === { 100: 2, 110: 4, 111: 2 }[k] && Math.abs(share - c.atoms) < 1e-6, share.toFixed(3) + ', area ' + c.area.toExponential(2));
   const drawn = L.openBonds(c.crystal).filter((s) => c.on[s.atom] && c.side(s.dir) === 1).length;
   check('(' + k + '): every dangling bond is drawn', drawn === c.count * d, c.count + ' atoms, ' + drawn + ' bonds');
 });

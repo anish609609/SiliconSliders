@@ -125,6 +125,7 @@
     return {
       crystal: crystal, on: on, count: count, side: side,
       dangling: arms.filter(function (v) { return v === 1; }).length, inPlane: arms.filter(function (v) { return v === 0; }).length,
+      atoms: p.atoms, area: p.area * a * a * 1e-16,   // whole atoms on the drawn slice, and its area in cm^2
       density: p.atoms / (p.area * a * a * 1e-16),
       corners: p.corners.map(function (q) { return q.map(function (v) { return (v - 2) * a / 4; }); })
     };

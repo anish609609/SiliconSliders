@@ -108,6 +108,8 @@
             </div>
             <div id="plane-info">
               <div class="result" id="plane-text" aria-live="polite"></div>
+              <div class="stat-card">
+              <div class="stat-head"><span id="plane-title"></span><button type="button" class="scale-note-btn" id="plane-calc-btn" aria-expanded="false" aria-controls="plane-calc" aria-label="How are these numbers calculated?" title="How are these numbers calculated?"><span class="scale-note-icon">ⓘ</span></button></div>
               <dl class="nums">
                 <div><dt><span class="key dangling"></span> Dangling bonds per atom</dt><dd id="plane-dangling"></dd></div>
                 <div><dt><span class="key flat"></span> Bonds in the plane per atom</dt><dd id="plane-flat"></dd></div>
@@ -115,6 +117,8 @@
                 <div><dt>Atoms on the plane</dt><dd id="plane-atoms"></dd></div>
                 <div><dt>Dangling bonds in all</dt><dd id="plane-total"></dd></div>
               </dl>
+              <div id="plane-calc" hidden></div>
+              </div>
               <p class="note" id="plane-why"></p>
               <p class="note">These numbers are for a perfect flat cut through a large crystal. On a real surface, atoms shift and pair up to remove some dangling bonds.</p>
             </div>
@@ -288,6 +292,7 @@
               <tr><td>(111)</td><td>4 / (√3·a²) = 7.8 × 10¹⁴</td><td>1</td><td>0</td><td>7.8 × 10¹⁴</td></tr>
             </tbody>
           </table></div>
+          <p class="theory-p"><b>Counting the atoms on a slice:</b> an atom on the rim is shared with the neighbouring slices, so only part of it counts. In one cell, (100) has 4 corners × ¼ + 1 centre = 2 atoms on a². (110) has 4 corners × ¼ + 2 edge atoms × ½ + 2 inside = 4 atoms on √2·a². (111) has 3 corners × ⅙ + 3 edge atoms × ½ = 2 atoms on (√3/2)·a².</p>
           <p class="theory-p">The (111) plane can also be cut just below this layer, which would leave 3 dangling bonds per atom. The crystal prefers the cut with 1. These are ideal counts: real surfaces rearrange, and growing oxide ties up almost all dangling bonds. The few that stay become interface traps in a MOSFET.</p>
           <div class="theory-formula-box"><div class="theory-formula-main">λ = 2·d·sin θ &nbsp;·&nbsp; a = d·√(h² + k² + l²) &nbsp;·&nbsp; N<sub>Si</sub> = 8 / a³</div><div class="theory-formula-sub">Copper X-rays, λ = 1.5406 Å. The (400) peak at 2θ = 69.13° gives d = 1.358 Å and a = 5.431 Å, so N<sub>Si</sub> = 8 / (5.431 × 10⁻⁸ cm)³ = 4.99 × 10²² cm⁻³</div></div>
           <p class="theory-p"><b>X-ray planes are not cuts:</b> an (hkl) peak comes from a whole family of parallel planes, d = a/√(h² + k² + l²) apart. Nothing is removed from the crystal. At the peak angle the wave from each next plane travels 2·d·sin θ = λ further, so they all arrive in step.</p>
