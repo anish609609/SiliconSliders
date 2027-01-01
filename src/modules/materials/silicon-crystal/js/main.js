@@ -6,7 +6,7 @@
   var P = window.SiliconCrystalPhysics, G = window.SiliconGraphs, Scene = window.SiliconScene;
   var STEPS = ['crystal', 'band', 'heat', 'doping', 'diffusion'];
   var NAMES = { crystal: 'Crystal', band: 'Bands', heat: 'Heat', doping: 'Doping', diffusion: 'Diffusion' };
-  var DEFAULTS = { build: 'atom', trim: false, cubes: true, plane: 'none', flySpeed: 1.5, twoTheta: 40, energy: 0.6, T: 300, type: 'boron', stage: 0, logN: 16, dopeT: 300, bar: 'pn', field: true };
+  var DEFAULTS = { build: 'atom', trim: false, cubes: true, plane: 'none', xray: false, flySpeed: 1.5, twoTheta: 28.44, energy: 0.6, T: 300, type: 'boron', stage: 0, logN: 16, dopeT: 300, bar: 'pn', field: true };
   var S = Object.assign({ step: 'crystal' }, DEFAULTS);
   var view = null, band = { free: false, e: 0, tried: 0 }, theory = false;
 
@@ -50,6 +50,7 @@
     ]
   };
   var LEGEND = {
+    ray: '<span><i style="background:var(--c-ray)"></i>X-ray planes</span>',
     on: '<span><i style="background:var(--c-inside)"></i>Atom on the plane</span>', dangling: '<span><i style="background:var(--c-dangling)"></i>Dangling bond</span>', flat: '<span><i style="background:var(--accent)"></i>Bond in the plane</span>',
     si: '<span><i style="background:var(--c-si)"></i>Silicon</span>', held: '<span><i class="small" style="background:var(--dot-e)"></i>Bond electron</span>',
     e: '<span><i style="background:var(--dot-e)"></i>Free electron</span>', h: '<span><i class="ring" style="border-color:var(--c-hole)"></i>Hole</span>',
@@ -60,23 +61,24 @@
   var refresh = {
     crystal: function () {
       var cut = S.build === 'cell' && S.plane !== 'none' ? window.SiliconLattice.cutCell(P.CONSTANTS.A_ANGSTROM, S.plane) : null;
+      var hit = P.nearestLine(S.twoTheta, 0.25), rays = S.xray && !cut && (S.build === 'cell' || S.build === 'block') ? hit : null;
+      view.setPlanes(rays && rays.hkl); $('xray').checked = S.xray;
       mark('#plane-seg button', 'plane', S.plane); $('plane-info').hidden = !cut; $('cell-info').hidden = !!cut;
-      put('legend', cut ? LEGEND.on + LEGEND.dangling + LEGEND.flat + LEGEND.held : LEGEND.si + LEGEND.held);
+      put('legend', cut ? LEGEND.on + LEGEND.dangling + LEGEND.flat + LEGEND.held : LEGEND.si + LEGEND.held + (rays ? LEGEND.ray : ''));
       if (cut) {
         put('plane-text', '<b>Cut along (' + S.plane + ') and throw away the outer side.</b> The picture has ' + cut.count + ' atoms on the plane and ' + cut.count * cut.dangling + ' dangling bonds.');
         put('plane-dangling', String(cut.dangling)); put('plane-flat', String(cut.inPlane)); put('plane-back', String(4 - cut.dangling - cut.inPlane));
         put('plane-atoms', G.sci(cut.density) + ' /cm²'); put('plane-total', G.sci(cut.density * cut.dangling) + ' /cm²'); put('plane-why', PLANE_WHY[S.plane]);
       }
       mark('#build-seg button', 'build', S.build); all('.only', function (d) { d.classList.toggle('active', d.dataset.build === S.build); });
-      put('crystal-text', CRYSTAL_TEXT[S.build]); put('caption', cut ? 'One unit cell cut along (' + S.plane + ')' : CAPTION[S.build]);
+      put('crystal-text', CRYSTAL_TEXT[S.build]); put('caption', cut ? 'One unit cell cut along (' + S.plane + ')' : rays ? rays.label + ' planes, d = ' + rays.d.toFixed(2) + ' Å apart' : CAPTION[S.build]);
       $('trim').checked = S.trim; $('cubes').checked = S.cubes; slider('fly-speed', S.flySpeed, S.flySpeed ? S.flySpeed.toFixed(1) + ' Å/s' : 'stopped');
       slider('two-theta', S.twoTheta, S.twoTheta.toFixed(2) + '°');
       G.xrd($('xrd-canvas'), S.twoTheta);
-      var hit = P.nearestLine(S.twoTheta, 0.25);
       mark('#xrd-chips button', 'hkl', hit ? hit.label : '');
       if (hit) {
         var a = P.latticeFromPeak(S.twoTheta, hit.hkl);
-        put('xrd-result', 'Peak ' + hit.label + ': a = λ√' + Math.round(hit.root * hit.root) + ' / (2 sin θ) = <code>' + a.toFixed(3) + ' Å</code><br>8 atoms / a³ = <code>' + (P.atomDensity(a) / 1e22).toFixed(2) + ' × 10²² per cm³</code>');
+        put('xrd-result', 'Peak ' + hit.label + ': d = λ / (2 sin θ) = <code>' + (a / hit.root).toFixed(3) + ' Å</code><br>a = λ√' + Math.round(hit.root * hit.root) + ' / (2 sin θ) = <code>' + a.toFixed(3) + ' Å</code><br>8 atoms / a³ = <code>' + (P.atomDensity(a) / 1e22).toFixed(2) + ' × 10²² per cm³</code>');
       } else put('xrd-result', 'No peak at this angle. The waves from different planes cancel out.');
     },
     band: function () {
@@ -194,12 +196,22 @@
     function rebuild() { view = Scene.show('crystal', S); redraw(); }
     onClick('#build-seg', 'build', function (b) { S.build = b; mark('#look-seg button', 'look', ''); rebuild(); });
     onClick('#look-seg', 'look', function (d) { Scene.look(d); mark('#look-seg button', 'look', d); });
-    onClick('#plane-seg', 'plane', function (p) { S.plane = p; rebuild(); });
+    onClick('#plane-seg', 'plane', function (p) { S.plane = p; if (p !== 'none') S.xray = false; rebuild(); });
     $('cubes').onchange = function () { S.cubes = this.checked; rebuild(); };
     $('trim').onchange = function () { S.trim = this.checked; rebuild(); };
-    onInput('fly-speed', function (v) { S.flySpeed = v; }); onInput('two-theta', function (v) { S.twoTheta = v; });
+    onInput('fly-speed', function (v) { S.flySpeed = v; });
+    // Using the X-ray part shows its planes, so it needs a view with whole cells. Only a real slider move, button or tick does this, never page load.
+    function xray(angle) {
+      S.twoTheta = angle;
+      if (S.xray && (S.build === 'cell' || S.build === 'block')) { redraw(); return; }   // only the planes change
+      if (S.build === 'atom' || S.build === 'fly') S.build = 'cell';
+      S.xray = true; S.plane = 'none'; S.cubes = false;   // one overlay at a time; the cubes can be ticked back on
+      rebuild();
+    }
+    $('two-theta').addEventListener('input', function () { xray(+this.value); });
+    $('xray').onchange = function () { if (this.checked) xray(S.twoTheta); else { S.xray = false; redraw(); } };
     $('xrd-chips').innerHTML = P.XRD_LINES.map(function (l) { return '<button data-hkl="' + l.label + '" data-angle="' + l.twoTheta.toFixed(2) + '">' + l.label + '</button>'; }).join('');
-    onClick('#xrd-chips', 'angle', function (a) { S.twoTheta = +a; redraw(); });
+    onClick('#xrd-chips', 'angle', function (a) { xray(+a); });
 
     onInput('energy', function (v) { S.energy = v; band.refused = band.healed = false; });
     $('btn-excite').onclick = function () {

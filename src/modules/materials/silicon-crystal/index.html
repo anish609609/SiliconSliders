@@ -145,11 +145,13 @@
 
           <div class="card">
             <h3>How do we know the size of the cell?</h3>
-            <p>X-rays bounce off planes of atoms. They add up only at certain angles. Move the detector until you hit a peak.</p>
+            <p>X-rays bounce off planes of atoms. They add up only at certain angles. Move the detector or pick a peak, and its planes appear in the crystal.</p>
             <canvas class="graph" id="xrd-canvas" data-h="130"></canvas>
             <div class="slider"><label for="two-theta">Detector angle 2θ</label><output id="two-theta-val"></output><input type="range" id="two-theta" min="20" max="95" step="0.01"></div>
             <div class="result" id="xrd-result" aria-live="polite"></div>
             <div class="chips" id="xrd-chips"></div>
+            <label class="check"><input type="checkbox" id="xray"> Show these planes in 3D</label>
+            <p class="note"><b>Why a peak?</b> The planes are a distance d apart, marked in the 3D view. At the peak, a wave that bounces off the next plane travels exactly one wavelength further, so all the waves add up. In Many cells only the middle 5 planes are drawn.</p>
           </div>
         </section>
 
@@ -292,6 +294,8 @@
           </table></div>
           <p class="theory-p">The (111) plane can also be cut just below this layer, which would leave 3 dangling bonds per atom. The crystal prefers the cut with 1. These are ideal counts: real surfaces rearrange, and growing oxide ties up almost all dangling bonds. The few that stay become interface traps in a MOSFET.</p>
           <div class="theory-formula-box"><div class="theory-formula-main">λ = 2·d·sin θ &nbsp;·&nbsp; a = d·√(h² + k² + l²) &nbsp;·&nbsp; N<sub>Si</sub> = 8 / a³</div><div class="theory-formula-sub">Copper X-rays, λ = 1.5406 Å. The (400) peak at 2θ = 69.13° gives d = 1.358 Å and a = 5.431 Å, so N<sub>Si</sub> = 8 / (5.431 × 10⁻⁸ cm)³ = 4.99 × 10²² cm⁻³</div></div>
+          <p class="theory-p"><b>X-ray planes are not cuts:</b> an (hkl) peak comes from a whole family of parallel planes, d = a/√(h² + k² + l²) apart. Nothing is removed from the crystal. At the peak angle the wave from each next plane travels 2·d·sin θ = λ further, so they all arrive in step.</p>
+          <p class="theory-p"><b>Why is there no (100) or (110) peak?</b> Silicon has extra layers of atoms exactly halfway between those planes. Their waves arrive half a wavelength late and cancel the rest. The first peaks that survive in those directions are (400), whose planes are parallel to (100), and (220), parallel to (110).</p>
           <p class="theory-p">Each atom brings 4 outer electrons, so there are about 2 × 10²³ bond electrons per cm³. Keep that number in mind: almost all of them are held.</p>
         </article>
 

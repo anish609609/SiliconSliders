@@ -9,8 +9,8 @@
   var BAR = 16, REGION = 5.2;                  // half-bar length in step 5; radius of the boron region in step 4
 
   var PALETTE = {
-    dark: { bg: '#0b0e13', si: '#AEBBCB', bond: '#55657C', bondE: '#C98A1B', e: '#F59E0B', h: '#F43F5E', p: '#60A5FA', n: '#4ADE80', line: '#64748B', corner: '#A78BFA', face: '#22D3EE', inside: '#E2E8F0', dangling: '#FF5CC0', flat: '#5FD9C4', back: '#5B6B80', ink: '#0b0e13', text: '#d7dee8', dimP: '#274263', dimN: '#1D4A31', sky: 0.55, sun: 0.75 },
-    light: { bg: '#f4f6f8', si: '#A3B0C2', bond: '#B4C0D0', bondE: '#D9973A', e: '#D97706', h: '#BE123C', p: '#2563EB', n: '#16A34A', line: '#64748B', corner: '#8B5CF6', face: '#06B6D4', inside: '#94A3B8', dangling: '#DB2777', flat: '#0D9488', back: '#B8C3D1', ink: '#ffffff', text: '#334155', dimP: '#B9CFEF', dimN: '#B5DFC4', sky: 0.72, sun: 0.5 }
+    dark: { bg: '#0b0e13', si: '#AEBBCB', bond: '#55657C', bondE: '#C98A1B', e: '#F59E0B', h: '#F43F5E', p: '#60A5FA', n: '#4ADE80', line: '#64748B', corner: '#A78BFA', face: '#22D3EE', inside: '#E2E8F0', dangling: '#FF5CC0', flat: '#5FD9C4', back: '#5B6B80', ray: '#F8FAFC', ink: '#0b0e13', text: '#d7dee8', dimP: '#274263', dimN: '#1D4A31', sky: 0.55, sun: 0.75 },
+    light: { bg: '#f4f6f8', si: '#A3B0C2', bond: '#B4C0D0', bondE: '#D9973A', e: '#D97706', h: '#BE123C', p: '#2563EB', n: '#16A34A', line: '#64748B', corner: '#8B5CF6', face: '#06B6D4', inside: '#94A3B8', dangling: '#DB2777', flat: '#0D9488', back: '#B8C3D1', ray: '#334155', ink: '#ffffff', text: '#334155', dimP: '#B9CFEF', dimN: '#B5DFC4', sky: 0.72, sun: 0.5 }
   };
   var pal = PALETTE.dark;
 
@@ -190,6 +190,29 @@
     return g;
   }
 
+  /** The (hkl) planes of one X-ray peak, plus a marker for the distance d between two of them. */
+  function rayPlanes(hkl, n) {
+    var g = new THREE.Group(), fill = [], edge = [], len = Math.hypot(hkl[0], hkl[1], hkl[2]), d = A / len;
+    L.hklPlanes(A, hkl, n, n > 1 ? 5 : 0).forEach(function (p) {
+      p.corners.forEach(function (c, i) {
+        edge = edge.concat(c, p.corners[(i + 1) % p.corners.length]);
+        if (i > 1) fill = fill.concat(p.corners[0], p.corners[i - 1], c);
+      });
+    });
+    var geo = function (pts) { var b = new THREE.BufferGeometry(); b.setAttribute('position', new THREE.Float32BufferAttribute(pts, 3)); return b; };
+    var sheet = new THREE.MeshBasicMaterial({ color: pal.ray, transparent: true, opacity: n > 1 ? 0.2 : 0.24, depthWrite: false, side: THREE.DoubleSide });
+    var rim = new THREE.LineBasicMaterial({ color: pal.ray, transparent: true, opacity: 0.9 }), solid = new THREE.MeshBasicMaterial({ color: pal.ray });
+    g.add(new THREE.Mesh(geo(fill), sheet), new THREE.LineSegments(geo(edge), rim));
+    // The marker runs along the normal through the middle, from the plane at or just below it to the next one.
+    var half = (hkl[0] + hkl[1] + hkl[2]) * n / 2, lo = (Math.floor(half) - half) * d, bar = new THREE.Group(), r = 0.045 * (n > 1 ? 2 : 1);
+    bar.add(new THREE.Mesh(new THREE.CylinderGeometry(r, r, d, 8), solid));
+    [-d / 2, d / 2].forEach(function (y) { var cap = new THREE.Mesh(new THREE.CylinderGeometry(4 * r, 4 * r, 0.03, 16), solid); cap.position.y = y; bar.add(cap); });
+    var dir = new THREE.Vector3(hkl[0] / len, hkl[1] / len, hkl[2] / len);
+    bar.quaternion.setFromUnitVectors(new THREE.Vector3(0, 1, 0), dir); bar.position.copy(dir).multiplyScalar(lo + d / 2); g.add(bar);
+    g.userData.repaint = function () { [sheet, rim, solid].forEach(function (m) { m.color.set(pal.ray); }); };
+    return g;
+  }
+
   /* ---------- carriers inside a crystal, shared by steps 2, 3 and 4 ---------- */
   function drawCarriers(cv, lc, tokens) {
     cv.missing = {};
@@ -211,7 +234,7 @@
   var VIEWS = {};
 
   VIEWS.crystal = function (S) {
-    var g = new THREE.Group(), cv, box, small, sheet, clip = null, mode = S.build;
+    var g = new THREE.Group(), cv, box, small, sheet, rays, rayKey = '', clip = null, mode = S.build;
     if (mode === 'atom') {
       var tet = L.tetrahedron(A);
       cv = new CrystalView(tet, { atomR: 0.62, bondR: 0.14, elecR: 0.11, detail: 36, bondOpacity: 0.6 });
@@ -235,14 +258,14 @@
     } else if (mode === 'cell') {
       var planes = [[1, 0, 0], [-1, 0, 0], [0, 1, 0], [0, -1, 0], [0, 0, 1], [0, 0, -1]].map(function (n) { return new THREE.Plane(new THREE.Vector3(n[0], n[1], n[2]), A / 2 + 0.003); });
       if (S.trim) clip = planes;
-      cv = new CrystalView(L.block(A, 1), { atomR: S.cubes ? 0.5 : 0.72, bondR: 0.09, elecR: 0.08, detail: 36, clip: clip, stubs: !S.trim, color: function (a) { return pal[L.cellShare(a, 1).kind]; } });
+      cv = new CrystalView(L.block(A, 1), { atomR: S.xray ? 0.42 : S.cubes ? 0.5 : 0.72, bondR: 0.09, elecR: 0.08, detail: 36, clip: clip, stubs: !S.trim, color: function (a) { return pal[L.cellShare(a, 1).kind]; } });
       box = cubeEdges([A, A, A], pal.line, 0.9); g.add(box);
       if (S.cubes) { small = smallCubes(); g.add(small); }
-      aim([8.2, 5.6, 14], [0, 0, 0]);
+      aim(S.xray ? [-11.4, 3.5, 13.7] : [8.2, 5.6, 14], [0, 0, 0]);   // the X-ray view sees all six plane families nearly edge-on
     } else if (mode === 'block') {
-      cv = new CrystalView(L.block(A, 3), { atomR: 0.6, bondR: 0.12, elecR: 0.085, detail: 16, stubs: true });
+      cv = new CrystalView(L.block(A, 3), { atomR: S.xray ? 0.4 : 0.6, bondR: S.xray ? 0.07 : 0.12, elecR: 0.085, detail: 16, stubs: true });
       box = cubeEdges([3 * A, 3 * A, 3 * A], pal.line, 0.35); g.add(box);
-      aim([19, 14, 30], [0, 0, 0]);
+      aim(S.xray ? [-24, 7.3, 29] : [19, 14, 30], [0, 0, 0]);
     } else {
       cv = new CrystalView(L.ball(A, 17), { atomR: 0.62, bondR: 0.12, elecR: 0.1, detail: 26, bondOpacity: 0.75 });
       scene.fog = new THREE.Fog(pal.bg, 3, 12.5);
@@ -251,7 +274,14 @@
     g.add(cv.group);
     return {
       group: g,
-      repaint: function () { cv.paint(); if (box) box.material.color.set(pal.line); if (small) small.userData.repaint(); if (sheet) sheet.material.color.set(pal.flat); },
+      repaint: function () { cv.paint(); if (box) box.material.color.set(pal.line); if (small) small.userData.repaint(); if (sheet) sheet.material.color.set(pal.flat); if (rays) rays.userData.repaint(); },
+      /** Show the planes of one peak ([h, k, l]) or none (null). Only the overlay changes, never the atoms. */
+      setPlanes: function (hkl) {
+        if (mode !== 'cell' && mode !== 'block') hkl = null;
+        var key = hkl ? hkl.join() : ''; if (key === rayKey) return; rayKey = key;
+        if (rays) { g.remove(rays); dispose(rays); rays = null; }
+        if (hkl) { rays = rayPlanes(hkl, mode === 'cell' ? 1 : 3); g.add(rays); }
+      },
       update: function (dt) {
         cv.update(clock, P.rmsDisplacement(300));
         if (mode !== 'fly') return;

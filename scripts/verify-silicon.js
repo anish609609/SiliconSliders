@@ -45,6 +45,15 @@ const ball = L.ball(a, 40);
   const drawn = L.openBonds(c.crystal).filter((s) => c.on[s.atom] && c.side(s.dir) === 1).length;
   check('(' + k + '): every dangling bond is drawn', drawn === c.count * d, c.count + ' atoms, ' + drawn + ' bonds');
 });
+// X-ray planes: right spacing, inside the cube, and every corner and face atom lies on one
+check('the X-ray slider starts on the (111) peak', P.nearestLine(P.SLIDERS.find((s) => s.key === 'twoTheta').defaultValue, 0.01).label === '(111)');
+P.XRD_LINES.forEach((l) => [1, 3].forEach((n) => {
+  const len = Math.hypot(...l.hkl), at = (p) => l.hkl.reduce((s, v, i) => s + v * p[i], 0) / len;
+  const pl = L.hklPlanes(a, l.hkl, n), flat = pl.every((q) => q.corners.every((c) => Math.abs(at(c) - at(q.corners[0])) < 1e-9 && c.every((v) => Math.abs(v) <= n * a / 2 + 1e-9)));
+  const gaps = pl.slice(1).every((q, i) => Math.abs(at(q.corners[0]) - at(pl[i].corners[0]) - l.d) < 1e-9);
+  const on = L.block(a, n).atoms.filter((x) => x.sub === 'A').every((x) => { const m = at(x.pos) / l.d + l.hkl.reduce((s, v) => s + v, 0) * n / 2; return Math.abs(m - Math.round(m)) < 1e-6; });
+  check(l.label + ' planes, ' + n + ' cell(s) wide: flat, inside, d apart, through the atoms', flat && gaps && on, pl.length + ' planes, d = ' + l.d.toFixed(3));
+}));
 const bl = (b, c) => Math.hypot(...[0, 1, 2].map((k) => c.atoms[b.a].pos[k] - c.atoms[b.b].pos[k]));
 check('every bond is 2.35 Angstrom', big.bonds.every((b) => near(bl(b, big), 2.352, 1e-3)));
 const t = L.tetrahedron(a), ctr = t.atoms.find((x) => x.sub === 'B');

@@ -2,6 +2,13 @@
 
 Newest first. Each entry says what changed, why, and what not to undo. Add one for every behavior change (see `AGENTS.md`). Hashes are git commits.
 
+## 2027-01-01: X-ray planes in the silicon crystal step
+
+- Moving the 2θ slider or pressing an (hkl) button now draws that peak's planes through the crystal, with the spacing d marked. One atom and Fly inside switch to Unit cell first, because a family of planes needs whole cells. Opening the page does not switch the view.
+- The X-ray planes and the "Cut along" planes are different things: a family at spacing d against one cut with dangling bonds. Keep their colors and wording apart, and show one at a time.
+- The angle starts on the (111) peak (28.44°) instead of 40°, where there is no peak. `SLIDERS` in `physics.js` and `DEFAULTS` in `main.js` must agree.
+- The six (hkl) buttons sit in a 3 by 2 grid. The Theory tab now says why there is no (100) or (110) peak.
+
 ## 2027-01-01: Intrinsic and extrinsic silicon module
 
 - New module `src/modules/materials/silicon-crystal/`, short link `/silicon`, first button in Solid-State Device CAD. Five steps: crystal, bond to band, temperature, doping, diffusion. The last step ends where the PN diode begins.

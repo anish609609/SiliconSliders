@@ -113,6 +113,36 @@
     };
   }
 
+  /**
+   * The (hkl) planes that X-rays see: h x + k y + l z = m for whole m, so neighbours are a / sqrt(h^2+k^2+l^2) apart.
+   * Each is cut to a cube n cells wide and given as ordered corners. At most `max` planes, nearest the middle.
+   * Not the same thing as cutCell: these only mark spacing, nothing is removed.
+   */
+  function hklPlanes(a, hkl, n, max) {
+    var out = [], top = (hkl[0] + hkl[1] + hkl[2]) * n, len = Math.hypot(hkl[0], hkl[1], hkl[2]), m;
+    var ends = []; for (m = 0; m < 8; m++) ends.push([m & 1 ? n : 0, m & 2 ? n : 0, m & 4 ? n : 0]);
+    for (m = 0; m <= top; m++) {
+      var pts = [];
+      ends.forEach(function (p, i) {
+        var u = along(p, hkl) - m;
+        if (!u) { pts.push(p); return; }
+        [1, 2, 4].forEach(function (bit) {
+          if (i & bit) return;
+          var q = ends[i | bit], v = along(q, hkl) - m, f = u / (u - v);
+          if (u * v < 0) pts.push(p.map(function (c, k) { return c + f * (q[k] - c); }));
+        });
+      });
+      if (pts.length < 3) continue;   // touches only a corner or an edge
+      var mid = [0, 1, 2].map(function (k) { return pts.reduce(function (s, p) { return s + p[k]; }, 0) / pts.length; });
+      var e1 = pts[0].map(function (c, k) { return c - mid[k]; }), e2 = [hkl[1] * e1[2] - hkl[2] * e1[1], hkl[2] * e1[0] - hkl[0] * e1[2], hkl[0] * e1[1] - hkl[1] * e1[0]];
+      var turn = function (p) { var r = p.map(function (c, k) { return c - mid[k]; }); return Math.atan2(along(r, e2) / len, along(r, e1)); };
+      pts.sort(function (p, q) { return turn(p) - turn(q); });
+      out.push({ m: m, corners: pts.map(function (p) { return p.map(function (c) { return (c - n / 2) * a; }); }) });
+    }
+    out.sort(function (p, q) { return Math.abs(p.m - top / 2) - Math.abs(q.m - top / 2) || p.m - q.m; });
+    return out.slice(0, max || out.length).sort(function (p, q) { return p.m - q.m; });
+  }
+
   /** How much of an atom lies inside its unit cell: corner 1/8, face 1/2, inside 1. */
   function cellShare(atom, n) {
     var walls = atom.q.filter(function (v) { return v === 0 || v === 4 * n; }).length;
@@ -142,5 +172,5 @@
     return { dir: [s, s, 0], origin: [best.u * s, -best.u * s, best.v], radius: best.r, period: a * s };
   }
 
-  root.SiliconLattice = { build: build, block: block, openBonds: openBonds, cutCell: cutCell, ball: ball, tetrahedron: tetrahedron, cellShare: cellShare, nearestAtom: nearestAtom, nearestBond: nearestBond, tunnel110: tunnel110 };
+  root.SiliconLattice = { build: build, block: block, openBonds: openBonds, cutCell: cutCell, hklPlanes: hklPlanes, ball: ball, tetrahedron: tetrahedron, cellShare: cellShare, nearestAtom: nearestAtom, nearestBond: nearestBond, tunnel110: tunnel110 };
 })(typeof window !== 'undefined' ? window : globalThis);

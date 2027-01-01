@@ -26,7 +26,7 @@
   };
 
   var SLIDERS = [
-    { key: 'twoTheta', symbol: '2theta', name: 'X-ray detector angle', min: 20, max: 95, step: 0.01, defaultValue: 40, unit: 'deg', scale: 'linear', feedsEquations: [1, 2] },
+    { key: 'twoTheta', symbol: '2theta', name: 'X-ray detector angle', min: 20, max: 95, step: 0.01, defaultValue: 28.44, unit: 'deg', scale: 'linear', feedsEquations: [1, 2] },
     { key: 'energy', symbol: 'E', name: 'Energy given to one bond electron', min: 0, max: 2, step: 0.01, defaultValue: 0.6, unit: 'eV', scale: 'linear', feedsEquations: [4] },
     { key: 'temp', symbol: 'T', name: 'Temperature', min: 0, max: 600, step: 5, defaultValue: 300, unit: 'K', scale: 'linear', feedsEquations: [4, 5, 6, 7] },
     { key: 'doping', symbol: 'log10(N)', name: 'Dopant density', min: 14, max: 18, step: 0.1, defaultValue: 16, unit: 'cm^-3', scale: 'log', feedsEquations: [8, 9, 10] }
