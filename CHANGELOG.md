@@ -2,6 +2,11 @@
 
 Newest first. Each entry says what changed, why, and what not to undo. Add one for every behavior change (see `AGENTS.md`). Hashes are git commits.
 
+## 2027-01-01: Clickable words instead of tick boxes
+
+- The silicon page has no tick boxes any more. On/off options are words that invert their colors when on: Show cubes and Show voids (side by side under Small cubes), Show planes, and Electric field in the diffusion step. The owner found tick boxes old-fashioned.
+- They are real buttons with `aria-pressed`, so the keyboard and screen readers still work. What each option does has not changed.
+
 ## 2027-01-01: Tetrahedral voids in the unit cell
 
 - New checkbox "Show the tetrahedral voids", under the dotted cubes and off by default. It outlines the 4 filled voids in the same style as the Tetrahedron view, and marks the 4 empty ones with a small dashed ring.

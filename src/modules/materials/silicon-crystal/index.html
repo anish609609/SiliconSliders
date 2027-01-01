@@ -125,9 +125,8 @@
               <li><span class="key inside"></span>4 fully inside<b>4</b></li>
               <li class="sum">Atoms that belong to one cell<b>8</b></li>
             </ul>
-            <label class="check"><input type="checkbox" id="cubes"> Show the 8 small cubes (dotted)</label>
-            <label class="check"><input type="checkbox" id="voids"> Show the tetrahedral voids</label>
-            <details class="fold"><summary>Small cubes and voids</summary><p class="note">Every small cube has silicon on 4 of its 8 corners. The middle of those 4 is a tetrahedral void. Silicon fills 4 of the 8 voids, in the tinted cubes, and leaves the other 4 empty. Show the voids to see each filled one as a tetrahedron of 1 corner atom and 3 face atoms. A dashed ring marks each empty one.</p></details>
+            <div class="row"><span>Small cubes</span><button class="word" id="cubes">Show cubes</button><button class="word" id="voids">Show voids</button></div>
+            <details class="fold"><summary>What are the small cubes and voids?</summary><p class="note">Every small cube has silicon on 4 of its 8 corners. The middle of those 4 is a tetrahedral void. Silicon fills 4 of the 8 voids, in the tinted cubes, and leaves the other 4 empty. Show the voids to see each filled one as a tetrahedron of 1 corner atom and 3 face atoms. A dashed ring marks each empty one.</p></details>
             <details class="fold"><summary>Why do some corners look unconnected?</summary><p class="note">A corner atom never bonds to a face atom: they are 3.84 Å apart and a bond is 2.35 Å. Each bonds only to atoms in the middle of small cubes. The rods that end in mid-air are half-bonds: the other half belongs to an atom in the next cell. Four of the 8 corners have all their bonds there.</p></details>
             </div>
           </div>
@@ -145,7 +144,7 @@
             <div class="slider"><label for="two-theta">Detector angle 2θ</label><output id="two-theta-val"></output><input type="range" id="two-theta" min="20" max="95" step="0.01"></div>
             <div class="result" id="xrd-result" aria-live="polite"></div>
             <div class="chips" id="xrd-chips"></div>
-            <label class="check"><input type="checkbox" id="xray"> Show these planes in 3D</label>
+            <div class="row"><span>In the 3D view</span><button class="word" id="xray">Show planes</button></div>
             <details class="fold"><summary>Why is there a peak?</summary><p class="note">The planes are a distance d apart, marked by the arrow in the 3D view. At the peak, a wave that bounces off the next plane travels exactly one wavelength further, so all the waves add up. Only the middle 2 or 3 planes are drawn; the same spacing repeats through the whole crystal.</p></details>
           </div>
         </section>
@@ -218,8 +217,8 @@
             <div id="diff-p-row"><dt>P⁺ left uncovered</dt><dd id="diff-p" class="ntype"></dd></div>
           </dl>
           <canvas class="graph" id="diff-canvas" data-h="210"></canvas>
-          <label class="check"><input type="checkbox" id="field" checked> The uncovered ions pull back (electric field)</label>
-          <p class="note">Untick it to pretend that the ions had no pull. The carriers would spread out evenly and never stop.</p>
+          <div class="row"><span>Uncovered ions pull back</span><button class="word" id="field">Electric field</button></div>
+          <p class="note">Switch it off to pretend that the ions had no pull. The carriers would spread out evenly and never stop.</p>
           <a class="act link" href="../../diodes/pn-diode/index.html">Continue to the PN diode →</a>
         </section>
       </div>

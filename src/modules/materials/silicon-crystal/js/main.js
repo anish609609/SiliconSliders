@@ -13,6 +13,8 @@
   function $(id) { return document.getElementById(id); }
   function all(sel, fn) { Array.prototype.forEach.call(document.querySelectorAll(sel), fn); }
   function mark(sel, key, val) { all(sel, function (b) { var on = b.dataset[key] === String(val); b.classList.toggle('active', on); if (b.tagName === 'BUTTON') b.setAttribute('aria-pressed', on); }); }
+  /** An on/off word: click it and its colors invert. */
+  function word(id, on) { $(id).classList.toggle('active', on); $(id).setAttribute('aria-pressed', on); }
   function put(id, html) { var el = $(id); if (el.innerHTML !== html) el.innerHTML = html; }
   function length(cm) { return cm === Infinity ? 'no pairs' : cm >= 1 ? (cm > 1e4 ? 'over 100 m' : cm >= 100 ? (cm / 100).toFixed(1) + ' m' : cm.toFixed(1) + ' cm') : cm >= 0.1 ? (cm * 10).toFixed(1) + ' mm' : cm >= 1e-4 ? (cm * 1e4).toFixed(cm < 1e-2 ? 1 : 0) + ' µm' : (cm * 1e7).toFixed(cm < 1e-6 ? 1 : 0) + ' nm'; }
 
@@ -64,7 +66,7 @@
     crystal: function () {
       var cut = S.build === 'cell' && S.plane !== 'none' ? window.SiliconLattice.cutCell(P.CONSTANTS.A_ANGSTROM, S.plane) : null;
       var hit = P.nearestLine(S.twoTheta, 0.25), rays = S.xray && !cut && S.build !== 'atom' ? hit : null;
-      view.setPlanes(rays && rays.hkl); $('xray').checked = S.xray;
+      view.setPlanes(rays && rays.hkl); word('xray', S.xray);
       mark('#plane-seg button', 'plane', S.plane); $('plane-info').hidden = !cut; $('cell-info').hidden = !!cut;
       put('legend', cut ? LEGEND.on + LEGEND.dangling + LEGEND.flat + LEGEND.held : (S.build === 'cell' ? LEGEND.cell : LEGEND.si) + LEGEND.held + (S.build === 'atom' ? LEGEND.tetra : S.build === 'cell' && S.voids ? LEGEND.voids : '') + (rays ? LEGEND.ray : ''));
       if (cut) {
@@ -74,7 +76,7 @@
       }
       mark('#build-seg button', 'build', S.build); all('.only', function (d) { d.classList.toggle('active', d.dataset.build === S.build); });
       put('crystal-text', CRYSTAL_TEXT[S.build]); put('caption', cut ? 'One unit cell cut along (' + S.plane + ')' : rays ? rays.label + ' planes, d = ' + rays.d.toFixed(2) + ' Å apart' : CAPTION[S.build]);
-      $('cubes').checked = S.cubes; $('voids').checked = S.voids; view.setVoids(S.voids);
+      word('cubes', S.cubes); word('voids', S.voids); view.setVoids(S.voids);
       slider('two-theta', S.twoTheta, S.twoTheta.toFixed(2) + '°');
       G.xrd($('xrd-canvas'), S.twoTheta);
       mark('#xrd-chips button', 'hkl', hit ? hit.label : '');
@@ -121,7 +123,7 @@
       G.dopedBand($('dope-band-canvas'), S.type, N, S.dopeT); G.doped($('dope-canvas'), S.type, N, S.dopeT);
     },
     diffusion: function () {
-      mark('#bar-seg button', 'bar', S.bar); $('field').checked = S.field; $('diff-p-row').style.display = S.bar === 'pn' ? '' : 'none';
+      mark('#bar-seg button', 'bar', S.bar); word('field', S.field); $('diff-p-row').style.display = S.bar === 'pn' ? '' : 'none';
       live(true);
     }
   };
@@ -188,7 +190,7 @@
   function redraw() { if (!view) return; refresh[S.step](); live(true); }
 
   function onClick(sel, key, fn) { document.querySelector(sel).addEventListener('click', function (e) { var b = e.target.closest('button'); if (b) fn(b.dataset[key]); }); }
-  function onInput(id, fn) { $(id).addEventListener('input', function () { fn(this.type === 'checkbox' ? this.checked : +this.value); redraw(); }); }
+  function onInput(id, fn) { $(id).addEventListener('input', function () { fn(+this.value); redraw(); }); }
 
   function wire() {
     onClick('#steps', 'step', showStep); onClick('#mode-seg', 'mode', function (m) { setTheory(m === 'theory'); });
@@ -199,18 +201,18 @@
     onClick('#build-seg', 'build', function (b) { S.build = b; mark('#look-seg button', 'look', ''); rebuild(); });
     onClick('#look-seg', 'look', function (d) { Scene.look(d); mark('#look-seg button', 'look', d); });
     onClick('#plane-seg', 'plane', function (p) { S.plane = p; if (p !== 'none') S.xray = false; rebuild(); });
-    $('voids').onchange = function () { S.voids = this.checked; redraw(); };
-    $('cubes').onchange = function () { S.cubes = this.checked; rebuild(); };
-    // Using the X-ray part shows its planes, so it needs a view with whole cells. Only a real slider move, button or tick does this, never page load.
+    $('voids').onclick = function () { S.voids = !S.voids; redraw(); };
+    $('cubes').onclick = function () { S.cubes = !S.cubes; rebuild(); };
+    // Using the X-ray part shows its planes, so it needs a view with whole cells. Only a real slider move, button or click does this, never page load.
     function xray(angle) {
       S.twoTheta = angle;
       if (S.xray && S.build !== 'atom') { redraw(); return; }   // only the planes change
       if (S.build === 'atom') S.build = 'cell';
-      S.xray = true; S.plane = 'none'; S.cubes = S.voids = false;   // one overlay at a time; cubes and voids can be ticked back on
+      S.xray = true; S.plane = 'none'; S.cubes = S.voids = false;   // one overlay at a time; cubes and voids can be switched back on
       rebuild();
     }
     $('two-theta').addEventListener('input', function () { xray(+this.value); });
-    $('xray').onchange = function () { if (this.checked) xray(S.twoTheta); else { S.xray = false; redraw(); } };
+    $('xray').onclick = function () { if (!S.xray) xray(S.twoTheta); else { S.xray = false; redraw(); } };
     $('xrd-chips').innerHTML = P.XRD_LINES.map(function (l) { return '<button data-hkl="' + l.label + '" data-angle="' + l.twoTheta.toFixed(2) + '">' + l.label + '</button>'; }).join('');
     onClick('#xrd-chips', 'angle', function (a) { xray(+a); });
 
@@ -232,7 +234,7 @@
     onClick('#bar-seg', 'bar', function (b) { S.bar = b; showStep('diffusion'); });
     $('btn-wall').onclick = function () { view.sim.wall = false; view.sim.openedAt = view.sim.time; redraw(); };
     $('btn-again').onclick = function () { view.restart(); redraw(); };
-    onInput('field', function (v) { S.field = v; if (view.sim) view.sim.openedAt = view.sim.time; });
+    $('field').onclick = function () { S.field = !S.field; if (view.sim) view.sim.openedAt = view.sim.time; redraw(); };
 
     $('scale-note-btn').onclick = function () { var on = $('scale-note-popover').classList.toggle('open'); this.setAttribute('aria-expanded', on); };
     window.addEventListener('hashchange', function () { var h = location.hash.slice(1); if (STEPS.indexOf(h) >= 0 && h !== S.step) showStep(h); });
