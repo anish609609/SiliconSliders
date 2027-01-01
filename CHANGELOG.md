@@ -5,7 +5,7 @@ Newest first. Each entry says what changed, why, and what not to undo. Add one f
 ## 2027-01-01: Steady buttons and one sliding card
 
 - "Show full cell" and "Show cubes" now stay below "Cut along" for every plane choice, so the sidebar does not jump. With NO PLANE, "Show full cell" is greyed out because nothing is cut away.
-- "Show cubes" works in every state of Unit cell and Supercell, also without a plane and without the full view. It is one button now: the copy inside the cubes and voids card is gone. It starts off, so that a cut starts clean.
+- "Show cubes" works in every state of Unit cell and Supercell, also without a plane and without the full view. It is one button now: the copy inside the cubes and voids card is gone. It starts on, as the owner asked, in every view; only using the X-ray part turns it off.
 - The two cut cards are now one, "The (hkl) surface", with the sections "In this view" (counts in the picture) and "Ideal large crystal" (numbers per atom and per cm²). The ⓘ calculation opens at its bottom.
 - The card slides and fades in and out, and its numbers fade when you switch planes. Turning cubes on or off no longer moves the camera.
 
