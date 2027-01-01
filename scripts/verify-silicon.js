@@ -61,6 +61,11 @@ if (norm(u) < 1e-9 || norm(v) < 1e-9) return t;
   const tips = (x) => L.openBonds(x).map((s) => x.atoms[s.atom].pos.map((v, i) => (v + s.dir[i] * P.bondLength() / 2 + 99).toFixed(2)).join());
   const ghostTips = new Set(tips(c.rest)), met = tips(c.crystal).filter((t) => ghostTips.has(t)).length;
   check('(' + k + '): the cut part and the ghosts make the whole cell, with its 16 bonds', c.crystal.atoms.length + c.rest.atoms.length === 18 && c.crystal.bonds.length + c.rest.bonds.length + met === 16, c.rest.atoms.length + ' ghosts, ' + met + ' bonds cut');
+  // The supercell: same surface, nothing lost, and a pink bond always crosses the plane
+  const b3 = L.cutCell(a, k, 3), pink = L.openBonds(b3.crystal).filter((s) => b3.on[s.atom] && b3.side(s.dir) === 1).length;
+  const ghosts = new Set(tips(b3.rest)), crossed = tips(b3.crystal).filter((t) => ghosts.has(t)).length, full = L.build({ a, lo: [0, 0, 0], hi: [12, 12, 12], center: [6, 6, 6] });
+  check('(' + k + ') in the supercell: same counts per atom and per cm^2, whole block kept', b3.dangling === d && b3.inPlane === f && b3.density === c.density && pink === b3.count * d && b3.crystal.atoms.length + b3.rest.atoms.length === full.atoms.length && b3.crystal.bonds.length + b3.rest.bonds.length + crossed === full.bonds.length, b3.count + ' atoms on the plane, ' + b3.rest.atoms.length + ' ghosts');
+  check('(' + k + ') in the supercell: only atoms on the plane lost a bond to the cut', L.openBonds(b3.crystal).every((s, i) => b3.on[s.atom] || !ghosts.has(tips(b3.crystal)[i])));
   const drawn = L.openBonds(c.crystal).filter((s) => c.on[s.atom] && c.side(s.dir) === 1).length;
   check('(' + k + '): every dangling bond is drawn', drawn === c.count * d, c.count + ' atoms, ' + drawn + ' bonds');
 });

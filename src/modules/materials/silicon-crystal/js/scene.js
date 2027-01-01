@@ -173,16 +173,22 @@
     this.bondMesh.instanceMatrix.needsUpdate = this.elecMesh.instanceMatrix.needsUpdate = true;
   };
 
-  /** The unit cell cut into 8 small cubes: dotted edges, and a tint on the 4 that hold an atom. */
-  function smallCubes() {
-    var g = new THREE.Group(), h = A / 2, pts = [], v = [-h, 0, h];
+  /** Dotted lines that divide a cube at the positions v (first and last are its faces). Its 12 outer edges are left out: they are drawn solid. */
+  function dottedGrid(v, dash) {
+    var h = v[v.length - 1], pts = [], outer = function (p) { return Math.abs(p) === h; };
     v.forEach(function (p) { v.forEach(function (q) {
-      if (p && q) return;   // the outer edges are already drawn solid
+      if (outer(p) && outer(q)) return;
       pts.push(-h, p, q, h, p, q, p, -h, q, p, h, q, p, q, -h, p, q, h);
     }); });
     var geo = new THREE.BufferGeometry(); geo.setAttribute('position', new THREE.Float32BufferAttribute(pts, 3));
-    var lines = new THREE.LineSegments(geo, new THREE.LineDashedMaterial({ color: pal.text, dashSize: 0.09, gapSize: 0.11, transparent: true, opacity: 0.85, depthWrite: false }));
-    lines.computeLineDistances(); g.add(lines);
+    var lines = new THREE.LineSegments(geo, new THREE.LineDashedMaterial({ color: pal.text, dashSize: 0.09 * dash, gapSize: 0.11 * dash, transparent: true, opacity: 0.85, depthWrite: false }));
+    lines.computeLineDistances();
+    return lines;
+  }
+
+  /** The unit cell cut into 8 small cubes: dotted edges, and a tint on the 4 that hold an atom. */
+  function smallCubes() {
+    var g = new THREE.Group(), h = A / 2, lines = dottedGrid([-h, 0, h], 1); g.add(lines);
     var tint = new THREE.MeshBasicMaterial({ color: pal.inside, transparent: true, opacity: 0.1, depthWrite: false });
     L.block(A, 1).atoms.forEach(function (at) {
       if (at.sub !== 'B') return;
@@ -282,28 +288,31 @@
       cv = new CrystalView(tet, { atomR: 0.48, bondR: 0.12, elecR: 0.11, detail: 36, bondOpacity: 0.6 });
       hull = tetraHull([tet.atoms.filter(function (a) { return a.bonds.length === 1; }).map(function (a) { return a.id; })]); g.add(hull);
       aim([3.6, 2.9, 8.9], [0, 0, 0]);   // all four corners in sight
-    } else if (mode === 'cell' && S.plane !== 'none') {
-      // The cell cut along a plane. Bonds of the atoms on it are sorted by where they point.
-      var cut = L.cutCell(A, S.plane);
+    } else if (S.plane !== 'none') {
+      // The cell or supercell cut along a plane. Bonds of the atoms on it are sorted by where they point.
+      var many = mode === 'block', n = many ? 3 : 1, cut = L.cutCell(A, S.plane, n);
       var hueOf = function (v) { return v > 0 ? pal.dangling : v === 0 ? pal.flat : pal.back; };
       cv = new CrystalView(cut.crystal, {
-        atomR: 0.46, bondR: 0.11, elecR: 0.09, detail: 36, stubs: true, bondOpacity: 0.8,
+        atomR: many ? 0.55 : 0.46, bondR: many ? 0.14 : 0.11, elecR: 0.09, detail: many ? 18 : 36, stubs: true, bondOpacity: 0.8,
         color: function (a) { return cut.on[a.id] ? pal.inside : pal.back; },
         bondColor: function (b) { return cut.on[b.a] && cut.on[b.b] ? pal.flat : pal.back; },
         stubColor: function (s) { return cut.on[s.atom] ? hueOf(cut.side(s.dir)) : pal.back; }
       });
-      box = cubeEdges([A, A, A], pal.line, 0.7); g.add(box);
+      box = cubeEdges([n * A, n * A, n * A], pal.line, 0.7); g.add(box);
       var fan = new THREE.BufferGeometry(), pts = [];
       for (var f = 1; f < cut.corners.length - 1; f++) pts = pts.concat(cut.corners[0], cut.corners[f], cut.corners[f + 1]);
       fan.setAttribute('position', new THREE.Float32BufferAttribute(pts, 3));
       sheet = new THREE.Mesh(fan, new THREE.MeshBasicMaterial({ color: pal.flat, transparent: true, opacity: 0.16, depthWrite: false, side: THREE.DoubleSide })); g.add(sheet);
       // The part that was cut away, as faint ghosts, and the dotted cubes. Hidden until "Show full cell" is on.
       if (cut.rest.atoms.length) {
-        ghost = new CrystalView(cut.rest, { atomR: 0.46, bondR: 0.09, elecR: 0, detail: 24, stubs: true, atomOpacity: 0.3, bondOpacity: 0.22 });
+        ghost = new CrystalView(cut.rest, { atomR: many ? 0.5 : 0.46, bondR: 0.09, elecR: 0, detail: many ? 14 : 24, stubs: true, atomOpacity: many ? 0.24 : 0.3, bondOpacity: many ? 0.18 : 0.22 });
         g.add(ghost.group);
       }
-      small = smallCubes(); small.children.forEach(function (m) { if (m.isMesh) m.visible = false; }); g.add(small);   // lines only: a tint would hide the cut
-      aim({ '100': [14, 6, 9], '110': [4, 9, 16], '111': [-6.5, 8.6, 16.2] }[S.plane], [0.4, 0.2, 0]);
+      // Lines only, because a tint would hide the cut: small cubes in one cell, whole cells in the supercell.
+      small = new THREE.Group(); small.add(dottedGrid(many ? [-1.5 * A, -A / 2, A / 2, 1.5 * A] : [-A / 2, 0, A / 2], n)); g.add(small);
+      small.userData.repaint = function () { small.children[0].material.color.set(pal.text); };
+      var eye = { '100': [14, 6, 9], '110': [4, 9, 16], '111': [-6.5, 8.6, 16.2] }[S.plane];
+      aim(many ? eye.map(function (v) { return v * 2.5; }) : eye, many ? [0, 0, 0] : [0.4, 0.2, 0]);
     } else if (mode === 'cell') {
       size = S.xray ? 0.42 : S.cubes ? 0.5 : 0.72;
       cv = new CrystalView(L.block(A, 1), { atomR: size, bondR: 0.09, elecR: 0.08, detail: 36, stubs: true, color: function (a) { return pal[L.cellShare(a, 1).kind]; } });
@@ -326,7 +335,7 @@
     return {
       group: g,
       repaint: function () { cv.paint(); if (ghost) ghost.paint(); if (box) box.material.color.set(pal.line); if (small) small.userData.repaint(); if (sheet) sheet.material.color.set(pal.flat); if (rays) rays.userData.repaint(); if (hull) hull.userData.repaint(); if (rings) rings.children.forEach(function (s) { s.material.color.set(pal.text); }); },
-      /** Cut only: show the rest of the cell around the cut, with or without the dotted cubes. */
+      /** Cut only: show the rest of the cell or supercell around the cut, with or without the dotted cubes. */
       setFull: function (on, cubes) {
         if (!sheet) return;
         if (ghost) ghost.group.visible = on;

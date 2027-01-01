@@ -101,38 +101,44 @@
   }
 
   /**
-   * Planes of the unit cell, in quarters of a: an atom is on the plane when q . n = at. Everything beyond it
-   * is cut away. atoms / area (in a^2) count what belongs to the drawn polygon, sharing edge and corner atoms.
+   * Planes of the unit cell and of the 3 x 3 x 3 supercell, in quarters of a: an atom is on the plane when
+   * q . n = at[cells per side]. Everything beyond it is cut away. In the supercell each plane passes near the middle
+   * and is the same kind of atom layer as in the cell, so the surface is the same.
+   * atoms / area (in a^2) count one cell's slice, sharing edge and corner atoms.
    */
   var PLANES = {
-    '100': { n: [1, 0, 0], at: 4, atoms: 2, area: 1, corners: [[4, 0, 0], [4, 4, 0], [4, 4, 4], [4, 0, 4]] },
-    '110': { n: [1, 1, 0], at: 4, atoms: 4, area: Math.SQRT2, corners: [[4, 0, 0], [0, 4, 0], [0, 4, 4], [4, 0, 4]] },
-    '111': { n: [1, 1, 1], at: 4, atoms: 2, area: Math.sqrt(3) / 2, corners: [[4, 0, 0], [0, 4, 0], [0, 0, 4]] }
+    '100': { n: [1, 0, 0], at: { 1: 4, 3: 8 }, atoms: 2, area: 1 },
+    '110': { n: [1, 1, 0], at: { 1: 4, 3: 12 }, atoms: 4, area: Math.SQRT2 },
+    '111': { n: [1, 1, 1], at: { 1: 4, 3: 20 }, atoms: 2, area: Math.sqrt(3) / 2 }
   };
   function along(q, n) { return q[0] * n[0] + q[1] * n[1] + q[2] * n[2]; }
 
-  /** One unit cell cut along a plane: the kept atoms, which ones are on the plane, and its bond counts. */
-  function cutCell(a, key) {
-    var p = PLANES[key], s = 4 / a;
+  /**
+   * n x n x n unit cells (n = 1 or 3) cut along a plane: the kept atoms, which ones are on the plane, and its bond
+   * counts. Only bonds that cross the plane are dangling; those that stop at the outer faces of the drawing are not.
+   */
+  function cutCell(a, key, n) {
+    n = n || 1;
+    var p = PLANES[key], at = p.at[n], s = 4 / a, mid = 2 * n;
     function part(beyond) {
       return build({
-        a: a, lo: [0, 0, 0], hi: [4, 4, 4], center: [2, 2, 2],
-        keep: function (pos) { return along(pos, p.n) * s + 2 * (p.n[0] + p.n[1] + p.n[2]) > p.at + 1e-6 === beyond; }
+        a: a, lo: [0, 0, 0], hi: [4 * n, 4 * n, 4 * n], center: [mid, mid, mid],
+        keep: function (pos) { return along(pos, p.n) * s + mid * (p.n[0] + p.n[1] + p.n[2]) > at + 1e-6 === beyond; }
       });
     }
     var crystal = part(false);
     var on = {}, count = 0, one = null;
-    crystal.atoms.forEach(function (at) { if (along(at.q, p.n) === p.at) { on[at.id] = true; count++; one = at; } });
+    crystal.atoms.forEach(function (x) { if (along(x.q, p.n) === at) { on[x.id] = true; count++; one = x; } });
     /** What a bond from an atom on the plane does: 1 = dangling, 0 = lies in the plane, -1 = goes down into the crystal. */
     function side(dir) { var d = along(dir, p.n); return Math.abs(d) < 1e-6 ? 0 : d > 0 ? 1 : -1; }
     var sign = one.sub === 'A' ? 1 : -1, arms = TETRA.map(function (d) { return side([sign * d[0], sign * d[1], sign * d[2]]); });
     return {
-      crystal: crystal, rest: part(true), on: on,   // rest: the atoms cut away, none for (100), which is a face of the cell
+      crystal: crystal, rest: part(true), on: on,   // rest: the atoms cut away, none for (100) in one cell, where it is a face
       count: count, side: side,
       dangling: arms.filter(function (v) { return v === 1; }).length, inPlane: arms.filter(function (v) { return v === 0; }).length,
       atoms: p.atoms, area: p.area * a * a * 1e-16,   // whole atoms on the drawn slice, and its area in cm^2
       density: p.atoms / (p.area * a * a * 1e-16),
-      corners: p.corners.map(function (q) { return q.map(function (v) { return (v - 2) * a / 4; }); })
+      corners: hklPlanes(a, p.n, n).filter(function (h) { return 4 * h.m === at; })[0].corners
     };
   }
 

@@ -102,12 +102,21 @@
             <button data-build="block">SUPERCELL</button>
           </div>
 
-          <div class="only" data-build="cell">
+          <div class="only" data-build="cell block">
             <div class="row"><span>Cut along</span>
               <div class="seg" id="plane-seg"><button data-plane="none">NO PLANE</button><button data-plane="100">(100)</button><button data-plane="110">(110)</button><button data-plane="111">(111)</button></div>
             </div>
+            <div class="row" id="plane-btns"><button class="word" id="full-cell">Show full cell</button><button class="word" id="cut-cubes">Show cubes</button></div>
+          </div>
+          <div class="only" data-build="block">
+            <div class="row"><span>Look along</span>
+              <div class="seg" id="look-seg"><button data-look="100">[100]</button><button data-look="110">[110]</button><button data-look="111">[111]</button></div>
+            </div>
+            <p class="note" id="look-note">It is the same crystal each time. Only your direction changes, yet you see squares, open tunnels or hexagons.</p>
+          </div>
+
+          <div class="only" data-build="cell block">
             <div id="plane-info">
-              <div class="row"><button class="word" id="full-cell">Show full cell</button><button class="word" id="cut-cubes">Show cubes</button></div>
               <div class="result" id="plane-text" aria-live="polite"></div>
               <div class="stat-card">
               <div class="stat-head"><span id="plane-title"></span><button type="button" class="scale-note-btn" id="plane-calc-btn" aria-expanded="false" aria-controls="plane-calc" aria-label="How are these numbers calculated?" title="How are these numbers calculated?"><span class="scale-note-icon">ⓘ</span></button></div>
@@ -136,13 +145,6 @@
             <details class="fold"><summary>Why do some corners look unconnected?</summary><p class="note">A corner atom never bonds to a face atom: they are 3.84 Å apart and a bond is 2.35 Å. Each bonds only to atoms in the middle of small cubes. The rods that end in mid-air are half-bonds: the other half belongs to an atom in the next cell. Four of the 8 corners have all their bonds there.</p></details>
             </div>
           </div>
-          <div class="only" data-build="block">
-            <div class="row"><span>Look along</span>
-              <div class="seg" id="look-seg"><button data-look="100">[100]</button><button data-look="110">[110]</button><button data-look="111">[111]</button></div>
-            </div>
-            <p class="note">It is the same crystal each time. Only your direction changes, yet you see squares, open tunnels or hexagons.</p>
-          </div>
-
           <div class="card">
             <h3>How do we know the size of the cell?</h3>
             <p>X-rays bounce off parallel sheets of atoms and add up only at specific angles. Each peak angle gives the sheet spacing d, which directly calculates the cube edge a.</p>

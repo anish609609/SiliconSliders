@@ -2,6 +2,12 @@
 
 Newest first. Each entry says what changed, why, and what not to undo. Add one for every behavior change (see `AGENTS.md`). Hashes are git commits.
 
+## 2027-01-01: Cut planes in the supercell
+
+- "Cut along" now works in Supercell too. The chosen plane and the "Show full cell" and "Show cubes" buttons stay as they are when you switch between Unit cell and Supercell. In Supercell they ghost the cut-away part of the block and draw dotted lines around the 27 cells.
+- (100) passes through the inside of the block, so here it does have a cut-away side.
+- The numbers per cm² are the same in both views. Bonds that end at the outer faces of the block are not dangling bonds of the cut, so they are not pink and not counted.
+
 ## 2027-01-01: The full cell around a cut
 
 - New "Show full cell" button under "Cut along", off by default. It draws the cut-away atoms and bonds as faint ghosts around the highlighted cut, with the dotted cubes, which have their own button next to it.

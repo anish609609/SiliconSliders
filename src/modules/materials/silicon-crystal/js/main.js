@@ -79,21 +79,21 @@
   /* ---------- one refresh function per step ---------- */
   var refresh = {
     crystal: function () {
-      var cut = S.build === 'cell' && S.plane !== 'none' ? window.SiliconLattice.cutCell(P.CONSTANTS.A_ANGSTROM, S.plane) : null;
+      var many = S.build === 'block', cut = S.build !== 'atom' && S.plane !== 'none' ? window.SiliconLattice.cutCell(P.CONSTANTS.A_ANGSTROM, S.plane, many ? 3 : 1) : null;
       var hit = P.nearestLine(S.twoTheta, 0.25), rays = S.xray && !cut && S.build !== 'atom' ? hit : null;
       view.setPlanes(rays && rays.hkl); word('xray', S.xray);
-      mark('#plane-seg button', 'plane', S.plane); $('plane-info').hidden = !cut; $('cell-info').hidden = !!cut;
+      mark('#plane-seg button', 'plane', S.plane); $('plane-info').hidden = $('plane-btns').hidden = !cut; $('cell-info').hidden = !!cut || many; $('look-note').hidden = !!cut;
       put('legend', cut ? LEGEND.on + LEGEND.dangling + LEGEND.flat + LEGEND.held + (S.full && cut.rest.atoms.length ? LEGEND.ghost : '') : (S.build === 'cell' ? LEGEND.cell : LEGEND.si) + LEGEND.held + (S.build === 'atom' ? LEGEND.tetra : S.build === 'cell' && S.voids ? LEGEND.voids : '') + (rays ? LEGEND.ray : ''));
       if (cut) {
         put('plane-text', '<b>Cut along (' + S.plane + ') and throw away the outer side.</b> The picture has ' + cut.count + ' atoms on the plane and ' + cut.count * cut.dangling + ' dangling bonds.' + (!S.full ? '' : cut.rest.atoms.length ? ' The ' + cut.rest.atoms.length + ' faint atoms are the part that was cut away.' : ' This plane is a face of the cube, so none of this cell is cut away. The dangling bonds pointed into the next cell.'));
-        word('full-cell', S.full); word('cut-cubes', S.cutCubes); $('cut-cubes').hidden = !S.full; view.setFull(S.full, S.cutCubes);
+        put('full-cell', many ? 'Show full supercell' : 'Show full cell'); word('full-cell', S.full); word('cut-cubes', S.cutCubes); $('cut-cubes').hidden = !S.full; view.setFull(S.full, S.cutCubes);
         put('plane-dangling', String(cut.dangling)); put('plane-flat', String(cut.inPlane)); put('plane-back', String(4 - cut.dangling - cut.inPlane));
         put('plane-atoms', G.sci(cut.density) + ' /cm²'); put('plane-total', G.sci(cut.density * cut.dangling) + ' /cm²'); put('plane-why', PLANE_WHY[S.plane]);
-        put('plane-title', 'The (' + S.plane + ') surface'); put('plane-calc', planeCalc(S.plane, cut));
+        put('plane-title', 'The (' + S.plane + ') surface'); put('plane-calc', planeCalc(S.plane, cut) + (many ? '<p>Steps 1 and 2 use the slice through one cell. The whole slice you see is larger, but atoms and area grow together, so the numbers per cm² stay the same.</p>' : ''));
         $('plane-calc').hidden = !S.calc; $('plane-calc-btn').classList.toggle('active', S.calc); $('plane-calc-btn').setAttribute('aria-expanded', S.calc);
       }
-      mark('#build-seg button', 'build', S.build); all('.only', function (d) { d.classList.toggle('active', d.dataset.build === S.build); });
-      put('crystal-text', CRYSTAL_TEXT[S.build]); put('caption', cut ? (S.full ? 'The (' + S.plane + ') cut inside the full unit cell' : 'One unit cell cut along (' + S.plane + ')') : rays ? rays.label + ' planes, d = ' + rays.d.toFixed(2) + ' Å apart' : CAPTION[S.build]);
+      mark('#build-seg button', 'build', S.build); all('.only', function (d) { d.classList.toggle('active', d.dataset.build.split(' ').indexOf(S.build) >= 0); });
+      put('crystal-text', CRYSTAL_TEXT[S.build]); put('caption', cut ? (S.full ? 'The (' + S.plane + ') cut inside the full ' + (many ? 'supercell' : 'unit cell') : (many ? '3 × 3 × 3 supercell' : 'One unit cell') + ' cut along (' + S.plane + ')') : rays ? rays.label + ' planes, d = ' + rays.d.toFixed(2) + ' Å apart' : CAPTION[S.build]);
       word('cubes', S.cubes); word('voids', S.voids); view.setVoids(S.voids);
       slider('two-theta', S.twoTheta, S.twoTheta.toFixed(2) + '°');
       G.xrd($('xrd-canvas'), S.twoTheta);
@@ -218,7 +218,7 @@
     function rebuild() { view = Scene.show('crystal', S); redraw(); }
     onClick('#build-seg', 'build', function (b) { S.build = b; mark('#look-seg button', 'look', ''); rebuild(); });
     onClick('#look-seg', 'look', function (d) { Scene.look(d); mark('#look-seg button', 'look', d); });
-    onClick('#plane-seg', 'plane', function (p) { S.plane = p; if (p !== 'none') S.xray = false; rebuild(); });
+    onClick('#plane-seg', 'plane', function (p) { S.plane = p; if (p !== 'none') S.xray = false; mark('#look-seg button', 'look', ''); rebuild(); });
     $('plane-calc-btn').onclick = function () { S.calc = !S.calc; redraw(); };
     $('full-cell').onclick = function () { S.full = !S.full; redraw(); };
     $('cut-cubes').onclick = function () { S.cutCubes = !S.cutCubes; redraw(); };
