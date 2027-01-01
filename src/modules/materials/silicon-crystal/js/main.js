@@ -6,7 +6,7 @@
   var P = window.SiliconCrystalPhysics, G = window.SiliconGraphs, Scene = window.SiliconScene;
   var STEPS = ['crystal', 'band', 'heat', 'doping', 'diffusion'];
   var NAMES = { crystal: 'Crystal', band: 'Bands', heat: 'Heat', doping: 'Doping', diffusion: 'Diffusion' };
-  var DEFAULTS = { build: 'atom', cubes: true, voids: false, plane: 'none', full: false, calc: false, xray: false, twoTheta: 28.44, energy: 0.6, T: 300, type: 'boron', stage: 0, logN: 16, dopeT: 300, bar: 'pn', field: true };
+  var DEFAULTS = { build: 'atom', cubes: true, voids: false, plane: 'none', full: false, calc: false, xray: true, twoTheta: 28.44, energy: 0.6, T: 300, type: 'boron', stage: 0, logN: 16, dopeT: 300, bar: 'pn', field: true };
   var S = Object.assign({ step: 'crystal' }, DEFAULTS);
   var view = null, band = { free: false, e: 0, tried: 0 }, theory = false;
 
@@ -23,7 +23,8 @@
   var CRYSTAL_TEXT = {
     atom: '<b>One silicon atom has four outer electrons.</b> It shares each one with a neighbour, so it makes four bonds. The 4 neighbours sit at the corners of a regular tetrahedron around it, 109.5° apart. Each bond holds two electrons, shown as saffron dots.',
     cell: '<b>Repeat that rule and a cube appears.</b> This cube is the unit cell: copy it side by side and you get the whole crystal. Count only what is inside it.',
-    block: '<b>A supercell: 27 cells side by side.</b> Every atom has exactly four bonds. Rods that end in mid-air are half-bonds that go on past the edge. A real chip is the same pattern, billions of cells wide.'
+    block: '<b>A supercell: 27 cells side by side.</b> Every atom has exactly four bonds. Rods that end in mid-air are half-bonds that go on past the edge. A real chip is the same pattern, billions of cells wide.',
+    xrd: '<b>How do we know the size of the cell?</b> X-rays bounce off parallel sheets of atoms and add up only at specific angles. Each peak angle gives the sheet spacing d, which directly calculates the cube edge a.'
   };
   var CAPTION = { atom: 'Four equal bonds, 2.35 Å long, inside a regular tetrahedron', cell: 'One unit cell, a = 5.431 Å', block: '3 × 3 × 3 supercell, 1.6 nm wide' };
   /* How the atoms on one drawn slice add up to whole atoms, and the slice's area. The numbers come from cutCell. */
@@ -83,13 +84,13 @@
   /* ---------- one refresh function per step ---------- */
   var refresh = {
     crystal: function () {
-      var many = S.build === 'block', cut = S.build !== 'atom' && S.plane !== 'none' ? window.SiliconLattice.cutCell(P.CONSTANTS.A_ANGSTROM, S.plane, many ? 3 : 1) : null;
-      var hit = P.nearestLine(S.twoTheta, 0.25), rays = S.xray && !cut && S.build !== 'atom' ? hit : null;
+      var many = S.build === 'block', xrd = S.build === 'xrd', cut = S.build !== 'atom' && !xrd && S.plane !== 'none' ? window.SiliconLattice.cutCell(P.CONSTANTS.A_ANGSTROM, S.plane, many ? 3 : 1) : null;
+      var hit = P.nearestLine(S.twoTheta, 0.25), rays = xrd && S.xray ? hit : null;
       view.setPlanes(rays && rays.hkl); word('xray', S.xray);
       mark('#plane-seg button', 'plane', S.plane); open('plane-info', !!cut); open('cell-info', !cut && S.build === 'cell'); open('look-note', !cut);
       put('full-cell', many ? 'Show full supercell' : 'Show full cell'); word('full-cell', !!cut && S.full); word('cubes', S.cubes); word('voids', S.voids); view.setOverlays(S);
       $('full-cell').disabled = !cut; $('full-cell').title = cut ? '' : 'Nothing is cut away yet. Choose a plane first.';
-      put('legend', cut ? LEGEND.on + LEGEND.dangling + LEGEND.flat + LEGEND.held + (S.full && cut.rest.atoms.length ? LEGEND.ghost : '') + (S.cubes ? LEGEND.grid : '') : (S.build === 'cell' ? LEGEND.cell : LEGEND.si) + LEGEND.held + (S.build === 'atom' ? LEGEND.tetra : S.build === 'cell' && S.voids ? LEGEND.voids : '') + (many && S.cubes ? LEGEND.grid : '') + (rays ? LEGEND.ray : ''));
+      put('legend', cut ? LEGEND.on + LEGEND.dangling + LEGEND.flat + LEGEND.held + (S.full && cut.rest.atoms.length ? LEGEND.ghost : '') + (S.cubes ? LEGEND.grid : '') : (xrd || S.build === 'cell' ? LEGEND.cell : LEGEND.si) + LEGEND.held + (S.build === 'atom' ? LEGEND.tetra : S.build === 'cell' && S.voids ? LEGEND.voids : '') + (many && S.cubes ? LEGEND.grid : '') + (rays ? LEGEND.ray : ''));
       if (cut) {
         var gone = cut.rest.atoms.length;
         put('view-atoms', String(cut.count)); put('view-dangling', String(cut.count * cut.dangling)); put('view-cut', String(gone));
@@ -100,9 +101,9 @@
         open('plane-calc-fold', S.calc); $('plane-calc-btn').classList.toggle('active', S.calc); $('plane-calc-btn').setAttribute('aria-expanded', S.calc);
       }
       mark('#build-seg button', 'build', S.build); all('.only', function (d) { d.classList.toggle('active', d.dataset.build.split(' ').indexOf(S.build) >= 0); });
-      put('crystal-text', CRYSTAL_TEXT[S.build]); put('caption', cut ? (S.full ? 'The (' + S.plane + ') cut inside the full ' + (many ? 'supercell' : 'unit cell') : (many ? '3 × 3 × 3 supercell' : 'One unit cell') + ' cut along (' + S.plane + ')') : rays ? rays.label + ' planes, d = ' + rays.d.toFixed(2) + ' Å apart' : CAPTION[S.build]);
+      put('crystal-text', CRYSTAL_TEXT[S.build]); put('caption', cut ? (S.full ? 'The (' + S.plane + ') cut inside the full ' + (many ? 'supercell' : 'unit cell') : (many ? '3 × 3 × 3 supercell' : 'One unit cell') + ' cut along (' + S.plane + ')') : xrd ? 'X-ray diffraction — ' + (rays ? rays.label + ' planes, d = ' + rays.d.toFixed(2) + ' Å' : S.xray ? 'no peak at this angle' : 'one unit cell, a = 5.431 Å') : CAPTION[S.build]);
       slider('two-theta', S.twoTheta, S.twoTheta.toFixed(2) + '°');
-      G.xrd($('xrd-canvas'), S.twoTheta);
+      G.xrd($('xrd-canvas'), S.twoTheta);   // draws nothing while its tab is hidden
       mark('#xrd-chips button', 'hkl', hit ? hit.label : '');
       if (hit) {
         var a = P.latticeFromPeak(S.twoTheta, hit.hkl);
@@ -222,25 +223,17 @@
     $('btn-reset').onclick = function () { Object.assign(S, DEFAULTS); showStep(S.step); };
 
     function rebuild() { view = Scene.show('crystal', S); redraw(); }
-    onClick('#build-seg', 'build', function (b) { S.build = b; mark('#look-seg button', 'look', ''); rebuild(); });
+    onClick('#build-seg', 'build', function (b) { S.build = b; if (b === 'xrd') S.xray = true; mark('#look-seg button', 'look', ''); rebuild(); });
     onClick('#look-seg', 'look', function (d) { Scene.look(d); mark('#look-seg button', 'look', d); });
-    onClick('#plane-seg', 'plane', function (p) { S.plane = p; if (p !== 'none') S.xray = false; mark('#look-seg button', 'look', ''); rebuild(); });
+    onClick('#plane-seg', 'plane', function (p) { S.plane = p; mark('#look-seg button', 'look', ''); rebuild(); });
     $('plane-calc-btn').onclick = function () { S.calc = !S.calc; redraw(); };
     $('full-cell').onclick = function () { S.full = !S.full; redraw(); };
     $('voids').onclick = function () { S.voids = !S.voids; redraw(); };
     $('cubes').onclick = function () { S.cubes = !S.cubes; redraw(); };
-    // Using the X-ray part shows its planes, so it needs a view with whole cells. Only a real slider move, button or click does this, never page load.
-    function xray(angle) {
-      S.twoTheta = angle;
-      if (S.xray && S.build !== 'atom') { redraw(); return; }   // only the planes change
-      if (S.build === 'atom') S.build = 'cell';
-      S.xray = true; S.plane = 'none'; S.cubes = S.voids = false;   // one overlay at a time; cubes and voids can be switched back on
-      rebuild();
-    }
-    $('two-theta').addEventListener('input', function () { xray(+this.value); });
-    $('xray').onclick = function () { if (!S.xray) xray(S.twoTheta); else { S.xray = false; redraw(); } };
+    onInput('two-theta', function (v) { S.twoTheta = v; });
+    $('xray').onclick = function () { S.xray = !S.xray; redraw(); };
     $('xrd-chips').innerHTML = P.XRD_LINES.map(function (l) { return '<button data-hkl="' + l.label + '" data-angle="' + l.twoTheta.toFixed(2) + '">' + l.label + '</button>'; }).join('');
-    onClick('#xrd-chips', 'angle', function (a) { xray(+a); });
+    onClick('#xrd-chips', 'angle', function (a) { S.twoTheta = +a; redraw(); });
 
     onInput('energy', function (v) { S.energy = v; band.refused = band.healed = false; });
     $('btn-excite').onclick = function () {

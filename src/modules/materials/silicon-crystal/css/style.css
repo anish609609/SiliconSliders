@@ -129,6 +129,7 @@ input[type="range"]::-moz-range-thumb { width:13px; height:13px; border-radius:5
 
 .result { font-size:13.5px; line-height:1.5; color:var(--text); min-height:3em; }   /* room for the longest text, so that nothing below moves while a slider is dragged */
 #xrd-result { min-height:4.5em; }
+#crystal-text { min-height:6em; }   /* keeps the tab bar in place when you switch tabs */
 .result code { font:600 13px var(--mono); color:var(--accent); }
 .chips { display:grid; grid-template-columns:repeat(3, 1fr); gap:6px; }
 .chips button { font:500 11.5px var(--mono); min-height:28px; padding:0 9px; border-radius:5px; border:1px solid var(--border); background:none; color:var(--text-dim); cursor:pointer; }

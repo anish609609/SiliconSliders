@@ -2,6 +2,12 @@
 
 Newest first. Each entry says what changed, why, and what not to undo. Add one for every behavior change (see `AGENTS.md`). Hashes are git commits.
 
+## 2027-01-01: X-rays get their own tab
+
+- New fourth tab, XRD, in the Crystal step. The whole section "How do we know the size of the cell?" moved there from below Unit cell and Supercell.
+- Opening the tab shows the X-ray planes of the current peak with the d arrow, on one bare unit cell, and the label above the crystal names them.
+- This replaces earlier rules: moving the 2θ slider no longer switches tabs, and X-rays no longer turn off the cut, the cubes or the voids. Those are hidden in XRD and come back as you left them. X-ray planes are no longer drawn in the supercell.
+
 ## 2027-01-01: Exact surface numbers and two X-ray notes
 
 - The surface card, its ⓘ steps and the Theory table show two decimals: (100) 6.78 × 10¹⁴ atoms and 1.36 × 10¹⁵ dangling bonds per cm², (110) 9.59 × 10¹⁴ for both, (111) 7.83 × 10¹⁴ for both. The area in the steps has three decimals, because 2 ÷ 2.55 would give 7.84 for (111).

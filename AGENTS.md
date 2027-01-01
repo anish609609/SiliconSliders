@@ -23,7 +23,7 @@ SiliconSliders/
     │   ├── three/              # layerHighlight.ts (+ .js): userData.layerId highlight engine
     │   └── viewer/             # SiliconViewer, SiliconSelectionHighlight, SiliconAutoRotate
     └── modules/
-        ├── materials/silicon-crystal/ # MAP.md — Crystal (tetrahedron, unit cell with its voids, supercell; surface cuts with their calculation and an optional faint full cell, in both unit cell and supercell, one surface card with two sections, updated in place without flashing, OR X-ray planes with three fold-up notes, never both; on/off words, no tick boxes; one button row that never moves, void button inside its fold-up card), bands, temperature, doping, diffusion (before the PN diode)
+        ├── materials/silicon-crystal/ # MAP.md — Crystal (tetrahedron, unit cell with its voids, supercell; surface cuts with their calculation and an optional faint full cell, in both unit cell and supercell, one surface card with two sections, updated in place without flashing, and a separate XRD tab with the peaks, X-ray planes and three fold-up notes, which leaves the cut state alone; on/off words, no tick boxes; one button row that never moves, void button inside its fold-up card), bands, temperature, doping, diffusion (before the PN diode)
         ├── diodes/pn-diode/    # MAP.md — 3D PN Junction Diode, Band Diagram, Auto-Synced Spec PDF & I-V/E(x)
         ├── processes/oxidation/# MAP.md — Deal-Grove Thermal Oxidation (React 18 + Canvas)
         ├── mems/cantilever-beam/ # Spec README only (no JS implementation yet)
