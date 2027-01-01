@@ -97,9 +97,9 @@
           <h2>Build the crystal</h2>
           <p class="lead" id="crystal-text"></p>
           <div class="seg fill" id="build-seg">
-            <button data-build="atom">ONE ATOM</button>
+            <button data-build="atom">TETRAHEDRON</button>
             <button data-build="cell">UNIT CELL</button>
-            <button data-build="block">MANY CELLS</button>
+            <button data-build="block">SUPERCELL</button>
           </div>
 
           <div class="only" data-build="cell">
@@ -276,6 +276,7 @@
           <div class="theory-card-header"><h3 class="theory-card-title">1. The Crystal, and Where 5 × 10²² Comes From</h3><span class="theory-card-tag">Diamond Cubic, a = 5.431 Å</span></div>
           <p class="theory-p">A silicon atom has four outer electrons and shares each one with a neighbour. Four equal bonds push as far apart as they can, which gives an angle of 109.5° and a bond length of 2.35 Å. Repeat that rule in every direction and you get the diamond structure.</p>
           <p class="theory-p"><b>Counting atoms:</b> a corner atom is shared by 8 cells and a face atom by 2. One cell therefore owns 8 × ⅛ + 6 × ½ + 4 = 8 atoms.</p>
+          <p class="theory-p"><b>Why a tetrahedron?</b> The four bond pairs repel each other, so they point as far apart as they can: to the corners of a regular tetrahedron, 109.5° apart. The bonds are √3·a/4 = 2.35 Å long and the edges of the tetrahedron are a/√2 = 3.84 Å. The edges are not bonds.</p>
           <p class="theory-p"><b>Tetrahedral voids:</b> cut the cell into 8 small cubes. The corner and face atoms sit on 4 of the 8 corners of each small cube, and the point in its middle is a tetrahedral void, √3·a/4 = 2.35 Å from all four. Silicon fills every second void: 4 filled, 4 empty. All bonds run between a filled void and a corner or face atom. Corner and face atoms are a/√2 = 3.84 Å apart, so they are never bonded to each other.</p>
           <p class="theory-p"><b>Planes and dangling bonds:</b> cut the crystal along a plane and every bond that crossed it is broken. Each broken bond leaves one unpaired electron on the surface atom, called a dangling bond. All silicon atoms have 4 bonds, so dangling + in the plane + down = 4 on every plane.</p>
           <div class="theory-table-wrap"><table class="theory-table">

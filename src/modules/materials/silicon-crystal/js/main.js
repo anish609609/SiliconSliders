@@ -17,11 +17,11 @@
   function length(cm) { return cm === Infinity ? 'no pairs' : cm >= 1 ? (cm > 1e4 ? 'over 100 m' : cm >= 100 ? (cm / 100).toFixed(1) + ' m' : cm.toFixed(1) + ' cm') : cm >= 0.1 ? (cm * 10).toFixed(1) + ' mm' : cm >= 1e-4 ? (cm * 1e4).toFixed(cm < 1e-2 ? 1 : 0) + ' µm' : (cm * 1e7).toFixed(cm < 1e-6 ? 1 : 0) + ' nm'; }
 
   var CRYSTAL_TEXT = {
-    atom: '<b>One silicon atom has four outer electrons.</b> It shares each one with a neighbour, so it makes four bonds, 109.5° apart. Each bond holds two electrons, shown as saffron dots.',
+    atom: '<b>One silicon atom has four outer electrons.</b> It shares each one with a neighbour, so it makes four bonds. The 4 neighbours sit at the corners of a regular tetrahedron around it, 109.5° apart. Each bond holds two electrons, shown as saffron dots.',
     cell: '<b>Repeat that rule and a cube appears.</b> This cube is the unit cell: copy it side by side and you get the whole crystal. Count only what is inside it.',
-    block: '<b>27 cells side by side.</b> Every atom has exactly four bonds. Rods that end in mid-air are half-bonds that go on past the edge. A real chip is the same pattern, billions of cells wide.'
+    block: '<b>A supercell: 27 cells side by side.</b> Every atom has exactly four bonds. Rods that end in mid-air are half-bonds that go on past the edge. A real chip is the same pattern, billions of cells wide.'
   };
-  var CAPTION = { atom: 'Four equal bonds, 2.35 Å long', cell: 'One unit cell, a = 5.431 Å', block: '3 × 3 × 3 unit cells, 1.6 nm wide' };
+  var CAPTION = { atom: 'Four equal bonds, 2.35 Å long, inside a regular tetrahedron', cell: 'One unit cell, a = 5.431 Å', block: '3 × 3 × 3 supercell, 1.6 nm wide' };
   var PLANE_WHY = {
     '100': '<b>Most chips are built on (100).</b> It has the most dangling bonds here, yet once oxide grows on it, fewer stay unpaired than on the other planes. Electrons also move fastest along this surface.',
     '110': '<b>Follow the zigzag chains.</b> This is the most crowded of the three planes, and two bonds of each atom lie in it. In a MOSFET, holes move fastest along this surface.',
@@ -51,6 +51,7 @@
   var LEGEND = {
     ray: '<span><i style="background:var(--c-ray)"></i>X-ray planes</span>',
     on: '<span><i style="background:var(--c-inside)"></i>Atom on the plane</span>', dangling: '<span><i style="background:var(--c-dangling)"></i>Dangling bond</span>', flat: '<span><i style="background:var(--accent)"></i>Bond in the plane</span>',
+    tetra: '<span><i style="background:var(--text)"></i>Tetrahedron, 3.84 Å edges (not bonds)</span>',
     cell: '<span><i style="background:var(--c-corner)"></i>Corner atom</span><span><i style="background:var(--c-face)"></i>Face atom</span><span><i style="background:var(--c-inside)"></i>Inside atom</span>',
     si: '<span><i style="background:var(--c-si)"></i>Silicon</span>', held: '<span><i class="small" style="background:var(--dot-e)"></i>Bond electron</span>',
     e: '<span><i style="background:var(--dot-e)"></i>Free electron</span>', h: '<span><i class="ring" style="border-color:var(--c-hole)"></i>Hole</span>',
@@ -64,7 +65,7 @@
       var hit = P.nearestLine(S.twoTheta, 0.25), rays = S.xray && !cut && S.build !== 'atom' ? hit : null;
       view.setPlanes(rays && rays.hkl); $('xray').checked = S.xray;
       mark('#plane-seg button', 'plane', S.plane); $('plane-info').hidden = !cut; $('cell-info').hidden = !!cut;
-      put('legend', cut ? LEGEND.on + LEGEND.dangling + LEGEND.flat + LEGEND.held : (S.build === 'cell' ? LEGEND.cell : LEGEND.si) + LEGEND.held + (rays ? LEGEND.ray : ''));
+      put('legend', cut ? LEGEND.on + LEGEND.dangling + LEGEND.flat + LEGEND.held : (S.build === 'cell' ? LEGEND.cell : LEGEND.si) + LEGEND.held + (S.build === 'atom' ? LEGEND.tetra : '') + (rays ? LEGEND.ray : ''));
       if (cut) {
         put('plane-text', '<b>Cut along (' + S.plane + ') and throw away the outer side.</b> The picture has ' + cut.count + ' atoms on the plane and ' + cut.count * cut.dangling + ' dangling bonds.');
         put('plane-dangling', String(cut.dangling)); put('plane-flat', String(cut.inPlane)); put('plane-back', String(4 - cut.dangling - cut.inPlane));

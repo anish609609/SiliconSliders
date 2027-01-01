@@ -23,7 +23,7 @@ SiliconSliders/
     │   ├── three/              # layerHighlight.ts (+ .js): userData.layerId highlight engine
     │   └── viewer/             # SiliconViewer, SiliconSelectionHighlight, SiliconAutoRotate
     └── modules/
-        ├── materials/silicon-crystal/ # MAP.md — Crystal (one atom, unit cell, many cells; surface cuts OR X-ray planes, never both), bands, temperature, doping, diffusion (before the PN diode)
+        ├── materials/silicon-crystal/ # MAP.md — Crystal (tetrahedron, unit cell, supercell; surface cuts OR X-ray planes, never both), bands, temperature, doping, diffusion (before the PN diode)
         ├── diodes/pn-diode/    # MAP.md — 3D PN Junction Diode, Band Diagram, Auto-Synced Spec PDF & I-V/E(x)
         ├── processes/oxidation/# MAP.md — Deal-Grove Thermal Oxidation (React 18 + Canvas)
         ├── mems/cantilever-beam/ # Spec README only (no JS implementation yet)

@@ -190,6 +190,25 @@
     return g;
   }
 
+  /** Edges and faint faces of the tetrahedron through the four outer atoms. `follow` keeps the corners on the atoms. */
+  function tetraHull(ends) {
+    var g = new THREE.Group(), order = { edge: [0, 1, 0, 2, 0, 3, 1, 2, 1, 3, 2, 3], face: [0, 1, 2, 0, 1, 3, 0, 2, 3, 1, 2, 3] };
+    var geo = {}; ['edge', 'face'].forEach(function (k) { geo[k] = new THREE.BufferGeometry(); geo[k].setAttribute('position', new THREE.BufferAttribute(new Float32Array(36), 3)); });
+    var rim = new THREE.LineBasicMaterial({ color: pal.text, transparent: true, opacity: 0.9 });
+    var skin = new THREE.MeshBasicMaterial({ color: pal.text, transparent: true, opacity: 0.07, depthWrite: false, side: THREE.DoubleSide });
+    var parts = [new THREE.LineSegments(geo.edge, rim), new THREE.Mesh(geo.face, skin)];
+    parts.forEach(function (p) { p.frustumCulled = false; g.add(p); });
+    g.userData.follow = function (now) {
+      ['edge', 'face'].forEach(function (k) {
+        var at = geo[k].attributes.position;
+        order[k].forEach(function (c, i) { var p = now[ends[c]]; at.setXYZ(i, p[0], p[1], p[2]); });
+        at.needsUpdate = true;
+      });
+    };
+    g.userData.repaint = function () { rim.color.set(pal.text); skin.color.set(pal.text); };
+    return g;
+  }
+
   /** A line of text that always faces the camera. `size` is its height in Angstrom. */
   function textLabel(text, size) {
     var c = document.createElement('canvas'), x = c.getContext('2d'), font = '600 44px Inter, system-ui, sans-serif';
@@ -254,11 +273,12 @@
   var VIEWS = {};
 
   VIEWS.crystal = function (S) {
-    var g = new THREE.Group(), cv, box, small, sheet, rays, rayKey = '', mode = S.build;
+    var g = new THREE.Group(), cv, box, small, sheet, hull, rays, rayKey = '', mode = S.build;
     if (mode === 'atom') {
       var tet = L.tetrahedron(A);
-      cv = new CrystalView(tet, { atomR: 0.62, bondR: 0.14, elecR: 0.11, detail: 36, bondOpacity: 0.6 });
-      aim([5.6, 3.0, 8.6], [0, 0, 0]);
+      cv = new CrystalView(tet, { atomR: 0.48, bondR: 0.12, elecR: 0.11, detail: 36, bondOpacity: 0.6 });
+      hull = tetraHull(tet.atoms.filter(function (a) { return a.bonds.length === 1; }).map(function (a) { return a.id; })); g.add(hull);
+      aim([3.6, 2.9, 8.9], [0, 0, 0]);   // all four corners in sight
     } else if (mode === 'cell' && S.plane !== 'none') {
       // The cell cut along a plane. Bonds of the atoms on it are sorted by where they point.
       var cut = L.cutCell(A, S.plane);
@@ -288,7 +308,7 @@
     g.add(cv.group);
     return {
       group: g,
-      repaint: function () { cv.paint(); if (box) box.material.color.set(pal.line); if (small) small.userData.repaint(); if (sheet) sheet.material.color.set(pal.flat); if (rays) rays.userData.repaint(); },
+      repaint: function () { cv.paint(); if (box) box.material.color.set(pal.line); if (small) small.userData.repaint(); if (sheet) sheet.material.color.set(pal.flat); if (rays) rays.userData.repaint(); if (hull) hull.userData.repaint(); },
       /** Show the planes of one peak ([h, k, l]) or none (null). Only the overlay changes, never the atoms. */
       setPlanes: function (hkl) {
         if (mode !== 'cell' && mode !== 'block') hkl = null;
@@ -298,6 +318,7 @@
       },
       update: function (dt) {
         cv.update(clock, P.rmsDisplacement(300));
+        if (hull) hull.userData.follow(cv.now);
       }
     };
   };

@@ -2,6 +2,11 @@
 
 Newest first. Each entry says what changed, why, and what not to undo. Add one for every behavior change (see `AGENTS.md`). Hashes are git commits.
 
+## 2027-01-01: Tetrahedron and Supercell views
+
+- The crystal tabs are now Tetrahedron, Unit cell and Supercell. They were One atom and Many cells, so older entries below use those names. The keys in the code are still `atom`, `cell` and `block`.
+- Tetrahedron joins the 4 outer atoms with thin edges and very faint faces. The edges are 3.84 Å and are not bonds; the legend and the Theory tab say so.
+
 ## 2027-01-01: Fly inside and "Cut away" removed from the crystal step
 
 - Removed the Fly inside view, with its flight, look-around and speed code, and the "Cut away the parts outside the cell" checkbox, with its clipping. The owner found them cluttering. Do not add them back.

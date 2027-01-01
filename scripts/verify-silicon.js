@@ -26,7 +26,7 @@ check('inner atoms have exactly 4 bonds', big.atoms.every((x) => x.bonds.length 
 check('one cell has 16 bonds, all between a void atom and a corner or face atom', cell.bonds.length === 16 && cell.bonds.every((b) => cell.atoms[b.a].sub === 'A' && cell.atoms[b.b].sub === 'B'));
 check('4 of the 8 corners have all their bonds outside the cell', cell.atoms.filter((x) => L.cellShare(x, 1).kind === 'corner' && !x.bonds.length).length === 4);
 check('bonds plus stubs make 4 on every atom', [cell, big].every((c) => c.bonds.length * 2 + L.openBonds(c).length === c.atoms.length * 4));
-check('no bondless atom in many cells', big.atoms.every((x) => x.bonds.length > 0));
+check('no bondless atom in the supercell', big.atoms.every((x) => x.bonds.length > 0));
 const key = (p) => p.map((v) => v.toFixed(2)).join();
 const wide = L.block(a, 5), at5 = {}; wide.atoms.forEach((x) => { at5[key(x.pos)] = x; });
 const open = L.openBonds(cell);
@@ -64,6 +64,8 @@ check('every bond is 2.35 Angstrom', big.bonds.every((b) => near(bl(b, big), 2.3
 const t = L.tetrahedron(a), ctr = t.atoms.find((x) => x.sub === 'B');
 const arms = ctr.bonds.map((i) => t.atoms[t.bonds[i].a].pos);
 const ang = Math.acos(arms[0].reduce((s, v, k) => s + v * arms[1][k], 0) / 2.352 ** 2) * 180 / Math.PI;
+const outer = t.atoms.filter((x) => x.bonds.length === 1), edges = outer.flatMap((x, i) => outer.slice(i + 1).map((y) => Math.hypot(...x.pos.map((v, k) => v - y.pos[k]))));
+check('the 4 outer atoms make a regular tetrahedron, 3.84 A edges', outer.length === 4 && edges.length === 6 && edges.every((e) => Math.abs(e - a / Math.SQRT2) < 1e-9), edges[0].toFixed(2));
 check('one atom has 4 arms at 109.5 degrees', t.atoms.length === 5 && near(ang, 109.47, 2e-3), ang.toFixed(2));
 
 // Numbers
