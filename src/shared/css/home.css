@@ -25,8 +25,8 @@ html[data-device="diode"][data-theme="light"]   { --bg: #f6cbd4; --ink: #4a0f24;
 html[data-device="inverter"]                       { --bg: #0c1b48; --ink: #d3e6fa; --accent: #f2ea1e; --glow: #62a7ea; --rim: #f2ea1e; }
 html[data-device="inverter"][data-theme="light"]   { --bg: #62a7ea; --ink: #0c1b48; --accent: #f2ea1e; --glow: #d3e6fa; --rim: #f2ea1e; }
 /* Velvet Room */
-html[data-device="lvdt"]                       { --bg: #2c2830; --ink: #e6e0f0; --accent: #f3bf4c; --glow: #6b587c; --rim: #f3bf4c; }
-html[data-device="lvdt"][data-theme="light"]   { --bg: #e6e0f0; --ink: #2c2830; --accent: #f3bf4c; --glow: #ffffff; --rim: #f3bf4c; }
+html[data-device="cantilever"]                       { --bg: #2c2830; --ink: #e6e0f0; --accent: #f3bf4c; --glow: #6b587c; --rim: #f3bf4c; }
+html[data-device="cantilever"][data-theme="light"]   { --bg: #e6e0f0; --ink: #2c2830; --accent: #f3bf4c; --glow: #ffffff; --rim: #f3bf4c; }
 
 body { background: var(--bg); color: var(--ink); font-size: 16px; line-height: 1.55; overflow-x: clip; transition: none; }
 .wrap { width: 100%; max-width: 1480px; margin: 0 auto; padding: 0 clamp(16px, 3.2vw, 48px); }
@@ -108,7 +108,6 @@ a.tile:hover .tile-art img { transform: translateY(-6px) scale(1.05); }
 .tile-note { font-size: 15px; line-height: 1.4; margin-top: 4px; padding-right: 30px; }
 .tile-go { position: absolute; right: 18px; bottom: 20px; width: 24px; height: 24px; transition: transform 200ms ease; }
 a.tile:hover .tile-go { transform: translateX(4px); }
-.tile-soon-tag { position: absolute; left: 20px; top: 18px; font-size: 14px; font-weight: 600; padding: 3px 10px; background: var(--i); color: var(--t); }
 /* Fixed colors, one saved palette each, the same in both themes */
 .t-teal   { --t: #013230; --i: #f3ebdd; }
 .t-rose   { --t: #f6cbd4; --i: #4a0f24; }
@@ -192,7 +191,6 @@ a.tile:hover .tile-go { transform: translateX(4px); }
   .tile-name { font-size: 19px; padding-right: 0; }
   .tile-note { font-size: 14px; padding-right: 0; }
   .tile-go { display: none; }
-  .tile-soon-tag { left: 12px; top: 12px; }
   .filters { gap: 0; }
   .filters button { padding: 0 12px; }
 }

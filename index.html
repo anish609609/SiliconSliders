@@ -35,7 +35,7 @@
   </script>
 
   <link rel="stylesheet" href="src/shared/css/design-tokens.css?v=4" />
-  <link rel="stylesheet" href="src/shared/css/home.css?v=10" />
+  <link rel="stylesheet" href="src/shared/css/home.css?v=11" />
   <script type="text/javascript">
       (function(c,l,a,r,i,t,y){
           c[a]=c[a]||function(){(c[a].q=c[a].q||[]).push(arguments)};
@@ -96,7 +96,7 @@
           <button type="button" class="pick" data-device="diode" data-href="src/modules/diodes/pn-diode/index.html" aria-pressed="false"><img src="src/shared/home/img/diode.webp" alt="" width="640" height="560" /><span>PN Diode</span></button>
           <button type="button" class="pick" data-device="nmos" data-href="src/modules/transistors/mosfet/nmos/index.html" aria-pressed="true"><img src="src/shared/home/img/nmos.webp" alt="" width="640" height="560" /><span>NMOS</span></button>
           <button type="button" class="pick" data-device="inverter" data-href="src/modules/transistors/cmos/cmos-inverter/index.html" aria-pressed="false"><img src="src/shared/home/img/inverter.webp" alt="" width="640" height="560" /><span>Inverter</span></button>
-          <button type="button" class="pick" data-device="lvdt" data-href="src/modules/transducers/lvdt/index.html" aria-pressed="false"><img src="src/shared/home/img/lvdt.webp?v=2" alt="" width="640" height="560" /><span>LVDT</span></button>
+          <button type="button" class="pick" data-device="cantilever" data-href="src/modules/mems/cantilever-beam/index.html" aria-pressed="false"><img src="src/shared/home/img/cantilever.webp?v=3" alt="" width="640" height="560" /><span>Cantilever</span></button>
         </div>
         <div class="hero-slide">
           <div class="slide-head"><label for="hero-range" id="hero-range-name">Take it apart</label><output for="hero-range" id="hero-range-out">0%</output></div>
@@ -185,12 +185,12 @@
           <span class="tile-note">Temperature, read as resistance</span>
           <svg class="tile-go" viewBox="0 0 24 24" aria-hidden="true"><path d="M5 12h14M13 6l6 6-6 6"/></svg>
         </a></li>
-        <li data-group="sensors"><div class="tile tile-soon t-slate">
-          <span class="tile-art"><img src="src/shared/home/img/cantilever.webp" alt="" width="640" height="560" loading="lazy" decoding="async" /></span>
+        <li data-group="sensors"><a class="tile t-slate" href="src/modules/mems/cantilever-beam/index.html">
+          <span class="tile-art"><img src="src/shared/home/img/cantilever.webp?v=3" alt="" width="640" height="560" loading="lazy" decoding="async" /></span>
           <span class="tile-name">MEMS Cantilever</span>
-          <span class="tile-note">A silicon beam that bends and rings</span>
-          <span class="tile-soon-tag">In the works</span>
-        </div></li>
+          <span class="tile-note">Turns shaking into power</span>
+          <svg class="tile-go" viewBox="0 0 24 24" aria-hidden="true"><path d="M5 12h14M13 6l6 6-6 6"/></svg>
+        </a></li>
         </ul>
       </div>
     </section>
@@ -243,6 +243,7 @@
           <li><a href="src/modules/processes/oxidation/index.html">Thermal Oxidation</a></li>
           <li><a href="src/modules/transducers/lvdt/index.html">LVDT</a></li>
           <li><a href="src/modules/transducers/thermistor/index.html">Thermistor</a></li>
+          <li><a href="src/modules/mems/cantilever-beam/index.html">MEMS Cantilever</a></li>
         </ul>
       </nav>
       <div class="foot-end">
@@ -257,7 +258,7 @@
   <script defer src="src/shared/home/models/nmos.js?v=1"></script>
   <script defer src="src/shared/home/device-model.js?v=1"></script>
   <script defer src="src/shared/home/crystal-model.js?v=1"></script>
-  <script defer src="src/shared/home/home-scene.js?v=3"></script>
-  <script defer src="src/shared/home/hero.js?v=3"></script>
+  <script defer src="src/shared/home/home-scene.js?v=4"></script>
+  <script defer src="src/shared/home/hero.js?v=4"></script>
 </body>
 </html>

@@ -8,7 +8,7 @@
   var $ = function (id) { return document.getElementById(id); };
   var root = document.documentElement, range = $('hero-range'), out = $('hero-range-out'), stage = $('hero-stage');
   var picks = [].slice.call(document.querySelectorAll('.pick')), poster = $('hero-poster');
-  var LABEL = { crystal: 'a silicon crystal', diode: 'a PN diode', nmos: 'an NMOS transistor', inverter: 'a CMOS inverter', lvdt: 'an LVDT position sensor' };
+  var LABEL = { crystal: 'a silicon crystal', diode: 'a PN diode', nmos: 'an NMOS transistor', inverter: 'a CMOS inverter', cantilever: 'a MEMS cantilever' };
   var view = null, now = 'nmos', wanted = 'nmos', shownByPerson = false;
 
   /* ---------- filter ---------- */
@@ -38,7 +38,7 @@
   function load(id, done) {
     if (id === 'crystal' || (window.SSHomeModels && window.SSHomeModels[id])) return done();
     var s = document.createElement('script');
-    s.src = 'src/shared/home/models/' + id + '.js?v=2';
+    s.src = 'src/shared/home/models/' + id + '.js?v=3';
     s.onload = done;
     document.head.appendChild(s);
   }
@@ -58,7 +58,7 @@
       $('hero-range-name').textContent = id === 'crystal' ? 'Grow the crystal' : 'Take it apart';
       stage.setAttribute('aria-label', '3D model of ' + LABEL[id] + '. Drag, or use the arrow keys, to turn it.');
       if (view) { view.show(id); accent(); }
-      else poster.src = 'src/shared/home/img/' + id + '.webp?v=2';
+      else poster.src = 'src/shared/home/img/' + id + '.webp?v=3';
       paint();
     });
   }

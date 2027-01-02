@@ -12,6 +12,6 @@ node <repo>/scripts/home-models/tiles.js   # -> src/shared/home/img
 ```
 
 - `extract.js` opens each simulator, reads every visible mesh at 0% and 100% explode, and keeps the real offsets.
-- The LVDT is the exception: `lvdt()` in `pack.mjs` gives it its own two-step take-apart and cuts the housing in two with the sizes from its `scene.js`. Change those sizes there too if the simulator's housing changes.
+- The cantilever's layers start to lift one after another: `cantilever()` in `pack.mjs` gives each part its slider window.
 - `pack.mjs` merges meshes by layer and color, drops hidden triangles and rounds the numbers to 16 bits.
-- Names: nmos, pmos, dnmos, dpmos, diode, inverter, nand, lvdt, thermistor, oxidation. `pack.mjs` needs both themes of every name that is in `raw/`.
+- Names: nmos, pmos, dnmos, dpmos, diode, inverter, nand, lvdt, thermistor, oxidation, cantilever. `pack.mjs` needs both themes of every name that is in `raw/`.

@@ -35,7 +35,7 @@
       g.setAttribute('normal', new THREE.BufferAttribute(new Int8Array(u8.buffer, p.q, p.n * 3), 3, true));
       g.setIndex(new THREE.BufferAttribute(new Uint16Array(u8.buffer, p.x, p.i), 1));
       g.computeBoundingBox();
-      var glass = p.o < 0.37;                       // gate oxide, LVDT housing: stay see-through
+      var glass = p.o < 0.37;                       // gate oxide and clear housings stay see-through
       var mat = new THREE.MeshStandardMaterial({
         metalness: glass ? 0.1 : Math.max(0.12, p.m * 0.8),
         roughness: glass ? 0.15 : Math.min(0.55, p.r),

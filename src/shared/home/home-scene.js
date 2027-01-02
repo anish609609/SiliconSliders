@@ -16,13 +16,13 @@
   function tilt(p) { return Math.max(LOW, Math.min(HIGH, p)); }
 
   /* spread: share of the simulator's own 100% explode that the homepage slider uses.
-     yaw / pitch: opening view in degrees. The LVDT brings its own two-step moves (part.t), so 1. */
+     yaw / pitch: opening view in degrees. */
   var VIEWS = {
     crystal:    { yaw: -24, pitch: 13 },
     diode:      { yaw: -36, pitch: 24, spread: 0.52 },
     nmos:       { yaw: -38, pitch: 24, spread: 0.36 },
     inverter:   { yaw: -38, pitch: 27, spread: 0.3 },
-    lvdt:       { yaw: -28, pitch: 20, spread: 1 },
+    cantilever: { yaw: -32, pitch: 22, spread: 0.5 },
     fallback:   { yaw: -36, pitch: 24, spread: 0.36 }
   };
 
@@ -152,7 +152,6 @@
 
     function makeModel(id) {
       if (id === 'crystal') return window.SSHomeCrystal();
-      if (opts.custom && opts.custom[id]) return opts.custom[id]();
       return window.SSHomeDevice(id, (VIEWS[id] || VIEWS.fallback).spread);
     }
 

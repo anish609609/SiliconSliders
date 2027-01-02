@@ -1701,7 +1701,7 @@ function verifyHomepage(errors: string[]) {
   const modules = [
     'materials/silicon-crystal', 'diodes/pn-diode', 'transistors/mosfet/nmos', 'transistors/mosfet/pmos',
     'transistors/mosfet/d-nmos', 'transistors/mosfet/d-pmos', 'transistors/cmos/cmos-inverter',
-    'transistors/cmos/cmos-nand', 'processes/oxidation', 'transducers/lvdt', 'transducers/thermistor'
+    'transistors/cmos/cmos-nand', 'processes/oxidation', 'transducers/lvdt', 'transducers/thermistor', 'mems/cantilever-beam'
   ];
   for (const m of modules) {
     if (!tiles.includes(`href="src/modules/${m}/index.html"`)) errors.push(`index.html has no tile for ${m}`);
@@ -1733,7 +1733,7 @@ function main() {
     totalErrors += landingErrors.length;
     console.error('[FAIL] homepage:', landingErrors.join('; '));
   } else {
-    console.log('[PASS] homepage: 11 simulator tiles, files, page transitions, hero palettes and contact address');
+    console.log('[PASS] homepage: 12 simulator tiles, files, page transitions, hero palettes and contact address');
   }
 
   const todErrors: string[] = [];

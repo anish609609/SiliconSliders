@@ -2,6 +2,12 @@
 
 Newest first. Each entry says what changed, why, and what not to undo. Add one for every behavior change (see `AGENTS.md`). Hashes are git commits.
 
+## 2027-01-02: MEMS cantilever on the homepage
+
+- The MEMS cantilever takes the LVDT's place among the five 3D devices at the top, at the owner's request: the LVDT does not fit the name Silicon Sliders. The LVDT keeps its tile, its footer link and its simulator.
+- The model is a copy of the simulator's own geometry. "Take it apart" lifts the layers one after another from the top. The beam never leaves its anchor, because they are one crystal.
+- Its tile is now a link with a new picture instead of "In the works", and it is in the footer. This replaces the two-step LVDT take-apart described further down.
+
 ## 2027-01-02: MEMS Cantilever simulator
 
 - New module `src/modules/mems/cantilever-beam/`, short link `/cantilever`: a silicon beam with a proof mass and a piezoelectric film that turns vibration into power. Same layout as NMOS and PMOS (Theory, Sliders, Schematic, fab steps, layers, inspector, PDF).
