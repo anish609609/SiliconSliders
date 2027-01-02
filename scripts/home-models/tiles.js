@@ -5,7 +5,7 @@ const T=[['crystal','crystal',-22,12,.55],['diode','diode',-36,26,.3],['nmos','n
 const p=await c.newPage();p.on('pageerror',e=>console.log('ERR',e.message));p.on('console',m=>/error/i.test(m.type())&&console.log(m.text()));
 await p.setContent('<style>body{margin:0;background:transparent}canvas{width:640px;height:560px;display:block}</style><canvas id=c></canvas><script src="https://cdnjs.cloudflare.com/ajax/libs/three.js/r128/three.min.js"></script>');
 for(const d of[process.env.SITE+'/src/shared/home/models','tilemodels'])for(const f of fs.readdirSync(d))await p.addScriptTag({path:d+'/'+f});
-await p.addScriptTag({path:process.env.SITE+'/src/shared/home/home-scene.js'});
+for(const f of['device-model','crystal-model','home-scene'])await p.addScriptTag({path:process.env.SITE+'/src/shared/home/'+f+'.js'});
 const out=process.env.SITE+'/src/shared/home/img/';fs.mkdirSync(out,{recursive:true});
 for(const[n,id,y,pi,f]of T){if(only&&!only.split(',').includes(n))continue;
 const u=await p.evaluate(([id,y,pi,f])=>{document.body.innerHTML='<canvas id=c></canvas>';

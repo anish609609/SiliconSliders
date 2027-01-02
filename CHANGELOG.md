@@ -2,6 +2,13 @@
 
 Newest first. Each entry says what changed, why, and what not to undo. Add one for every behavior change (see `AGENTS.md`). Hashes are git commits.
 
+## 2027-01-02: Smooth change from the homepage to every simulator
+
+- Opening a simulator no longer flashes a loading screen. The clicked tile grows over the page, or the hero's 3D model stays in view, and the simulator fades in once its 3D scene is drawn. Going back to the homepage and opening a simulator directly use the same cover. New shared folder: `src/shared/page-transition/`.
+- All 11 simulator pages got the same five lines in `<head>`, nothing else in them changed. Their own `#loading` screens still run underneath, because the guided tour and the cover read them.
+- The homepage scene is split into `home-scene.js` (stage and camera), `device-model.js` and `crystal-model.js`. Nothing looks different.
+- A new simulator needs those lines too. `npm run verify` now fails without them.
+
 ## 2027-01-02: Homepage: readable name, real LVDT take-apart, no furnace section
 
 - The model now covers at most the bottom quarter of the big name, for all five devices, however it is turned or taken apart. The stage starts lower, the scene keeps the model inside it, and the tilt stops at 45 degrees. Before, a chip seen from above hid letters. Don't raise `.hero-stage` or the tilt limit.

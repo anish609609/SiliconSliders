@@ -1,0 +1,14 @@
+/* The cover that carries a visitor from one page to the next. See README.md in this folder. */
+#ss-cover { position: fixed; inset: 0; z-index: 2147483000; overflow: hidden; color: #d7dee8; cursor: progress; }
+#ss-cover .ss-cover-bg { position: absolute; inset: 0; background: #0b0e13; }
+html[data-theme="light"] #ss-cover { color: #0f172a; }
+html[data-theme="light"] #ss-cover .ss-cover-bg { background: #f4f6f8; }
+#ss-cover img { position: absolute; display: block; max-width: none; margin: 0; transform-origin: 0 0; }
+#ss-cover .ss-cover-name { position: absolute; left: 0; right: 0; margin: 0; text-align: center; font: 600 18px/1.3 system-ui, -apple-system, 'Segoe UI', sans-serif; letter-spacing: 0; }
+
+/* Shown only when a page needs more than a second, so a slow connection does not look stuck */
+#ss-cover .ss-cover-wait { position: absolute; left: 50%; width: 120px; height: 2px; margin-left: -60px; overflow: hidden; opacity: 0; animation: ss-cover-show 300ms 1s forwards; }
+#ss-cover .ss-cover-wait::before { content: ''; position: absolute; inset: 0; background: currentColor; animation: ss-cover-run 1.2s infinite ease-in-out; }
+@keyframes ss-cover-show { to { opacity: .6; } }
+@keyframes ss-cover-run { from { transform: translateX(-100%); } to { transform: translateX(100%); } }
+@media (prefers-reduced-motion: reduce) { #ss-cover .ss-cover-wait::before { animation: none; } }

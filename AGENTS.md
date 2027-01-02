@@ -21,6 +21,7 @@ SiliconSliders/
 └── src/
     ├── shared/                 # MAP.md — tokens, materialPalette.js, home, shared viewer
     │   ├── home/               # README.md — homepage 3D stage, models, tile pictures
+    │   ├── page-transition/    # README.md — smooth cover between the homepage and every simulator
     │   ├── icons/              # Bookmark and phone home-screen icons
     │   ├── three/              # layerHighlight.ts (+ .js): userData.layerId highlight engine
     │   └── viewer/             # SiliconViewer, SiliconSelectionHighlight, SiliconAutoRotate
@@ -60,6 +61,7 @@ SiliconSliders/
 - **Expandable Graph Modal:** Every 3D device module pairs its inline workbench graph canvas with `#iv-modal-backdrop` / `#iv-modal-canvas` (`openIvModal`/`closeIvModal` or `openModal`/`closeModal`), `ResizeObserver` DPI rescaling, interactive pointer scrubbing, and `Escape`/backdrop dismissal.
 - **Offline Process Tour:** `build-anim.js` drives `FAB_STEPS` drop-down fabrication playback (`dropOffsets` Y-animation, smooth camera lerp, `#tour-banner` step badge/progress) completely offline, forces Cutoff/Equilibrium and suppresses carrier particles during playback, and restores prior bias on exit/reset.
 - **Shared Physics Verification PDF (`src/shared/js/physics-pdf.js`):** Zero-dependency pure-JS PDF 1.4 generator (`window.SiliconPhysicsPDF`) shared across all 11 simulator modules (`silicon-crystal`, `pn-diode`, 4 MOSFETs, 2 CMOS cells, `oxidation`, `lvdt`, `thermistor`). Each module ships its own `js/physics.js` exporting canonical `MODEL_SPEC` / `getModelSpec()` (single source of truth; zero fabricated citations — only `pn-diode` includes its 4 verified references, all others omit `references` completely) and exposes a single clean `Download Physics PDF` button in the `THEORY` tab (`#0d9488` teal for CAD, `#0284c7` blue/cyan for Process/Transducers). Works identically on GitHub Pages, `dev-server.js`, and `file://`.
+- **Smooth Page Change:** Every simulator's `<head>` loads `src/shared/page-transition/` (`cover.js`, `enter.js` with `data-name` / `data-picture`, `leave.js`) before fonts and libraries; see its `README.md`. The cover lifts when a `<canvas>` exists and `#loading`, if any, is hidden. `npm run verify` checks it.
 - **Self-Contained Module Features:** Keep module-specific utilities independent when requested (e.g., `pn-diode` ships its own `js/param-info.js` parameter modal).
 - **No Voice Tutor:** The AI voice tutor (Sarvam AI, `voice-assistant.js`, `api/`) was removed on 2027-01-01. The site is fully static with no server code or API keys. Do not add it back unless the owner asks.
 - **Theme Sync:** When no user preference is stored, `ViewerTheme` / `theme.js` picks `'light'` for `06:00–17:59` and `'dark'` for `18:00–05:59`, mirroring manual overrides across storage keys and invoking `applySceneTheme` + `updateMaterialsTheme`.

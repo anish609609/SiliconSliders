@@ -9,6 +9,7 @@
 - `css/guided-tour.css` -> 4-panel dim backdrop, non-blocking spotlight cutout, tab-pulse animation, parameter-correspondence table styles (`.ss-tour-corr-list`), glassmorphic popover, and topbar `? Tour` button styles.
 - `css/home.css` -> Homepage only: device palettes (`html[data-device][data-theme]` sets `--bg`, `--ink`, `--accent`, `--glow`), hero, sliders (`.range`), simulator tiles (`.tile`, `.t-*` colors), contribute and footer (`.foot-*`).
 - `home/` -> Homepage 3D stage, hero controls, generated models and pictures. See `home/README.md`.
+- `page-transition/` -> The cover that carries a visitor from one page to the next: `cover.js` (draws it), `leave.js` (old page), `enter.js` (new page, in `<head>`), `page-transition.css`. See `page-transition/README.md`.
 - `icons/icon-192.png` -> Round Instagram logo (blue steel, 14, 28.085, Si, Sliders) for bookmarks and Android home screens.
 - `icons/apple-touch-icon.png` -> 180 px version for iPhone and iPad home screens. Square on purpose, because iOS rounds the corners. The homepage top bar uses it too, with corners rounded by `.brand-logo` in `css/home.css`. The tab icon itself is `favicon.ico` in the repo root.
 - `js/guided-tour.js` -> `SiliconGuidedTour` zero-build interactive spotlight onboarding engine (6-step CAD default + `SILICON_TOUR_CONFIG` override with `descriptionHtml`, `peekContainerSelector`, `readySelector`, `onStop`, async React frame retry, and `localStorage` persistence).
@@ -31,6 +32,7 @@
 - **Palette (`materialPalette.js`):** `MATERIAL_PALETTE`, `MATERIAL_PROPERTIES`, `getMaterialPalette`, `getMaterialProperties` (registered on ESM export and `globalThis` / `window`).
 - **Viewer Theme (`viewer-theme.js`):** `ViewerTheme.init`, `ViewerTheme.getTheme`, `ViewerTheme.setTheme`, `ViewerTheme.toggleTheme`, `ViewerTheme.onThemeChange`.
 - **Homepage Theme (`home.js`):** `applyPlatformTheme`, `getPlatformTheme` (syncs `pageshow` and cross-tab `storage` events).
+- **Page Transition (`page-transition/cover.js`):** `SSCover.build`, `SSCover.lift`, `SSCover.save`, `SSCover.take`. A link can bring its own picture with `link.coverPicture` (the hero's Open button does, in `home/hero.js`).
 - **Guided Tour (`guided-tour.js`):** `SiliconGuidedTour.start`, `SiliconGuidedTour.stop`, `SiliconGuidedTour.next`, `SiliconGuidedTour.prev`, `SiliconGuidedTour.goTo`, `SiliconGuidedTour.refresh`, `SiliconGuidedTour.animateCameraTo`, `SiliconGuidedTour.animateExplodeY`, `SiliconGuidedTour.isActive`, `SiliconGuidedTour.isPeeking`, `SiliconGuidedTour.resetSeen`, `SiliconGuidedTour.DEFAULT_STEPS`.
 - **Param Info Modal (`param-info-modal.js`):** `SiliconParamInfoModal.register`, `SiliconParamInfoModal.attachAll`, `SiliconParamInfoModal.open`, `SiliconParamInfoModal.close`, `INFO_SVG`.
 - **Physics Spec PDF (`physics-pdf.js`):** `SiliconPhysicsPDF.buildPdfString`, `SiliconPhysicsPDF.buildBytes`, `SiliconPhysicsPDF.buildBlob`, `SiliconPhysicsPDF.download`, `SiliconPhysicsPDF.bindButton`, `SiliconPhysicsPDF.sanitizePdfText`.

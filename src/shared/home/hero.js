@@ -64,6 +64,13 @@
   }
   picks.forEach(function (b) { b.addEventListener('click', function () { pick(b); }); });
 
+  /* The Open button takes the model along to the simulator's page (page-transition/leave.js). */
+  $('hero-open').coverPicture = function () {
+    var shot = view && view.snapshot();
+    if (shot) { shot.hide = $('hero-canvas'); return shot; }
+    return { src: poster.src };
+  };
+
   /* ---------- 3D ---------- */
   function start() {
     if (!window.THREE || !window.SSHomeScene || !window.SSHomeModels) return;

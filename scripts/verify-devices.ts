@@ -1705,6 +1705,11 @@ function verifyHomepage(errors: string[]) {
   ];
   for (const m of modules) {
     if (!tiles.includes(`href="src/modules/${m}/index.html"`)) errors.push(`index.html has no tile for ${m}`);
+    const head = read(`src/modules/${m}/index.html`).split('</head>')[0];
+    const picture = head.match(/page-transition\/enter\.js" data-name="[^"]+" data-picture="([^"]+)"/)?.[1];
+    if (!picture || !head.includes('page-transition/cover.js') || !head.includes('page-transition/leave.js') || !head.includes('page-transition/page-transition.css')) {
+      errors.push(`${m} lacks the smooth page change (src/shared/page-transition/README.md)`);
+    } else if (!fs.existsSync(path.join(ROOT, `src/shared/home/img/${picture}.webp`))) errors.push(`${m}: no cover picture ${picture}.webp`);
   }
   for (const [, file] of html.matchAll(/(?:src|href)="((?:src\/|favicon)[^"?]+)/g)) {
     if (!fs.existsSync(path.join(ROOT, file))) errors.push(`index.html points to a missing file: ${file}`);
@@ -1728,7 +1733,7 @@ function main() {
     totalErrors += landingErrors.length;
     console.error('[FAIL] homepage:', landingErrors.join('; '));
   } else {
-    console.log('[PASS] homepage: 11 simulator tiles, files, hero palettes and contact address');
+    console.log('[PASS] homepage: 11 simulator tiles, files, page transitions, hero palettes and contact address');
   }
 
   const todErrors: string[] = [];

@@ -2,10 +2,14 @@
 
 The page itself is the root `index.html` with `../css/home.css` and `../js/home.js` (theme). This folder holds the rest.
 
-- `home-scene.js` -> `SSHomeScene.create(canvas, { stage })`: the three.js stage. One device at a time, studio reflections, drag to turn, take-apart amount 0 to 1. Draws only while something moves. The silicon crystal is built here from the diamond lattice: 5 atoms first (one atom and its 4 neighbours), 41 at the end, no atom without a bond.
+- `home-scene.js` -> `SSHomeScene.create(canvas, { stage })`: the three.js stage. One device at a time, studio reflections, drag to turn, take-apart amount 0 to 1. Draws only while something moves.
+- `device-model.js` -> unpacks one exported model and moves its parts with the slider.
+- `crystal-model.js` -> the silicon crystal, built from the diamond lattice: 5 atoms first (one atom and its 4 neighbours), 41 at the end, no atom without a bond.
 - `hero.js` -> device picks, hero slider, palette switch (`<html data-device>`), simulator filter. Loads a model only when it is picked.
 - `models/*.js` -> geometry copied from the simulators' own 3D scenes, as scripts so they also load on `file://`. **Generated, do not edit.**
 - `img/*.webp` -> tile, thumbnail and no-WebGL pictures, drawn with the same models and light. **Generated.** The MEMS cantilever picture is a plain drawing in `scripts/home-models/tiles.js`, because that module does not exist yet.
+
+The change of page to a simulator and back is in `../page-transition/`. `hero.js` gives it a cut-out of the live model (`SSHomeScene` `snapshot()`).
 
 ## When a simulator's 3D model changes
 
