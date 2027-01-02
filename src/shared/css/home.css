@@ -7,26 +7,27 @@
 @property --bg     { syntax: '<color>'; inherits: true; initial-value: #0c1b48; }
 @property --ink    { syntax: '<color>'; inherits: true; initial-value: #d3e6fa; }
 @property --accent { syntax: '<color>'; inherits: true; initial-value: #f2ea1e; }
+@property --logo   { syntax: '<color>'; inherits: true; initial-value: #2670d2; }
 @property --glow   { syntax: '<color>'; inherits: true; initial-value: #62a7ea; }
 
 html { --on-accent: #0b0b0d; scroll-behavior: smooth; scroll-padding-top: 76px;
-  transition: --bg 500ms ease, --ink 500ms ease, --accent 500ms ease, --glow 500ms ease; }
+  transition: --bg 500ms ease, --ink 500ms ease, --accent 500ms ease, --glow 500ms ease, --logo 500ms ease; }
 
 /* CitrusBurz: the landing view, blue like the logo (owner's choice) */
-html[data-device="nmos"]                       { --bg: #0c1b48; --ink: #d3e6fa; --accent: #f2ea1e; --glow: #62a7ea; --rim: #f2ea1e; }
+html[data-device="nmos"]                       { --bg: #0c1b48; --ink: #d3e6fa; --accent: #f2ea1e; --glow: #62a7ea; --rim: #f2ea1e; --logo: #2670d2; }
 html[data-device="nmos"][data-theme="light"]   { --bg: #62a7ea; --ink: #0c1b48; --accent: #f2ea1e; --glow: #d3e6fa; --rim: #f2ea1e; }
 /* GoldenHive */
-html[data-device="crystal"]                     { --bg: #013230; --ink: #f3ebdd; --accent: #ff6a1f; --glow: #ff6a1f; --rim: #ff6a1f; }
+html[data-device="crystal"]                     { --bg: #013230; --ink: #f3ebdd; --accent: #ff6a1f; --glow: #ff6a1f; --rim: #ff6a1f; --logo: #10948a; }
 html[data-device="crystal"][data-theme="light"] { --bg: #f3ebdd; --ink: #013230; --accent: #ff6a1f; --glow: #ff6a1f; --rim: #ff6a1f; }
 /* Atelier Noir */
-html[data-device="diode"]                       { --bg: #4a0f24; --ink: #f6cbd4; --accent: #2dc92a; --glow: #d43a68; --rim: #f6cbd4; }
-html[data-device="diode"][data-theme="light"]   { --bg: #f6cbd4; --ink: #4a0f24; --accent: #2dc92a; --glow: #ffffff; --rim: #ffffff; }
+html[data-device="diode"]                       { --bg: #4a0f24; --ink: #f6cbd4; --accent: #2dc92a; --glow: #d43a68; --rim: #f6cbd4; --logo: #dc3a70; }
+html[data-device="diode"][data-theme="light"]   { --bg: #f6cbd4; --ink: #4a0f24; --accent: #2dc92a; --glow: #ffffff; --rim: #ffffff; --logo: #a62a58; }
 /* Quantum */
-html[data-device="inverter"]                        { --bg: #000000; --ink: #dde3e8; --accent: #00a3fe; --glow: #fc1d95; --rim: #fc1d95; }
-html[data-device="inverter"][data-theme="light"]    { --bg: #dde3e8; --ink: #3a0f34; --accent: #eaaa00; --glow: #eaaa00; --rim: #eaaa00; }
+html[data-device="inverter"]                        { --bg: #000000; --ink: #dde3e8; --accent: #00a3fe; --glow: #fc1d95; --rim: #fc1d95; --logo: #e31c8a; }
+html[data-device="inverter"][data-theme="light"]    { --bg: #dde3e8; --ink: #3a0f34; --accent: #eaaa00; --glow: #eaaa00; --rim: #eaaa00; --logo: #853579; }
 /* Velvet Room */
-html[data-device="cantilever"]                       { --bg: #2c2830; --ink: #e6e0f0; --accent: #f3bf4c; --glow: #6b587c; --rim: #f3bf4c; }
-html[data-device="cantilever"][data-theme="light"]   { --bg: #e6e0f0; --ink: #2c2830; --accent: #f3bf4c; --glow: #ffffff; --rim: #f3bf4c; }
+html[data-device="cantilever"]                       { --bg: #2c2830; --ink: #e6e0f0; --accent: #f3bf4c; --glow: #6b587c; --rim: #f3bf4c; --logo: #8d72ac; }
+html[data-device="cantilever"][data-theme="light"]   { --bg: #e6e0f0; --ink: #2c2830; --accent: #f3bf4c; --glow: #ffffff; --rim: #f3bf4c; --logo: #765f92; }
 
 body { background: var(--bg); color: var(--ink); font-size: 16px; line-height: 1.55; overflow-x: clip; transition: none; }
 .wrap { width: 100%; max-width: 1480px; margin: 0 auto; padding: 0 clamp(16px, 3.2vw, 48px); }
@@ -43,7 +44,11 @@ a:hover > .arrow, a:hover .arrow { transform: translateX(4px); }
 .site-header { position: sticky; top: 0; z-index: 50; background: color-mix(in srgb, var(--bg) 88%, transparent); -webkit-backdrop-filter: blur(10px); backdrop-filter: blur(10px); }
 .header-inner { display: flex; align-items: center; gap: 24px; height: 64px; }
 .brand { display: inline-flex; align-items: center; gap: 10px; margin-right: auto; }
-.brand-logo { width: 40px; height: 40px; flex: none; border-radius: 9px; }   /* square with curved edges: owner's choice */
+/* The logo takes the device's color: --logo under brushed metal, letters on top. NMOS shows the real blue logo. */
+.brand-logo { position: relative; width: 40px; height: 40px; flex: none; overflow: hidden; border-radius: 9px; background: var(--logo) url("../home/img/logo-metal.webp") center / 100% 100%; background-blend-mode: hard-light; }   /* square with curved edges: owner's choice */
+.brand-logo img { position: absolute; inset: 0; width: 100%; height: 100%; }
+.brand-logo-real { opacity: 0; transition: opacity 500ms ease; }
+html[data-device="nmos"] .brand-logo-real { opacity: 1; }
 .brand-title { font-family: var(--font-mono); font-size: 18px; font-weight: 700; letter-spacing: -.025em; }
 .site-nav { display: flex; gap: 4px; font-size: 15px; font-weight: 500; }
 .site-nav a { padding: 10px 14px; }

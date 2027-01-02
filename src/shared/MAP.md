@@ -7,7 +7,7 @@
 - `materialPalette.js` -> Single source of truth for dark/light doping, dielectric, metal, carrier colors, and canonical material finishes (`MATERIAL_PALETTE`, `MATERIAL_PROPERTIES`).
 - `css/design-tokens.css` -> Global EDA CSS variables, typography (`IBM Plex Mono`, `Inter`), and glassmorphic surface tokens.
 - `css/guided-tour.css` -> 4-panel dim backdrop, non-blocking spotlight cutout, tab-pulse animation, parameter-correspondence table styles (`.ss-tour-corr-list`), glassmorphic popover, and topbar `? Tour` button styles.
-- `css/home.css` -> Homepage only: device palettes (`html[data-device][data-theme]` sets `--bg`, `--ink`, `--accent`, `--glow`), hero, sliders (`.range`), simulator tiles (`.tile`, `.t-*` colors), contribute and footer (`.foot-*`).
+- `css/home.css` -> Homepage only: device palettes (`html[data-device][data-theme]` sets `--bg`, `--ink`, `--accent`, `--glow`, and `--logo` for the top bar logo), hero, sliders (`.range`), simulator tiles (`.tile`, `.t-*` colors), contribute and footer (`.foot-*`).
 - `home/` -> Homepage 3D stage, hero controls, generated models and pictures. See `home/README.md`.
 - `page-transition/` -> The cover that carries a visitor from one page to the next: `cover.js` (draws it), `leave.js` (old page), `enter.js` (new page, in `<head>`), `page-transition.css`. See `page-transition/README.md`.
 - `icons/icon-192.png` -> Round Instagram logo (blue steel, 14, 28.085, Si, Sliders) for bookmarks and Android home screens.

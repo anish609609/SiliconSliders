@@ -2,6 +2,11 @@
 
 Newest first. Each entry says what changed, why, and what not to undo. Add one for every behavior change (see `AGENTS.md`). Hashes are git commits.
 
+## 2027-01-02: Homepage logo takes the device's color
+
+- The logo in the homepage top bar changes its metal color with the picked device, with the same soft fade as the page. Brushed metal, letters and numbers stay as they are. It is built from two small pictures over `--logo` in `css/home.css`.
+- NMOS, the landing view, shows the real blue logo file. The browser tab icon, bookmark icons and simulator pages always keep the blue one, so the brand has one fixed mark. Don't make the tab icon follow the theme.
+
 ## 2027-01-02: Blue landing view: NMOS and inverter swap color themes
 
 - On the homepage, NMOS now has the blue and yellow palette and the CMOS inverter has the black and pink one (grey and amber in light mode). NMOS is what visitors land on, and blue goes with the blue logo. The owner chose this over moving the devices, so their order stays the same.

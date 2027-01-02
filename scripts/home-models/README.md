@@ -14,4 +14,5 @@ node <repo>/scripts/home-models/tiles.js   # -> src/shared/home/img
 - `extract.js` opens each simulator, reads every visible mesh at 0% and 100% explode, and keeps the real offsets.
 - The cantilever's layers start to lift one after another: `cantilever()` in `pack.mjs` gives each part its slider window.
 - `pack.mjs` merges meshes by layer and color, drops hidden triangles and rounds the numbers to 16 bits.
+- `logo.js` draws the two layers of the color-changing homepage logo. It also needs `npm i @fontsource-variable/inter`.
 - Names: nmos, pmos, dnmos, dpmos, diode, inverter, nand, lvdt, thermistor, oxidation, cantilever. `pack.mjs` needs both themes of every name that is in `raw/`.
