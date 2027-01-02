@@ -133,20 +133,23 @@
             <div class="reveal" id="plane-info"><div>
               <div class="stat-card">
                 <div class="stat-head"><span id="plane-title"></span><button type="button" class="scale-note-btn" id="plane-calc-btn" aria-expanded="false" aria-controls="plane-calc" aria-label="How are these numbers calculated?" title="How are these numbers calculated?"><span class="scale-note-icon">ⓘ</span></button></div>
-                <h4 class="stat-sub">In this view</h4>
+                <h4 class="stat-sub">Each atom on the plane</h4>
+                <dl class="nums">
+                  <div><dt><span class="key dangling"></span> Dangling bonds</dt><dd id="plane-dangling"></dd></div>
+                  <div><dt><span class="key flat"></span> Bonds in the plane</dt><dd id="plane-flat"></dd></div>
+                  <div><dt><span class="key back"></span> Bonds down into the crystal</dt><dd id="plane-back"></dd></div>
+                </dl>
+                <h4 class="stat-sub split">In this view</h4>
                 <dl class="nums" aria-live="polite">
                   <div><dt><span class="key inside"></span> Atoms on the plane</dt><dd id="view-atoms"></dd></div>
                   <div><dt><span class="key dangling"></span> Dangling bonds</dt><dd id="view-dangling"></dd></div>
                 </dl>
                 <div class="reveal" id="view-cut-row"><div><dl class="nums more"><div><dt><span class="key ghost"></span> Cut away (faint atoms)</dt><dd id="view-cut"></dd></div></dl></div></div>
                 <div class="reveal" id="view-note"><div><p class="note">(100) is a face of this cell, so nothing in it is cut away.</p></div></div>
-                <h4 class="stat-sub split">Ideal large crystal</h4>
+                <h4 class="stat-sub split">Large crystal, per cm²</h4>
                 <dl class="nums">
-                  <div><dt><span class="key dangling"></span> Dangling bonds per atom</dt><dd id="plane-dangling"></dd></div>
-                  <div><dt><span class="key flat"></span> Bonds in the plane per atom</dt><dd id="plane-flat"></dd></div>
-                  <div><dt><span class="key back"></span> Bonds down into the crystal</dt><dd id="plane-back"></dd></div>
-                  <div><dt>Atoms on the plane (/cm²)</dt><dd id="plane-atoms"></dd></div>
-                  <div><dt>Dangling bonds in all (/cm²)</dt><dd id="plane-total"></dd></div>
+                  <div><dt><span class="key inside"></span> Atoms on the plane</dt><dd id="plane-atoms"></dd></div>
+                  <div><dt><span class="key dangling"></span> Dangling bonds</dt><dd id="plane-total"></dd></div>
                 </dl>
                 <div class="reveal" id="plane-calc-fold"><div><div id="plane-calc"></div></div></div>
               </div>
@@ -165,6 +168,7 @@
             </details>
             <details class="fold"><summary>Why do some corners look unconnected?</summary><p class="note">A corner atom never bonds to a face atom: they are 3.84 Å apart and a bond is 2.35 Å. Each bonds only to atoms in the middle of small cubes. The rods that end in mid-air are half-bonds: the other half belongs to an atom in the next cell. Four of the 8 corners have all their bonds there.</p></details>
             </div></div>
+            <details class="fold"><summary>What am I looking at?</summary><p class="note" id="crystal-about"></p></details>
           </div>
           <div class="only" data-build="xrd">
             <canvas class="graph" id="xrd-canvas" data-h="130"></canvas>

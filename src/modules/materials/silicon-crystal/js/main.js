@@ -23,9 +23,14 @@
 
   var CRYSTAL_TEXT = {
     atom: '<b>One silicon atom has four outer electrons.</b> It shares each one with a neighbour, so it makes four bonds. The 4 neighbours sit at the corners of a regular tetrahedron around it, 109.5° apart. Each bond holds two shared valence electrons.',
-    cell: '<b>Repeat that rule and a cube appears.</b> This cube is the unit cell: copy it side by side and you get the whole crystal. Count only what is inside it.',
-    block: '<b>A supercell: 27 cells side by side.</b> Every atom has exactly four bonds. Rods that end in mid-air are half-bonds that go on past the edge. A real chip is the same pattern, billions of cells wide.',
+    cell: '<b>Repeat that rule and a cube appears.</b>',
+    block: '<b>A supercell: 27 cells side by side.</b>',
     xrd: '<b>How do we know the size of the cell?</b> X-rays bounce off parallel sheets of atoms and add up only at specific angles. Each peak angle gives the sheet spacing d, which directly calculates the cube edge a.'
+  };
+  /* The longer text of the two tabs with a cut, in the "What am I looking at?" card, so that "Cut along" stays in one place. */
+  var CRYSTAL_ABOUT = {
+    cell: 'This cube is the unit cell: copy it side by side and you get the whole crystal. Count only what is inside it.',
+    block: 'Every atom has exactly four bonds. Rods that end in mid-air are half-bonds that go on past the edge. A real chip is the same pattern, billions of cells wide.'
   };
   var CAPTION = { atom: 'Four equal covalent bonds inside a regular tetrahedron', cell: 'One unit cell, a = 5.431 Å', block: '3 × 3 × 3 supercell, 1.6 nm wide' };
   /* How the atoms on one drawn slice add up to whole atoms, and the slice's area. The numbers come from cutCell. */
@@ -95,7 +100,7 @@
       put('legend', cut ? LEGEND.on + LEGEND.dangling + LEGEND.flat + held + (S.full && cut.rest.atoms.length ? LEGEND.ghost : '') + (S.cubes ? LEGEND.grid : '') : (S.build === 'cell' || xrd && S.xrdView === 'cell' ? LEGEND.cell : LEGEND.si) + held + (S.build === 'atom' ? LEGEND.tetra : S.build === 'cell' && S.voids ? LEGEND.voids : '') + (many && S.cubes ? LEGEND.grid : '') + (rays ? LEGEND.ray : ''));
       if (cut) {
         var gone = cut.rest.atoms.length;
-        put('view-atoms', String(cut.count)); put('view-dangling', String(cut.count * cut.dangling)); put('view-cut', String(gone));
+        put('view-atoms', String(cut.count)); put('view-dangling', cut.count + ' × ' + cut.dangling + ' = ' + cut.count * cut.dangling); put('view-cut', String(gone));
         open('view-cut-row', S.full); open('view-note', S.full && !gone);
         put('plane-dangling', String(cut.dangling)); put('plane-flat', String(cut.inPlane)); put('plane-back', String(4 - cut.dangling - cut.inPlane));
         put('plane-atoms', G.sci(cut.density, 2)); put('plane-total', G.sci(cut.density * cut.dangling, 2)); put('plane-why', PLANE_WHY[S.plane]);
@@ -103,7 +108,7 @@
         open('plane-calc-fold', S.calc); $('plane-calc-btn').classList.toggle('active', S.calc); $('plane-calc-btn').setAttribute('aria-expanded', S.calc);
       }
       mark('#build-seg button', 'build', S.build); all('.only', function (d) { d.classList.toggle('active', d.dataset.build.split(' ').indexOf(S.build) >= 0); });
-      put('crystal-text', CRYSTAL_TEXT[S.build]); put('caption', cut ? (S.full ? 'The (' + S.plane + ') cut inside the full ' + (many ? 'supercell' : 'unit cell') : (many ? '3 × 3 × 3 supercell' : 'One unit cell') + ' cut along (' + S.plane + ')') : xrd ? 'X-ray diffraction — ' + (rays ? rays.label + ' planes, d = ' + rays.d.toFixed(2) + ' Å' : S.xray ? 'no peak at this angle' : (S.xrdView === 'cell' ? 'one unit cell, a = 5.431 Å' : '3 × 3 × 3 supercell')) : CAPTION[S.build]);
+      put('crystal-text', CRYSTAL_TEXT[S.build]); if (CRYSTAL_ABOUT[S.build]) put('crystal-about', CRYSTAL_ABOUT[S.build]); put('caption', cut ? (S.full ? 'The (' + S.plane + ') cut inside the full ' + (many ? 'supercell' : 'unit cell') : (many ? '3 × 3 × 3 supercell' : 'One unit cell') + ' cut along (' + S.plane + ')') : xrd ? 'X-ray diffraction — ' + (rays ? rays.label + ' planes, d = ' + rays.d.toFixed(2) + ' Å' : S.xray ? 'no peak at this angle' : (S.xrdView === 'cell' ? 'one unit cell, a = 5.431 Å' : '3 × 3 × 3 supercell')) : CAPTION[S.build]);
       slider('two-theta', S.twoTheta, S.twoTheta.toFixed(2) + '°');
       G.xrd($('xrd-canvas'), S.twoTheta);   // draws nothing while its tab is hidden
       mark('#xrd-chips button', 'hkl', hit ? hit.label : '');

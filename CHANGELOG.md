@@ -2,6 +2,11 @@
 
 Newest first. Each entry says what changed, why, and what not to undo. Add one for every behavior change (see `AGENTS.md`). Hashes are git commits.
 
+## 2027-01-02: Per-atom numbers first, and a steady "Cut along"
+
+- The surface card now starts with what one atom on the plane does (dangling bonds, bonds in the plane, bonds down, always 4 in all). Then come the totals in the view, with the multiplication written out, then the numbers per cm² under their own heading. All values are unchanged.
+- In Unit cell and Supercell, the text under the tabs is one bold line, and the rest moved to a closed "What am I looking at?" card below. "Cut along" no longer moves when you switch between the two.
+
 ## 2027-01-01: Homepage button renamed to Silicon Crystal
 
 - The homepage button "Intrinsic & Extrinsic Silicon" now reads "Silicon Crystal", and the module's browser tab title matches it. It is shorter and uses the word visitors look for.

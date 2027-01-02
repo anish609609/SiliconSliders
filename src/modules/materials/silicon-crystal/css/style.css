@@ -89,6 +89,7 @@ button:focus-visible, a:focus-visible, input:focus-visible { outline:2px solid v
 .stat-card .nums div + div, .stat-card .nums.more div { border-top:1px solid var(--border); }
 .stat-sub { margin:4px 0 0; font-size:10.5px; font-weight:600; letter-spacing:.06em; text-transform:uppercase; color:var(--text-dim); }
 .stat-sub.split { margin-top:4px; padding-top:10px; border-top:1px solid var(--border); }
+#crystal-info > .fold { margin-top:10px; }   /* the sliding blocks above it bring no gap */
 #view-note p { margin:0; padding:6px 0; border-top:1px solid var(--border); }
 .stat-head { min-height:26px; display:flex; align-items:center; justify-content:space-between; font-size:12.5px; font-weight:600; color:var(--text); }
 #plane-calc { border-top:1px solid var(--border); padding:10px 0 8px; font-size:12.5px; line-height:1.5; color:var(--text-dim); }
