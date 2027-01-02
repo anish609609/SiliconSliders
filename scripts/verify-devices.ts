@@ -1697,7 +1697,7 @@ function verifyHomepage(errors: string[]) {
   const read = (f: string) => fs.readFileSync(path.join(ROOT, f), 'utf8');
   const html = read('index.html');
   const css = read('src/shared/css/home.css');
-  const tiles = html.slice(html.indexOf('id="tiles"'), html.indexOf('id="oxide"'));
+  const tiles = html.slice(html.indexOf('id="tiles"'), html.indexOf('id="contribute"'));
   const modules = [
     'materials/silicon-crystal', 'diodes/pn-diode', 'transistors/mosfet/nmos', 'transistors/mosfet/pmos',
     'transistors/mosfet/d-nmos', 'transistors/mosfet/d-pmos', 'transistors/cmos/cmos-inverter',

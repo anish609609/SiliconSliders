@@ -20,7 +20,7 @@ SiliconSliders/
 ├── scripts/verify-silicon.js   # Silicon crystal audit (geometry, physics, carriers, diffusion)
 └── src/
     ├── shared/                 # MAP.md — tokens, materialPalette.js, home, shared viewer
-    │   ├── home/               # README.md — homepage 3D stage, models, tile pictures, oxide color slider
+    │   ├── home/               # README.md — homepage 3D stage, models, tile pictures
     │   ├── icons/              # Bookmark and phone home-screen icons
     │   ├── three/              # layerHighlight.ts (+ .js): userData.layerId highlight engine
     │   └── viewer/             # SiliconViewer, SiliconSelectionHighlight, SiliconAutoRotate

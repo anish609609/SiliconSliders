@@ -7,8 +7,8 @@
 - `materialPalette.js` -> Single source of truth for dark/light doping, dielectric, metal, carrier colors, and canonical material finishes (`MATERIAL_PALETTE`, `MATERIAL_PROPERTIES`).
 - `css/design-tokens.css` -> Global EDA CSS variables, typography (`IBM Plex Mono`, `Inter`), and glassmorphic surface tokens.
 - `css/guided-tour.css` -> 4-panel dim backdrop, non-blocking spotlight cutout, tab-pulse animation, parameter-correspondence table styles (`.ss-tour-corr-list`), glassmorphic popover, and topbar `? Tour` button styles.
-- `css/home.css` -> Homepage only: device palettes (`html[data-device][data-theme]` sets `--bg`, `--ink`, `--accent`, `--glow`), hero, sliders (`.range`), simulator tiles (`.tile`, `.t-*` colors), oxide section, contribute and footer (`.foot-*`).
-- `home/` -> Homepage 3D stage, hero controls, oxide color slider, generated models and pictures. See `home/README.md`.
+- `css/home.css` -> Homepage only: device palettes (`html[data-device][data-theme]` sets `--bg`, `--ink`, `--accent`, `--glow`), hero, sliders (`.range`), simulator tiles (`.tile`, `.t-*` colors), contribute and footer (`.foot-*`).
+- `home/` -> Homepage 3D stage, hero controls, generated models and pictures. See `home/README.md`.
 - `icons/icon-192.png` -> Round Instagram logo (blue steel, 14, 28.085, Si, Sliders) for bookmarks and Android home screens.
 - `icons/apple-touch-icon.png` -> 180 px version for iPhone and iPad home screens. Square on purpose, because iOS rounds the corners. The homepage top bar uses it too, with corners rounded by `.brand-logo` in `css/home.css`. The tab icon itself is `favicon.ico` in the repo root.
 - `js/guided-tour.js` -> `SiliconGuidedTour` zero-build interactive spotlight onboarding engine (6-step CAD default + `SILICON_TOUR_CONFIG` override with `descriptionHtml`, `peekContainerSelector`, `readySelector`, `onStop`, async React frame retry, and `localStorage` persistence).

@@ -2,12 +2,19 @@
 
 Newest first. Each entry says what changed, why, and what not to undo. Add one for every behavior change (see `AGENTS.md`). Hashes are git commits.
 
+## 2027-01-02: Homepage: readable name, real LVDT take-apart, no furnace section
+
+- The model now covers at most the bottom quarter of the big name, for all five devices, however it is turned or taken apart. The stage starts lower, the scene keeps the model inside it, and the tilt stops at 45 degrees. Before, a chip seen from above hid letters. Don't raise `.hero-stage` or the tilt limit.
+- The LVDT picture shows it assembled. It was drawn 17% taken apart, so its parts looked disconnected.
+- "Take it apart" for the LVDT follows the real build: core and rod slide out as one piece, then the upper part of the housing lifts off. Coils, tube, wires, connector and the lower housing stay together. Before, the connector ended up inside the blue coil. The LVDT simulator itself is unchanged.
+- Removed the furnace section (wafer color slider), its "Try a slider" menu link and `src/shared/home/oxide.js`, at the owner's request. The oxidation lab is still one of the tiles.
+
 ## 2027-01-02: New homepage
 
 - The top of the homepage is now a 3D model in front of the name, with five devices to pick from, a slider that takes the device apart (or grows the crystal), and drag to turn. The models are copies of the simulators' own geometry and keep Blue = P-type, Green = N-type.
 - Each device brings its own color palette for the whole page, from the owner's saved palettes, with a dark and a light pair. The old four-card grid and its emerald / cyan / purple / gold accents are gone from the homepage only.
 - The simulators are 12 picture tiles with a filter. All 11 links are the same pages as before; MEMS Cantilever is marked "In the works".
-- New working slider: steam oxidation time and temperature change the color of a wafer. Thickness comes from the oxidation module's solver, so a change there shows here too.
+- (Removed later the same day, see above.) New working slider: steam oxidation time and temperature change the color of a wafer. Thickness comes from the oxidation module's solver, so a change there shows here too.
 - "Contribute" is now three clear choices (build, fix, suggest), and the footer says what each link is for. The full contact address stays visible. "All rights reserved" became "Open source, Apache 2.0", which is what `LICENSE` says.
 - `scripts/verify-devices.ts` now checks the new homepage (tiles, files, palettes, address) in place of the old card colors.
 - After a simulator's 3D geometry changes, make its homepage model again: `scripts/home-models/README.md`.

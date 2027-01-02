@@ -38,7 +38,7 @@
   function load(id, done) {
     if (id === 'crystal' || (window.SSHomeModels && window.SSHomeModels[id])) return done();
     var s = document.createElement('script');
-    s.src = 'src/shared/home/models/' + id + '.js?v=1';
+    s.src = 'src/shared/home/models/' + id + '.js?v=2';
     s.onload = done;
     document.head.appendChild(s);
   }
@@ -58,7 +58,7 @@
       $('hero-range-name').textContent = id === 'crystal' ? 'Grow the crystal' : 'Take it apart';
       stage.setAttribute('aria-label', '3D model of ' + LABEL[id] + '. Drag, or use the arrow keys, to turn it.');
       if (view) { view.show(id); accent(); }
-      else poster.src = 'src/shared/home/img/' + id + '.webp';
+      else poster.src = 'src/shared/home/img/' + id + '.webp?v=2';
       paint();
     });
   }

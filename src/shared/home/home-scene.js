@@ -12,15 +12,19 @@
 
   var RAD = Math.PI / 180;
 
+  /* The model may be seen from level to 45 degrees above. Higher, a flat chip stands up like a card. */
+  var LOW = 0, HIGH = 45 * RAD;
+  function tilt(p) { return Math.max(LOW, Math.min(HIGH, p)); }
+
   /* spread: share of the simulator's own 100% explode that the homepage slider uses.
-     yaw / pitch: opening view in degrees. */
+     yaw / pitch: opening view in degrees. The LVDT brings its own two-step moves (part.t), so 1. */
   var VIEWS = {
-    crystal:    { yaw: -24, pitch: 13, zoom: 1 },
-    diode:      { yaw: -36, pitch: 24, zoom: 1, spread: 0.52 },
-    nmos:       { yaw: -38, pitch: 24, zoom: 1, spread: 0.36 },
-    inverter:   { yaw: -38, pitch: 27, zoom: 1, spread: 0.3 },
-    lvdt:       { yaw: -28, pitch: 20, zoom: 1, spread: 0.62 },
-    fallback:   { yaw: -36, pitch: 24, zoom: 1, spread: 0.36 }
+    crystal:    { yaw: -24, pitch: 13 },
+    diode:      { yaw: -36, pitch: 24, spread: 0.52 },
+    nmos:       { yaw: -38, pitch: 24, spread: 0.36 },
+    inverter:   { yaw: -38, pitch: 27, spread: 0.3 },
+    lvdt:       { yaw: -28, pitch: 20, spread: 1 },
+    fallback:   { yaw: -36, pitch: 24, spread: 0.36 }
   };
 
   /* ---------- a small studio for reflections ---------- */
@@ -40,6 +44,21 @@
     var pm = new THREE.PMREMGenerator(renderer), t = pm.fromScene(s, 0.03).texture;
     pm.dispose();
     return t;
+  }
+
+  /* The outermost points of a shape in 98 directions: enough to know where its outline lands on screen. */
+  function rimPoints(pos) {
+    var out = [], seen = {}, x, y, z, i;
+    for (x = -2; x < 3; x++) for (y = -2; y < 3; y++) for (z = -2; z < 3; z++) {
+      if (Math.max(Math.abs(x), Math.abs(y), Math.abs(z)) < 2) continue;
+      var best = -1e9, at = 0;
+      for (i = 0; i < pos.length; i += 3) {
+        var d = pos[i] * x + pos[i + 1] * y + pos[i + 2] * z;
+        if (d > best) { best = d; at = i; }
+      }
+      if (!seen[at]) { seen[at] = 1; out.push(pos[at], pos[at + 1], pos[at + 2]); }
+    }
+    return out;
   }
 
   /* ---------- devices exported from the simulators ---------- */
@@ -66,14 +85,18 @@
       if (glass) mesh.renderOrder = 10 + order;
       mesh.userData.layerId = p.id;
       group.add(mesh);
-      parts.push({ mesh: mesh, box: g.boundingBox, d: p.d, c: p.c, c2: p.c2 });
+      parts.push({ mesh: mesh, box: g.boundingBox, d: p.d, t: p.t || [0, 1], rim: rimPoints(pos), c: p.c, c2: p.c2 });
     });
     var spread = (VIEWS[id] || VIEWS.fallback).spread || 0.4;
+    function shift(p, f) {                          // how far part p has moved at slider f
+      var k = Math.max(0, Math.min(1, (f - p.t[0]) / (p.t[1] - p.t[0]))) * spread;
+      return [p.d[0] * k, p.d[1] * k, p.d[2] * k];
+    }
     return {
       group: group,
       amount: function (f) {
         parts.forEach(function (p) {
-          p.mesh.position.set(p.d[0], p.d[1], p.d[2]).multiplyScalar(f * spread);
+          p.mesh.position.fromArray(shift(p, f));
         });
       },
       theme: function (light) {
@@ -81,10 +104,14 @@
       },
       bounds: function (f) {
         var b = new THREE.Box3();
-        parts.forEach(function (p) {
-          b.union(p.box.clone().translate(new THREE.Vector3(p.d[0], p.d[1], p.d[2]).multiplyScalar(f * spread)));
-        });
+        parts.forEach(function (p) { b.union(p.box.clone().translate(new THREE.Vector3().fromArray(shift(p, f)))); });
         return b;
+      },
+      outline: function (f, each) {
+        parts.forEach(function (p) {
+          var s = shift(p, f), r = p.rim;
+          for (var i = 0; i < r.length; i += 3) each(r[i] + s[0], r[i + 1] + s[1], r[i + 2] + s[2], 0);
+        });
       }
     };
   }
@@ -148,7 +175,9 @@
       bounds: function (f) {
         var r = Math.min(0.75, Math.max(0.3, reach(f) * 0.8)) + 0.1;
         return new THREE.Box3(new THREE.Vector3(-r, -r, -r), new THREE.Vector3(r, r, r));
-      }
+      },
+      outline: function (f, each) { atoms.forEach(function (a) { var k = Math.min(1, a.s * 2); each(a.v.x * k, a.v.y * k, a.v.z * k, 0.098 * k); }); },
+      room: function (f) { var b = this.bounds(f); return (b.max.x - b.min.x) * 1.25; }   // five atoms stay small, so there is something to grow
     };
   }
 
@@ -177,28 +206,44 @@
       wake();
     }
 
-    var eye = new THREE.Vector3(), v3 = new THREE.Vector3(), R = new THREE.Vector3(), U = new THREE.Vector3(), N = new THREE.Vector3();
-    /* Places the camera so the device fills the stage at every slider position. */
+    var eye = new THREE.Vector3(), v3 = new THREE.Vector3(), R = new THREE.Vector3(), U = new THREE.Vector3();
+    /* Where the model's outline lands, as slopes from the camera axis: [left, right, bottom, top]. */
+    function seen(model, mid, dist) {
+      var e = [1e9, -1e9, 1e9, -1e9];
+      model.outline(s.f, function (x, y, z, r) {
+        v3.set(x, y, z).sub(mid);
+        var d = Math.max(dist * .05, dist - v3.dot(eye) - r), a = v3.dot(R), b = v3.dot(U);
+        e[0] = Math.min(e[0], (a - r) / d); e[1] = Math.max(e[1], (a + r) / d);
+        e[2] = Math.min(e[2], (b - r) / d); e[3] = Math.max(e[3], (b + r) / d);
+      });
+      return e;
+    }
+    /* Places the camera so the device fills the stage and never leaves it, whatever the turn, tilt or
+       slider position. The stage starts at the bottom quarter of the name (home.css), so the model
+       can touch only that much of the letters. */
     function frameDevice(model, yaw, pitch) {
       var b = model.bounds(s.f), mid = b.getCenter(new THREE.Vector3());
-      var ty = view.yaw * RAD, tp = view.pitch * RAD;   // size from the opening view, so turning never zooms
-      N.set(Math.sin(ty) * Math.cos(tp), Math.sin(tp), Math.cos(ty) * Math.cos(tp));
-      R.set(Math.cos(ty), 0, -Math.sin(ty)); U.crossVectors(N, R);
-      var hw = 0, hh = 0;
-      for (var i = 0; i < 8; i++) {
-        v3.set(i & 1 ? b.max.x : b.min.x, i & 2 ? b.max.y : b.min.y, i & 4 ? b.max.z : b.min.z).sub(mid);
-        hw = Math.max(hw, Math.abs(v3.dot(R))); hh = Math.max(hh, Math.abs(v3.dot(U)));
+      var t = Math.tan(camera.fov * RAD / 2), tall = 2 * t * rect.h / H, wide = 2 * t * rect.w / H, i, e;
+      function look(y, p) {
+        eye.set(Math.sin(y) * Math.cos(p), Math.sin(p), Math.cos(y) * Math.cos(p));
+        R.set(Math.cos(y), 0, -Math.sin(y)); U.crossVectors(eye, R);
       }
-      var t = Math.tan(camera.fov * RAD / 2);
-      var dist = Math.max(hh / (t * rect.h / H), hw / (t * rect.w / H)) * 1.1 / view.zoom;
-      eye.set(Math.sin(yaw) * Math.cos(pitch), Math.sin(pitch), Math.cos(yaw) * Math.cos(pitch));
+      function need(d) { var q = seen(model, mid, d); return Math.max((q[3] - q[2]) / tall, (q[1] - q[0]) / wide) * (opts.pad || 1.015); }
+      /* Size comes from the opening view, so turning does not zoom; after that it only shrinks, when a turn needs more room. */
+      var dist = b.getSize(v3).length() / Math.min(tall, wide);
+      look(view.yaw * RAD, view.pitch * RAD);
+      for (i = 0; i < 5; i++) dist *= need(dist);
+      if (model.room) dist = Math.max(dist, model.room(s.f) / Math.min(tall, wide));
+      look(yaw, pitch);
+      for (i = 0; i < 6; i++) { var k = need(dist); if (k <= 1) break; dist *= k; }
+      e = seen(model, mid, dist);
+      var px = H / (2 * t);                             // slope to pixels
       camera.near = dist * 0.05; camera.far = dist * 6;
       camera.position.copy(mid).addScaledVector(eye, dist);
       camera.lookAt(mid);
       camera.aspect = W / H;
-      var ox = W / 2 - (rect.x + rect.w / 2) - s.slide * W, oy = H / 2 - (rect.y + rect.h / 2);
+      var ox = W / 2 - (rect.x + rect.w / 2) - s.slide * W + (e[0] + e[1]) / 2 * px, oy = H / 2 - (rect.y + rect.h / 2) - (e[2] + e[3]) / 2 * px;
       camera.setViewOffset(W, H, ox, oy, W, H);
-      R.set(Math.cos(yaw), 0, -Math.sin(yaw));
       key.position.copy(mid).addScaledVector(R, -dist * .5).addScaledVector(eye, dist * .6); key.position.y += dist * .9;
       rim.position.copy(mid).addScaledVector(R, dist * .8).addScaledVector(eye, -dist * .7); rim.position.y += dist * .3;
       key.target.position.copy(mid); rim.target.position.copy(mid);
@@ -226,7 +271,7 @@
       s.px = ease(s.px, s.tpx, k * .5); s.py = ease(s.py, s.tpy, k * .5);
       var shown = old || cur;
       var busy = shown.model.amount(s.f, calm);
-      frameDevice(shown.model, s.yaw + s.px, Math.max(-.2, Math.min(1.45, s.pitch + s.py)));
+      frameDevice(shown.model, s.yaw + s.px, tilt(s.pitch + s.py));
       renderer.render(scene, camera);
       if (busy || old || s.slide || s.f !== s.tf || s.yaw !== s.tyaw || s.pitch !== s.tpitch || s.px !== s.tpx || s.py !== s.tpy) wake();
       else last = 0;
@@ -262,7 +307,7 @@
       hero.addEventListener('pointermove', function (e) {
         if (!drag) return;
         s.tyaw = drag.yaw - (e.clientX - drag.x) * 0.0085;
-        if (e.pointerType !== 'touch') s.tpitch = Math.max(-.1, Math.min(1.4, drag.pitch + (e.clientY - drag.y) * 0.006));
+        if (e.pointerType !== 'touch') s.tpitch = tilt(drag.pitch + (e.clientY - drag.y) * 0.006);
         wake();
       });
       ['pointerup', 'pointercancel'].forEach(function (n) {
@@ -279,7 +324,7 @@
     return {
       show: show,
       setAmount: function (f, now) { s.tf = f; if (now && !old) s.f = f; wake(); },
-      turn: function (dx, dy) { s.tyaw += dx; s.tpitch = Math.max(-.1, Math.min(1.4, s.tpitch + (dy || 0))); wake(); },
+      turn: function (dx, dy) { s.tyaw += dx; s.tpitch = tilt(s.tpitch + (dy || 0)); wake(); },
       setTheme: function (isLight) {
         light = isLight; renderer.toneMappingExposure = light ? 1.05 : 1.2;
         if (old) old.model.theme(light); if (cur) cur.model.theme(light); wake();
@@ -288,7 +333,7 @@
       lean: function (x, y) { if (calm) return; s.tpx = x * .09; s.tpy = y * .05; wake(); },
       count: function (f) { return cur && cur.model.count ? cur.model.count(f) : 0; },
       measure: measure,
-      renderNow: function (yaw, pitch, f) { s.slide = 0; s.px = s.py = 0; s.yaw = s.tyaw = yaw * RAD; s.pitch = s.tpitch = pitch * RAD; view = { yaw: yaw, pitch: pitch, zoom: 1 }; s.f = s.tf = f; cur.model.amount(f, true); frameDevice(cur.model, s.yaw, s.pitch); renderer.render(scene, camera); }
+      renderNow: function (yaw, pitch, f) { s.slide = 0; s.px = s.py = 0; s.yaw = s.tyaw = yaw * RAD; s.pitch = s.tpitch = pitch * RAD; view = { yaw: yaw, pitch: pitch }; s.f = s.tf = f; cur.model.amount(f, true); frameDevice(cur.model, s.yaw, s.pitch); renderer.render(scene, camera); }
     };
   }
 

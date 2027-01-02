@@ -30,7 +30,7 @@
   </script>
 
   <link rel="stylesheet" href="src/shared/css/design-tokens.css?v=4" />
-  <link rel="stylesheet" href="src/shared/css/home.css?v=9" />
+  <link rel="stylesheet" href="src/shared/css/home.css?v=10" />
   <script type="text/javascript">
       (function(c,l,a,r,i,t,y){
           c[a]=c[a]||function(){(c[a].q=c[a].q||[]).push(arguments)};
@@ -51,7 +51,6 @@
       </a>
       <nav class="site-nav" aria-label="Main">
         <a href="#simulators">Simulators</a>
-        <a href="#oxide">Try a slider</a>
         <a href="#contribute">Contribute</a>
       </nav>
       <button id="btn-theme-toggle" class="theme-toggle-btn" aria-label="Toggle theme" title="Toggle Light / Dark Mode">
@@ -92,7 +91,7 @@
           <button type="button" class="pick" data-device="diode" data-href="src/modules/diodes/pn-diode/index.html" aria-pressed="false"><img src="src/shared/home/img/diode.webp" alt="" width="640" height="560" /><span>PN Diode</span></button>
           <button type="button" class="pick" data-device="nmos" data-href="src/modules/transistors/mosfet/nmos/index.html" aria-pressed="true"><img src="src/shared/home/img/nmos.webp" alt="" width="640" height="560" /><span>NMOS</span></button>
           <button type="button" class="pick" data-device="inverter" data-href="src/modules/transistors/cmos/cmos-inverter/index.html" aria-pressed="false"><img src="src/shared/home/img/inverter.webp" alt="" width="640" height="560" /><span>Inverter</span></button>
-          <button type="button" class="pick" data-device="lvdt" data-href="src/modules/transducers/lvdt/index.html" aria-pressed="false"><img src="src/shared/home/img/lvdt.webp" alt="" width="640" height="560" /><span>LVDT</span></button>
+          <button type="button" class="pick" data-device="lvdt" data-href="src/modules/transducers/lvdt/index.html" aria-pressed="false"><img src="src/shared/home/img/lvdt.webp?v=2" alt="" width="640" height="560" /><span>LVDT</span></button>
         </div>
         <div class="hero-slide">
           <div class="slide-head"><label for="hero-range" id="hero-range-name">Take it apart</label><output for="hero-range" id="hero-range-out">0%</output></div>
@@ -170,7 +169,7 @@
           <svg class="tile-go" viewBox="0 0 24 24" aria-hidden="true"><path d="M5 12h14M13 6l6 6-6 6"/></svg>
         </a></li>
         <li data-group="sensors"><a class="tile t-lilac" href="src/modules/transducers/lvdt/index.html">
-          <span class="tile-art"><img src="src/shared/home/img/lvdt.webp" alt="" width="640" height="560" loading="lazy" decoding="async" /></span>
+          <span class="tile-art"><img src="src/shared/home/img/lvdt.webp?v=2" alt="" width="640" height="560" loading="lazy" decoding="async" /></span>
           <span class="tile-name">LVDT</span>
           <span class="tile-note">Position, read by three coils</span>
           <svg class="tile-go" viewBox="0 0 24 24" aria-hidden="true"><path d="M5 12h14M13 6l6 6-6 6"/></svg>
@@ -188,28 +187,6 @@
           <span class="tile-soon-tag">In the works</span>
         </div></li>
         </ul>
-      </div>
-    </section>
-
-    <!-- A working slider: wet oxidation, solved by the oxidation module's own physics.js -->
-    <section class="oxide" id="oxide">
-      <div class="wrap oxide-inner">
-        <div class="oxide-text">
-          <h2>Slide the furnace, watch the wafer change color</h2>
-          <p>Steam turns the surface of hot silicon into clear glass. The glass has no color of its own. Its thickness decides which colors of light cancel out, so 40 nanometres more can turn blue into green.</p>
-          <p class="equation" aria-label="Deal-Grove equation: x squared plus A x equals B times t plus tau"><i>x</i><sup>2</sup> + <i>A</i><i>x</i> = <i>B</i>(<i>t</i> + <i>τ</i>)</p>
-          <div class="slide-head"><label for="ox-time">Time in steam, <i>t</i></label><output for="ox-time" id="ox-time-out">45 min</output></div>
-          <input type="range" class="range" id="ox-time" min="5" max="120" value="45" />
-          <div class="slide-head"><label for="ox-temp">Temperature</label><output for="ox-temp" id="ox-temp-out">1000 °C</output></div>
-          <input type="range" class="range" id="ox-temp" min="900" max="1100" step="5" value="1000" />
-          <a class="btn" href="src/modules/processes/oxidation/index.html"><span>Open the oxidation lab</span><svg class="arrow" viewBox="0 0 24 24" aria-hidden="true"><path d="M5 12h14M13 6l6 6-6 6"/></svg></a>
-        </div>
-        <div class="oxide-show">
-          <div class="wafer" id="wafer" aria-hidden="true"></div>
-          <p class="oxide-read"><output id="ox-nm" for="ox-time ox-temp">0</output><span>nm of oxide</span></p>
-          <div class="scale" aria-hidden="true"><canvas id="ox-scale" width="950" height="1"></canvas><span class="scale-mark" id="ox-mark"></span></div>
-          <p class="oxide-note">Oxide color chart, 0 to 950 nm. Color from thin-film interference, seen straight on and brightened for the screen.</p>
-        </div>
       </div>
     </section>
 
@@ -271,11 +248,9 @@
   </footer>
 
   <script src="src/shared/js/home.js?v=4"></script>
-  <script defer src="src/modules/processes/oxidation/js/physics.js"></script>
-  <script defer src="src/shared/home/oxide.js?v=1"></script>
   <script defer src="https://cdnjs.cloudflare.com/ajax/libs/three.js/r128/three.min.js"></script>
   <script defer src="src/shared/home/models/nmos.js?v=1"></script>
-  <script defer src="src/shared/home/home-scene.js?v=1"></script>
-  <script defer src="src/shared/home/hero.js?v=1"></script>
+  <script defer src="src/shared/home/home-scene.js?v=2"></script>
+  <script defer src="src/shared/home/hero.js?v=2"></script>
 </body>
 </html>

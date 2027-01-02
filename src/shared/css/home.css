@@ -52,15 +52,17 @@ a:hover > .arrow, a:hover .arrow { transform: translateX(4px); }
 .theme-toggle-btn:hover { background: color-mix(in srgb, var(--ink) 12%, transparent); }
 .theme-toggle-icon { width: 18px; height: 18px; }
 
-/* ---------- Hero ---------- */
-.hero { position: relative; height: calc(100svh - 64px); min-height: 600px; max-height: 1080px; overflow: hidden; isolation: isolate; }
-.hero-name { position: absolute; z-index: 0; inset: 0 0 auto; text-align: center; white-space: nowrap; text-transform: uppercase; font-weight: 900; font-stretch: 62%; letter-spacing: -.012em; line-height: .8; font-size: min(15.9vw, 44svh); padding-top: .07em; color: var(--ink); }
+/* ---------- Hero ----------
+   --name is the letter size. Capitals end .81em below the top of the hero and are .71em tall, so a stage that
+   starts at .64em covers the bottom quarter of the letters at most. home-scene.js keeps the model inside it. */
+.hero { --name: min(15.9vw, 44svh); position: relative; height: calc(100svh - 64px); min-height: 600px; max-height: 1080px; overflow: hidden; isolation: isolate; }
+.hero-name { position: absolute; z-index: 0; inset: 0 0 auto; text-align: center; white-space: nowrap; text-transform: uppercase; font-weight: 900; font-stretch: 62%; letter-spacing: -.012em; line-height: .8; font-size: var(--name); padding-top: .07em; color: var(--ink); }
 .hero-glow { position: absolute; z-index: -1; left: 50%; top: 50%; width: min(1100px, 150vw, 100svh); aspect-ratio: 1; transform: translate(-50%, -46%); background: radial-gradient(closest-side, color-mix(in srgb, var(--glow) 62%, transparent), transparent); }
 .hero-canvas { position: absolute; z-index: 1; inset: 0; width: 100%; height: 100%; opacity: 0; pointer-events: none; transition: opacity 300ms ease; }
 .has-3d .hero-canvas { opacity: 1; }
-.hero-stage { position: absolute; z-index: 2; left: 50%; transform: translateX(-50%); top: 4%; bottom: 158px; width: min(1000px, 92vw); cursor: grab; touch-action: pan-y; }
+.hero-stage { position: absolute; z-index: 2; left: 50%; transform: translateX(-50%); top: calc(var(--name) * .65); bottom: 158px; width: min(1180px, 92vw); cursor: grab; touch-action: pan-y; }
 .hero-stage.is-turning { cursor: grabbing; }
-.hero-poster { position: absolute; z-index: 1; left: 50%; top: 52%; transform: translate(-50%, -50%); height: 62%; width: auto; max-width: 92vw; object-fit: contain; }
+.hero-poster { position: absolute; z-index: 1; left: 50%; top: calc(var(--name) * .65); transform: translateX(-50%); height: calc(100% - var(--name) * .65 - 158px); width: auto; max-width: 92vw; object-fit: contain; }
 .has-3d .hero-poster { display: none; }
 .hero-foot { position: absolute; z-index: 3; left: 50%; bottom: 0; transform: translateX(-50%); display: grid; grid-template-columns: minmax(0, 1fr) auto minmax(0, 1fr); align-items: end; gap: 32px; padding-bottom: 28px; pointer-events: none; }
 .hero-foot > * > * { pointer-events: auto; }
@@ -121,25 +123,6 @@ a.tile:hover .tile-go { transform: translateX(4px); }
 .t-orange { --t: #ff7f50; --i: #1b1012; }
 .t-slate  { --t: #6b587c; --i: #ffffff; }
 
-/* ---------- Oxide slider ---------- */
-.oxide { background: #fdfbd4; color: #050505; --ink: #050505; --accent: #ff4d00; --bg: #fdfbd4; overflow: hidden; }   /* VoyageCo */
-.oxide-inner { display: grid; grid-template-columns: minmax(0, 5fr) minmax(0, 6fr); gap: clamp(32px, 6vw, 110px); align-items: center; padding-block: clamp(56px, 7vw, 110px); }
-.oxide h2 { font-size: clamp(34px, 4.1vw, 62px); margin-bottom: 20px; }
-.oxide-text > p { max-width: 34em; font-size: 17px; }
-.oxide-text .equation { font-family: 'Cambria Math', Cambria, 'Times New Roman', serif; font-size: 32px; margin: 20px 0 22px; }
-.oxide-text .btn { margin-top: 18px; }
-.wafer { --w0: #888; --w1: #888; --w2: #888; width: min(100%, 560px); aspect-ratio: 1; margin: 0 auto; border-radius: 50%;
-  background:
-    linear-gradient(118deg, rgba(255,255,255,0) 30%, rgba(255,255,255,.5) 44%, rgba(255,255,255,.08) 52%, rgba(255,255,255,0) 64%),
-    radial-gradient(closest-side, var(--w0) 62%, var(--w1) 82%, var(--w2) 97.4%, #8d949c 97.8%, #c9cfd6 100%);
-  -webkit-clip-path: polygon(0 0, 100% 0, 100% 100%, 66% 100%, 66% 97.2%, 34% 97.2%, 34% 100%, 0 100%); clip-path: polygon(0 0, 100% 0, 100% 100%, 66% 100%, 66% 97.2%, 34% 97.2%, 34% 100%, 0 100%); }
-.oxide-read { display: flex; align-items: baseline; justify-content: center; gap: 12px; margin: 18px 0 10px; font-weight: 600; }
-.oxide-read output { font-family: 'Archivo', sans-serif; font-stretch: 78%; font-weight: 800; font-size: clamp(48px, 5vw, 76px); line-height: 1; font-variant-numeric: tabular-nums; min-width: 2.6ch; text-align: right; }
-.scale { position: relative; height: 34px; }
-.scale canvas { display: block; width: 100%; height: 100%; }
-.scale-mark { position: absolute; top: -7px; bottom: -7px; width: 4px; margin-left: -2px; background: #050505; }
-.oxide-note { font-size: 14px; margin-top: 16px; }
-
 /* ---------- Contribute ---------- */
 .join { background: var(--accent); color: var(--on-accent); padding: clamp(56px, 7vw, 110px) 0; }
 .join h2 { font-size: clamp(40px, 7vw, 112px); max-width: 12em; margin-bottom: clamp(32px, 4vw, 64px); }
@@ -174,12 +157,12 @@ a.tile:hover .tile-go { transform: translateX(4px); }
   .hero-foot { grid-template-columns: minmax(0, 1fr) minmax(0, 320px); gap: 14px 32px; }
   .picks { grid-column: 1 / -1; grid-row: 1; justify-content: center; }
   .hero-stage { bottom: 262px; }
+  .hero-poster { height: calc(100% - var(--name) * .65 - 262px); }
   .tiles { grid-template-columns: repeat(3, minmax(0, 1fr)); }
 }
 @media (max-width: 860px) {
   .tiles { grid-template-columns: repeat(2, minmax(0, 1fr)); }
-  .oxide-inner, .foot-top { grid-template-columns: minmax(0, 1fr); }
-  .wafer { width: min(76%, 420px); }
+  .foot-top { grid-template-columns: minmax(0, 1fr); }
   .ways { grid-template-columns: minmax(0, 1fr); gap: 20px; }
 }
 @media (max-width: 640px) {
@@ -189,8 +172,8 @@ a.tile:hover .tile-go { transform: translateX(4px); }
   .brand-title { font-size: 16px; }
   .site-nav a { display: none; }
   .site-nav a:first-child { display: block; padding: 10px 8px; }
-  .hero { height: calc(100svh - 56px); min-height: 620px; max-height: 860px; }
-  .hero-name { font-size: min(31.6vw, 21svh); line-height: .8; }
+  .hero { --name: min(31.6vw, 15svh); height: calc(100svh - 56px); min-height: 620px; max-height: 860px; }
+  .hero-name { line-height: .8; }
   .hero-name span { display: block; }
   .hero-foot { grid-template-columns: minmax(0, 1fr); gap: 8px; padding-bottom: 16px; }
   .picks { grid-row: auto; grid-column: auto; gap: 0; }
@@ -202,7 +185,8 @@ a.tile:hover .tile-go { transform: translateX(4px); }
   .hero-say { order: 3; }
   .hero-say p { font-size: 16px; margin: 6px 0 10px; max-width: none; }
   .hero-say .btn { width: 100%; }
-  .hero-stage { top: 21%; bottom: 296px; width: 96vw; }
+  .hero-stage { top: calc(var(--name) * 1.45); bottom: 296px; width: 96vw; }
+  .hero-poster { top: calc(var(--name) * 1.45); height: calc(100% - var(--name) * 1.45 - 296px); }
   .tiles { gap: 8px; }
   .tile { padding: 12px 14px 14px; }
   .tile-name { font-size: 19px; padding-right: 0; }

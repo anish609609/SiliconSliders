@@ -65,7 +65,7 @@ SiliconSliders/
 │   │   ├── css/
 │   │   │   ├── design-tokens.css        # EDA color tokens, typography & glassmorphism
 │   │   │   └── home.css                 # Homepage styles and device color palettes
-│   │   ├── home/                        # Homepage 3D stage, models, tile pictures & oxide slider
+│   │   ├── home/                        # Homepage 3D stage, models, tile pictures
 │   │   └── js/
 │   │   │   ├── home.js                  # Homepage light / dark theme
 │   │   │   └── physics-pdf.js           # Shared zero-dependency PDF 1.4 Physics Spec generator
