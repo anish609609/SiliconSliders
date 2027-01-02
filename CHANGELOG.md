@@ -2,6 +2,12 @@
 
 Newest first. Each entry says what changed, why, and what not to undo. Add one for every behavior change (see `AGENTS.md`). Hashes are git commits.
 
+## 2027-01-02: Contact email in the homepage footer
+
+- The homepage footer now shows `anish@siliconsliders.com` with an envelope icon, first in the row of links. Clicking it opens the visitor's email app. At 640 px and below it has its own line above the other links.
+- Keep the full address visible. A "Contact" label would do nothing for visitors without an email app, while a visible address can be copied.
+- The copyright year is now 2027. Module pages are unchanged.
+
 ## 2027-01-02: Per-atom numbers first, and a steady "Cut along"
 
 - The surface card now starts with what one atom on the plane does (dangling bonds, bonds in the plane, bonds down, always 4 in all). Then come the totals in the view, with the multiplication written out, then the numbers per cm² under their own heading. All values are unchanged.

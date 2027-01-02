@@ -896,6 +896,16 @@
     align-items: flex-start;
     gap: 12px;
   }
+  .footer-nav {
+    display: grid;
+    grid-template-columns: repeat(3, auto);
+    gap: 0 20px;
+  }
+  /* The full address is too long to share a row with the other links */
+  .footer-email {
+    grid-column: 1 / -1;
+    justify-self: start;
+  }
   .contribute-cta {
     margin-top: 36px;
     padding: 0 8px;
