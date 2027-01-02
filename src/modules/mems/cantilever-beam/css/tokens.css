@@ -1,0 +1,68 @@
+/* tokens.css - Every color and font of this page, for the dark and the light theme. Change colors here.
+   The --c-... colors are also used for the 3D parts. Blue = P-type silicon, amber = electrons. */
+
+:root, :root[data-theme="dark"] {
+  --bg: #0b0e13;
+  --panel: #11151c;
+  --panel-2: #161b24;
+  --border: #232b38;
+  --border-soft: #1a2029;
+  --text: #d7dee8;
+  --text-dim: #7d8ba0;
+  --text-faint: #4d5a6c;
+  --accent: #5fd9c4;
+  --accent-dim: #2c5a52;
+  --highlight: #ff2fb0;
+  --highlight-dim: #5c1846;
+  --warn: #e6a23c;
+  --danger: #e35d5d;
+  --mono: 'IBM Plex Mono', ui-monospace, monospace;
+  --sans: 'Inter', -apple-system, sans-serif;
+
+  --c-package: #334155;
+  --c-substrate: #1E3A5F;
+  --c-device: #3B82F6;
+  --c-oxide: #67E8F9;
+  --c-metal: #94A3B8;
+  --c-piezo: #a855f7;
+  --c-gold: #d9a520;
+  --c-load: #be5a6b;
+  --c-electron: #F59E0B;
+
+  --label-blue: #7cb3ff;
+  --label-violet: #c99bff;
+  --label-gold: #f0c75e;
+  --label-rose: #f59aa8;
+}
+
+:root[data-theme="light"] {
+  --bg: #f4f6f8;
+  --panel: #ffffff;
+  --panel-2: #f1f5f9;
+  --border: #cbd5e1;
+  --border-soft: #e2e8f0;
+  --text: #0f172a;
+  --text-dim: #334155;
+  --text-faint: #64748b;
+  --accent: #0d9488;
+  --accent-dim: #ccfbf1;
+  --highlight: #db2777;
+  --highlight-dim: #fce7f3;
+  --warn: #b45309;
+  --danger: #dc2626;
+
+  --c-package: #94a3b8;
+  --c-substrate: #7BA7E1;
+  --c-device: #2563EB;
+  --c-oxide: #0891B2;
+  --c-metal: #64748B;
+  --c-piezo: #8b3fe0;
+  --c-gold: #c98a06;
+  --c-load: #be4459;
+  --c-electron: #D97706;
+
+  --label-blue: #1d4ed8;
+  --label-violet: #6d28d9;
+  --label-gold: #92600a;
+  --label-rose: #be123c;
+}

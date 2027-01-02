@@ -10,7 +10,7 @@ Micro-Electro-Mechanical Systems (MEMS) merge semiconductor micromachining (surf
 
 | Sensor Module | Status | Physical Principle | Links |
 | :--- | :---: | :--- | :--- |
-| **Micro-Cantilever Beam Resonator** | `Upcoming / Spec` | Euler-Bernoulli Mechanics · Tip Mass Tuning · AFM Resonator | [Module Spec](cantilever-beam/README.md) |
+| **MEMS Cantilever (Piezoelectric Harvester)** | `Live` | Layered Euler-Bernoulli Beam · Proof Mass · AlN / PZT Film | [Open](cantilever-beam/index.html) · [README](cantilever-beam/README.md) · [Map](cantilever-beam/MAP.md) |
 | **Capacitive Comb-Drive Accelerometer** | `Roadmap` | Folded-Beam Suspension · Differential Capacitive Sensing | *Roadmap* |
 | **Tuning Fork Micro-Gyroscope** | `Roadmap` | Coriolis Force Coupling · Drive/Sense Resonance Matching | *Roadmap* |
 | **Piezoelectric Pressure Sensor** | `Roadmap` | Silicon Diaphragm Deflection · Piezoresistive Wheatstone Bridge | *Roadmap* |
@@ -39,6 +39,8 @@ $$f_0 = \frac{1}{2\pi} \sqrt{\frac{k}{m_{eff}}}$$
 
 Where the effective dynamic mass $m_{eff}$ accounts for distributed beam mass ($m_{beam} = \rho \cdot W \cdot t \cdot L$) and any added tip proof-mass ($M_{tip}$):
 $$m_{eff} \approx 0.24 \cdot m_{beam} + M_{tip}$$
+
+This holds for a small mass sitting at the tip. A long block also turns, which lowers the resonance a lot: the cantilever module drops from 196 Hz to 104 Hz. Use two unknowns there, deflection and slope (see its README).
 
 ### 3. Quality Factor & Damping
 - In high vacuum ($P < 10^{-3}\,\text{Torr}$), internal anchor loss and thermoelastic dissipation dominate ($Q > 50,000$).

@@ -65,6 +65,9 @@ const server = http.createServer((req, res) => {
   } else if (pathname === '/lvdt' || pathname === '/lvdt/') {
     res.writeHead(302, { Location: '/src/modules/transducers/lvdt/index.html' });
     return res.end();
+  } else if (pathname === '/cantilever' || pathname === '/cantilever/') {
+    res.writeHead(302, { Location: '/src/modules/mems/cantilever-beam/index.html' });
+    return res.end();
   } else if (pathname === '/thermistor' || pathname === '/thermistor/') {
     res.writeHead(302, { Location: '/src/modules/transducers/thermistor/index.html' });
     return res.end();

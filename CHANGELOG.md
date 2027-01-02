@@ -2,6 +2,14 @@
 
 Newest first. Each entry says what changed, why, and what not to undo. Add one for every behavior change (see `AGENTS.md`). Hashes are git commits.
 
+## 2027-01-02: MEMS Cantilever simulator
+
+- New module `src/modules/mems/cantilever-beam/`, short link `/cantilever`: a silicon beam with a proof mass and a piezoelectric film that turns vibration into power. Same layout as NMOS and PMOS (Theory, Sliders, Schematic, fab steps, layers, inspector, PDF).
+- It replaces the earlier plan for an atomic force microscope resonator. The harvester matches the reference paper the owner supplied, and shows mechanics and electronics together.
+- The block turns as well as moves, and the film acts back on the beam. Don't simplify it to a point mass at the tip: that gives 196 Hz instead of 104 Hz. The resonance is 1 to 4% above the paper's finite-element results, without fitting.
+- Shaking starts at 0.1 g, not 1 g. At 1 g and Q = 100 the formulas for small bends no longer hold, so the page warns there.
+- The code is split into small files (the longest script has under 200 lines). New check: `scripts/verify-cantilever.js`, part of `npm run verify`.
+
 ## 2027-01-02: Smooth change from the homepage to every simulator
 
 - Opening a simulator no longer flashes a loading screen. The clicked tile grows over the page, or the hero's 3D model stays in view, and the simulator fades in once its 3D scene is drawn. Going back to the homepage and opening a simulator directly use the same cover. New shared folder: `src/shared/page-transition/`.

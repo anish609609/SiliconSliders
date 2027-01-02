@@ -1,0 +1,543 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>MEMS Cantilever — 3D Beam Physics &amp; Vibration Energy Harvester</title>
+<link rel="icon" href="../../../../favicon.ico" sizes="16x16 32x32 48x48">
+<link rel="icon" type="image/png" href="../../../shared/icons/icon-192.png" sizes="192x192">
+<link rel="apple-touch-icon" href="../../../shared/icons/apple-touch-icon.png">
+<script>
+  (function(){
+    try {
+      var t = localStorage.getItem('siliconsliders-theme') ||
+              localStorage.getItem('silicon_sliders_theme') ||
+              localStorage.getItem('cmos_viewer_theme') ||
+              localStorage.getItem('cmos_nand_viewer_theme');
+      if (t !== 'light' && t !== 'dark') {
+        var hr = new Date().getHours();
+        t = (hr >= 6 && hr < 18) ? 'light' : 'dark';
+      }
+      if (t === 'light') {
+        document.documentElement.setAttribute('data-theme', 'light');
+        document.documentElement.classList.add('light');
+      } else {
+        document.documentElement.setAttribute('data-theme', 'dark');
+        document.documentElement.classList.remove('light');
+      }
+    } catch(e){}
+  })();
+</script>
+<!-- Smooth page change: shared/page-transition/README.md. Keep before fonts and libraries. -->
+<link rel="stylesheet" href="../../../shared/page-transition/page-transition.css">
+<script src="../../../shared/page-transition/cover.js"></script>
+<script src="../../../shared/page-transition/enter.js" data-name="MEMS Cantilever" data-picture="cantilever"></script>
+<script defer src="../../../shared/page-transition/leave.js"></script>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=IBM+Plex+Mono:wght@400;500;600&family=Inter:wght@400;500;600;700&display=swap" rel="stylesheet">
+<script src="https://cdnjs.cloudflare.com/ajax/libs/three.js/r128/three.min.js"></script>
+<script src="https://cdn.jsdelivr.net/npm/three@0.128.0/examples/js/controls/OrbitControls.js"></script>
+<link rel="stylesheet" href="css/tokens.css">
+<link rel="stylesheet" href="css/layout.css">
+<link rel="stylesheet" href="css/viewport.css">
+<link rel="stylesheet" href="css/workbench.css">
+<link rel="stylesheet" href="css/graph.css">
+<link rel="stylesheet" href="../../../shared/viewer/css/viewer-shell.css">
+<link rel="stylesheet" href="../../../shared/css/guided-tour.css">
+<link rel="stylesheet" href="../../../shared/css/param-info-modal.css">
+<link rel="stylesheet" href="css/cantilever.css">
+<script type="text/javascript">
+    (function(c,l,a,r,i,t,y){
+        c[a]=c[a]||function(){(c[a].q=c[a].q||[]).push(arguments)};
+        t=l.createElement(r);t.async=1;t.src="https://www.clarity.ms/tag/"+i;
+        y=l.getElementsByTagName(r)[0];y.parentNode.insertBefore(t,y);
+    })(window, document, "clarity", "script", "zjvuzl4dsp");
+</script>
+</head>
+<body>
+
+<div id="loading"><div class="spin"></div><div>INITIALIZING CANTILEVER VIEWPORT…</div></div>
+
+<div id="app">
+
+  <div id="topbar">
+    <a href="../../../../index.html" class="tbtn nav-back-link" title="Return to Silicon Sliders"><span class="back-arrow">←</span><span class="back-text"> Silicon Sliders</span></a>
+    <div class="brand"><span class="dot"></span><b class="brand-title-full">CANTILEVER·VIEWER</b><b class="brand-title-compact">BEAM</b></div>
+
+    <div class="topbar-mode-row">
+      <div class="seg" id="mode-seg">
+        <button data-mode="theory">THEORY</button>
+        <button data-mode="layout" class="active">SLIDERS</button>
+        <button data-mode="schematic">SCHEMATIC</button>
+      </div>
+      <div class="topbar-divider" aria-hidden="true"></div>
+      <div class="seg" id="flow-seg" title="What the colors of the beam show">
+        <button data-paint="materials" class="active">MATERIALS</button>
+        <button data-paint="stress">STRESS</button>
+      </div>
+    </div>
+
+    <div class="spacer"></div>
+
+    <div class="right-cluster">
+      <button class="tbtn icon-btn" id="btn-theme-toggle" title="Toggle Light / Dark Mode" aria-label="Toggle Light / Dark Mode">
+        <svg id="theme-icon-sun" class="theme-icon" viewBox="0 0 24 24" width="14" height="14" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+          <circle cx="12" cy="12" r="5"></circle>
+          <line x1="12" y1="1" x2="12" y2="3"></line>
+          <line x1="12" y1="21" x2="12" y2="23"></line>
+          <line x1="4.22" y1="4.22" x2="5.64" y2="5.64"></line>
+          <line x1="18.36" y1="18.36" x2="19.78" y2="19.78"></line>
+          <line x1="1" y1="12" x2="3" y2="12"></line>
+          <line x1="21" y1="12" x2="23" y2="12"></line>
+          <line x1="4.22" y1="19.78" x2="5.64" y2="18.36"></line>
+          <line x1="18.36" y1="5.64" x2="19.78" y2="4.22"></line>
+        </svg>
+        <svg id="theme-icon-moon" class="theme-icon" viewBox="0 0 24 24" width="14" height="14" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+          <path d="M21 12.79A9 9 0 1 1 11.21 3 7 7 0 0 0 21 12.79z"></path>
+        </svg>
+      </button>
+      <button class="tbtn tbtn-guided-tour" id="btn-guided-tour" title="Interactive UI Guided Tour" aria-label="Start Interactive UI Guided Tour">
+        <span class="tour-q-icon" aria-hidden="true">?</span><span class="tour-btn-text">&nbsp;Tour</span>
+      </button>
+      <button class="tbtn tbtn-play-tour" id="btn-build-anim" title="Watch step-by-step 3D fabrication sequence" aria-label="Run 3D Fabrication Steps">
+        <span class="play-icon">▶</span>
+        <span class="play-label">FAB</span><span class="play-extra">&nbsp;STEPS</span>
+      </button>
+      <button class="tbtn" id="btn-reset-cam">RESET</button>
+    </div>
+  </div>
+
+  <div id="body-row">
+
+    <aside id="left-workbench" class="workbench" aria-label="Cantilever Workbench Controls">
+      <div class="wb-header">
+        <div class="wb-tabs" role="tablist">
+          <button class="wb-tab-btn active" data-tab="controls" id="wb-tab-controls" role="tab" aria-selected="true" aria-controls="wb-pane-controls"><span>Controls</span></button>
+          <button class="wb-tab-btn" data-tab="layers" id="wb-tab-layers" role="tab" aria-selected="false" aria-controls="wb-pane-layers"><span>Layers</span></button>
+          <button class="wb-tab-btn" data-tab="inspect" id="wb-tab-inspect" role="tab" aria-selected="false" aria-controls="wb-pane-inspect"><span>Inspect</span></button>
+        </div>
+      </div>
+
+      <div class="wb-body" id="wb-body">
+
+        <!-- TAB 1: CONTROLS. The sliders are built by js/controls.js from the SLIDERS list in js/materials.js -->
+        <div class="wb-pane active" id="wb-pane-controls" role="tabpanel" aria-labelledby="wb-tab-controls">
+          <div class="wb-section" id="wb-physics-section">
+            <div class="wb-section-header"><span class="wb-section-title">SHAKING FREQUENCY</span></div>
+            <div class="seg wb-presets" id="region-preset-seg">
+              <button data-preset="below" class="dp-preset-btn" title="5% below the resonance">BELOW</button>
+              <button data-preset="resonance" class="dp-preset-btn active" title="Shake at the resonance, and follow it when the design changes">RESONANCE</button>
+              <button data-preset="above" class="dp-preset-btn" title="5% above the resonance">ABOVE</button>
+            </div>
+            <div class="wb-bias-controls" id="drive-sliders"></div>
+
+            <div class="iv-canvas-wrap">
+              <div class="seg wb-presets" id="graph-seg">
+                <button data-graph="frequency" class="active">FREQUENCY</button>
+                <button data-graph="load">LOAD</button>
+                <button data-graph="stress">STRESS</button>
+              </div>
+              <div class="iv-graph-header">
+                <span class="iv-graph-title" id="graph-title"></span>
+                <div class="iv-header-actions">
+                  <button type="button" class="iv-lock-btn" id="iv-lock-y-btn" title="Hold the vertical scale still while you change the design" aria-pressed="false">
+                    <svg viewBox="0 0 24 24" width="11" height="11" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+                      <rect x="3" y="11" width="18" height="11" rx="2" ry="2"></rect>
+                      <path d="M7 11V7a5 5 0 0 1 10 0v4"></path>
+                    </svg>
+                    <span>Lock Y-Axis</span>
+                  </button>
+                  <button type="button" class="iv-expand-btn" id="iv-expand-btn" title="Expand graph" aria-label="Expand graph">
+                    <svg viewBox="0 0 24 24" width="13" height="13" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+                      <polyline points="15 3 21 3 21 9"></polyline>
+                      <polyline points="9 21 3 21 3 15"></polyline>
+                      <line x1="21" y1="3" x2="14" y2="10"></line>
+                      <line x1="3" y1="21" x2="10" y2="14"></line>
+                    </svg>
+                  </button>
+                </div>
+              </div>
+              <canvas id="iv-canvas" width="310" height="225"></canvas>
+              <div class="iv-canvas-hint" id="graph-hint"></div>
+            </div>
+
+            <div class="dp-readouts">
+              <div class="iv-grid">
+                <div class="iv-item"><span class="iv-k">RESONANCE</span><span class="iv-v" id="out-fpeak"></span></div>
+                <div class="iv-item"><span class="iv-k">TIP MOTION</span><span class="iv-v" id="out-tip"></span></div>
+                <div class="iv-item"><span class="iv-k">VOLTAGE</span><span class="iv-v" id="out-v"></span></div>
+                <div class="iv-item"><span class="iv-k">POWER</span><span class="iv-v" id="out-p"></span></div>
+                <div class="iv-item"><span class="iv-k">BEST LOAD</span><span class="iv-v" id="out-best"></span></div>
+                <div class="iv-item"><span class="iv-k">FILM CAPACITANCE</span><span class="iv-v" id="out-cp"></span></div>
+                <div class="iv-item"><span class="iv-k">ROOT STRESS</span><span class="iv-v" id="out-stress"></span></div>
+                <div class="iv-item"><span class="iv-k">PROOF MASS</span><span class="iv-v" id="out-mass"></span></div>
+                <div class="iv-item"><span class="iv-k">MAX SHAKING</span><span class="iv-v" id="out-amax"></span></div>
+              </div>
+              <div class="iv-state-line"><span class="iv-k">STATE:</span><span class="iv-v-state" id="state-line"></span></div>
+              <div class="model-warning" id="model-warning" role="status"></div>
+            </div>
+          </div>
+
+          <div class="wb-section" id="wb-material-section">
+            <div class="wb-section-header"><span class="wb-section-title">PIEZO FILM</span></div>
+            <div class="seg wb-presets" id="piezo-seg">
+              <button data-piezo="aln" class="active" title="Aluminium nitride">AlN</button>
+              <button data-piezo="pzt" title="Lead zirconate titanate">PZT</button>
+            </div>
+          </div>
+
+          <div class="wb-accordion-section" id="wb-geometry-section">
+            <div class="wb-accordion-head" data-target="device-geometry-body">
+              <span class="wb-accordion-title">DEVICE GEOMETRY</span>
+              <span class="wb-chev">▾</span>
+            </div>
+            <div class="wb-accordion-body" id="device-geometry-body">
+              <div class="geom-presets" id="geom-preset-group" role="group" aria-label="Beam design presets"></div>
+              <div id="geometry-sliders"></div>
+            </div>
+          </div>
+
+          <div class="wb-accordion-section" id="wb-view-controls-section">
+            <div class="wb-accordion-head" data-target="view-controls-body">
+              <span class="wb-accordion-title">VIEW CONTROLS</span>
+              <span class="wb-chev">▾</span>
+            </div>
+            <div class="wb-accordion-body" id="view-controls-body">
+              <div class="dp-section">
+                <div class="vh-section-title">EXPLODE LAYERS</div>
+                <div class="vh-row"><label for="explode-y-slider">EXPLODE Y</label><span class="val" id="explode-y-val">0%</span></div>
+                <input type="range" id="explode-y-slider" min="0" max="100" value="0">
+                <div class="vh-row"><label for="explode-x-slider">EXPLODE X</label><span class="val" id="explode-x-val">0%</span></div>
+                <input type="range" id="explode-x-slider" min="0" max="100" value="0">
+                <div class="vh-row"><label for="explode-z-slider">EXPLODE Z</label><span class="val" id="explode-z-val">0%</span></div>
+                <input type="range" id="explode-z-slider" min="0" max="100" value="0">
+              </div>
+              <div class="vh-sep"></div>
+              <div class="dp-section">
+                <div class="vh-section-title">SECTION SCRUB (CLIPPING)</div>
+                <div class="vh-row"><label for="scrub-x-slider">SCRUB X</label><span class="val" id="scrub-x-val">off</span></div>
+                <input type="range" id="scrub-x-slider" min="-1600" max="3500" value="3500">
+                <div class="vh-row"><label for="scrub-y-slider">SCRUB Y</label><span class="val" id="scrub-y-val">off</span></div>
+                <input type="range" id="scrub-y-slider" min="0" max="5000" value="5000">
+                <div class="vh-row"><label for="scrub-z-slider">SCRUB Z</label><span class="val" id="scrub-z-val">off</span></div>
+                <input type="range" id="scrub-z-slider" min="-800" max="3500" value="3500">
+              </div>
+              <div class="vh-sep"></div>
+              <div class="word-row" id="view-words">
+                <button type="button" class="word-btn" data-option="motion" aria-pressed="true">Vibration</button>
+                <button type="button" class="word-btn" data-option="charge" aria-pressed="true">Moving charge</button>
+                <button type="button" class="word-btn" data-option="labels" aria-pressed="true">Labels</button>
+              </div>
+            </div>
+          </div>
+        </div>
+
+        <!-- TAB 2: LAYERS (filled by js/ui-panels.js and js/dimensions.js) -->
+        <div class="wb-pane" id="wb-pane-layers" role="tabpanel" aria-labelledby="wb-tab-layers">
+          <div class="wb-accordion-section">
+            <div class="wb-accordion-head static-head"><span class="wb-accordion-title">LAYER VISIBILITY &amp; STRUCTURE</span></div>
+            <div class="wb-section-body" id="layers-body"></div>
+          </div>
+          <div class="wb-accordion-section" id="wb-dims-section">
+            <div class="wb-accordion-head" data-target="dims-body">
+              <span class="wb-accordion-title">DIMENSIONS OF THIS DESIGN</span>
+              <span class="wb-chev">▾</span>
+            </div>
+            <div class="wb-accordion-body" id="dims-body">
+              <div id="dims-table"></div>
+              <p class="dims-note">Real sizes, not the sizes in the picture. Layers without a slider keep the thickness of the reference design.</p>
+            </div>
+          </div>
+        </div>
+
+        <!-- TAB 3: INSPECT -->
+        <div class="wb-pane" id="wb-pane-inspect" role="tabpanel" aria-labelledby="wb-tab-inspect">
+          <div class="wb-accordion-section inspector-section">
+            <div class="wb-accordion-head static-head"><span class="wb-accordion-title">PROPERTY INSPECTOR</span></div>
+            <div class="wb-section-body" id="inspector-body"><div id="inspector"></div></div>
+          </div>
+          <div class="wb-accordion-section tree-section">
+            <div class="wb-accordion-head static-head"><span class="wb-accordion-title">ARCHITECTURE TREE</span></div>
+            <div class="wb-section-body" id="tree-body"><div id="tree"></div></div>
+          </div>
+        </div>
+      </div>
+
+      <div class="wb-resize-handle" id="wb-resize-handle" title="Drag to resize sidebar (Double-click to reset)"></div>
+    </aside>
+
+    <!-- Workbench Collapse / Expand Edge Toggle Button -->
+    <button class="workbench-toggle-btn" id="workbench-toggle" title="Collapse / Expand Workbench" aria-label="Toggle Left Workbench" aria-expanded="true">
+      <svg class="toggle-icon" viewBox="0 0 24 24" width="14" height="14" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+        <polyline points="15 18 9 12 15 6"></polyline>
+      </svg>
+    </button>
+
+    <div id="viewport-wrap">
+      <div id="canvas-host"></div>
+
+      <!-- Anchored Popover (shown when Left Workbench is collapsed) -->
+      <div id="popover">
+        <div class="pop-card">
+          <button class="pop-close" id="pop-close" aria-label="Close">×</button>
+          <div id="popover-content"></div>
+        </div>
+        <div class="pop-arrow"></div>
+      </div>
+
+      <!-- SCHEMATIC (drawn by js/schematic.js) -->
+      <div id="schematic-overlay">
+        <svg id="schematic-svg" viewBox="0 20 800 320" width="100%" height="100%" role="img" aria-label="Mechanical and electrical circuit of the harvester"></svg>
+        <div class="cap">k and m describe the first vibration shape, measured at the end of the beam. The far end of the block moves more, so m is larger than the real mass. Click a part to find it in 3D.</div>
+      </div>
+
+      <!-- THEORY -->
+      <div id="theory-overlay">
+        <div class="theory-wrap">
+          <div class="theory-hero">
+            <div class="theory-hero-header">
+              <div>
+                <h2 class="theory-hero-title"><span>MEMS Cantilever: a Beam that Harvests Vibration</span></h2>
+                <p class="theory-hero-subtitle">How a silicon beam thinner than a hair, with a block at its end and a piezoelectric film on top, turns shaking into electricity.</p>
+              </div>
+              <div class="theory-hero-actions">
+                <span class="theory-badge">SOI silicon · AlN or PZT film · rigid proof mass</span>
+                <button type="button" id="btn-pdf-download" class="theory-pdf-btn primary" title="Download physics specification PDF">
+                  <svg viewBox="0 0 24 24" width="13" height="13" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+                    <path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4"></path>
+                    <polyline points="7 10 12 15 17 10"></polyline>
+                    <line x1="12" y1="15" x2="12" y2="3"></line>
+                  </svg>
+                  <span>Download Physics PDF</span>
+                </button>
+              </div>
+            </div>
+            <div class="theory-jump-bar">
+              <span class="theory-jump-label">Jump to:</span>
+              <a href="#cant-origin" class="theory-jump-chip">0. Origin Story</a>
+              <a href="#cant-structure" class="theory-jump-chip">1. Structure</a>
+              <a href="#cant-section" class="theory-jump-chip">2. Layered Beam</a>
+              <a href="#cant-stiffness" class="theory-jump-chip">3. Stiffness &amp; Mass</a>
+              <a href="#cant-resonance" class="theory-jump-chip">4. Resonance</a>
+              <a href="#cant-piezo" class="theory-jump-chip">5. Piezo Film</a>
+              <a href="#cant-power" class="theory-jump-chip">6. Load &amp; Power</a>
+              <a href="#cant-check" class="theory-jump-chip">7. Check Against a Paper</a>
+              <a href="#cant-limits" class="theory-jump-chip">8. Limits</a>
+            </div>
+          </div>
+
+          <article id="cant-origin" class="theory-card">
+            <div class="theory-card-header"><h3 class="theory-card-title">0. Origin Story: a Transistor with a Moving Gate</h3><span class="theory-card-tag">1967, 1982, 1986</span></div>
+            <p class="theory-p">One of the first MEMS devices was a transistor. In 1967 Harvey Nathanson's team at Westinghouse published the <b>resonant gate transistor</b>: its gate was a tiny gold cantilever that vibrated above the channel, so the device answered to one frequency only.</p>
+            <div class="theory-grid-2">
+              <div class="theory-subcard"><span class="theory-subcard-title">Silicon as a mechanical material (1982)</span><p class="theory-subcard-desc">Kurt Petersen's review showed engineers that silicon is not only a good semiconductor. It is light, stiff, and springs back without wearing out.</p></div>
+              <div class="theory-subcard"><span class="theory-subcard-title">The atomic force microscope (1986)</span><p class="theory-subcard-desc">Binnig, Quate and Gerber used a small cantilever to feel a surface atom by atom. Cantilevers now also weigh molecules, sense acceleration and, as here, collect energy.</p></div>
+            </div>
+          </article>
+
+          <article id="cant-structure" class="theory-card">
+            <div class="theory-card-header"><h3 class="theory-card-title">1. Structure: What Each Part Does</h3><span class="theory-card-tag">Anchor, beam, proof mass, film</span></div>
+            <p class="theory-p">The chip is made from a <b>silicon-on-insulator (SOI)</b> wafer. Its thin top layer becomes the beam and its 500 µm base becomes the anchor and the proof mass. That gives a soft spring and a heavy block from one piece of crystal.</p>
+            <div class="theory-grid-3">
+              <div class="theory-subcard"><span class="theory-subcard-title">Spring: the beam</span><p class="theory-subcard-desc">5 to 25 µm thick. It is the only part that bends.</p></div>
+              <div class="theory-subcard"><span class="theory-subcard-title">Mass: the block</span><p class="theory-subcard-desc">A few milligrams. When the package moves, the block lags behind and bends the beam.</p></div>
+              <div class="theory-subcard"><span class="theory-subcard-title">Converter: the film</span><p class="theory-subcard-desc">Molybdenum, AlN or PZT, molybdenum. Strain in the film becomes charge on the metal.</p></div>
+            </div>
+          </article>
+
+          <article id="cant-section" class="theory-card">
+            <div class="theory-card-header"><h3 class="theory-card-title">2. The Layered Beam and Its Neutral Axis</h3><span class="theory-card-tag">Euler-Bernoulli, five layers</span></div>
+            <p class="theory-p">When a beam bends up, its top is squeezed and its underside is stretched. In between lies the <b>neutral axis</b>, where the length does not change. With five layers of different stiffness, its height is an average weighted by stiffness:</p>
+            <div class="theory-formula-box">
+              <div class="theory-formula-main">y<sub>n</sub> = Σ E<sub>i</sub> t<sub>i</sub> y<sub>i</sub> / Σ E<sub>i</sub> t<sub>i</sub> &nbsp;&nbsp;|&nbsp;&nbsp; EI = W Σ E<sub>i</sub> [ t<sub>i</sub>³/12 + t<sub>i</sub> (y<sub>i</sub> − y<sub>n</sub>)² ]</div>
+              <div class="theory-formula-sub">E<sub>i</sub>: Young's modulus · t<sub>i</sub>: thickness · y<sub>i</sub>: middle of layer i, measured from the underside</div>
+            </div>
+            <p class="theory-p">A film on the neutral axis would feel no strain and give no voltage. This is why the silicon is useful even though it produces no charge: it keeps the film away from the neutral axis. In the default design the film sits 7.0 µm above it.</p>
+            <p class="theory-p"><b>Which modulus for silicon?</b> Silicon is stiffer in some directions than in others. The beam points along ⟨110⟩ on a (100) wafer, where E = 169 GPa. The value 187 GPa, which is also common, belongs to ⟨111⟩.</p>
+          </article>
+
+          <article id="cant-stiffness" class="theory-card">
+            <div class="theory-card-header"><h3 class="theory-card-title">3. Stiffness, Mass, and Why the Block Must Turn</h3><span class="theory-card-tag">k = 3EI / l<sub>b</sub>³ is only half the story</span></div>
+            <p class="theory-p">Textbooks give a cantilever with a force at its end the stiffness <code>k = 3EI/l<sub>b</sub>³</code>, which is <code>E W t³ / 4 l<sub>b</sub>³</code> for a single material. So thickness and length count three times, width only once.</p>
+            <p class="theory-p">Here the block is as long as the beam. Its center of mass lies far beyond the end of the beam, so the block also <b>tips</b>. The model therefore follows two motions of the beam's end, its deflection <code>w</code> and its slope <code>s</code>:</p>
+            <div class="theory-formula-box">
+              <div class="theory-formula-main">K = (EI / l<sub>b</sub>³) · [ 12, −6l<sub>b</sub> ; −6l<sub>b</sub>, 4l<sub>b</sub>² ] &nbsp;&nbsp;|&nbsp;&nbsp; M = [ m, mc ; mc, J + m(c² + h²) ] + beam</div>
+              <div class="theory-formula-sub">m: block mass · c = l<sub>m</sub>/2: from the beam's end to the center of the block · h: how far that center hangs below the beam · J: rotary inertia of the block</div>
+            </div>
+            <p class="theory-p">This matters a lot. For the default design, a point mass at the beam's end would give 196 Hz. With the block's real length the result is 104 Hz.</p>
+          </article>
+
+          <article id="cant-resonance" class="theory-card">
+            <div class="theory-card-header"><h3 class="theory-card-title">4. Resonance and the Quality Factor</h3><span class="theory-card-tag">det(K − ω²M) = 0</span></div>
+            <p class="theory-p">The lowest frequency that solves <code>det(K − ω²M) = 0</code> is the resonance. Written for that one vibration shape, the beam is a mass on a spring, shaken with acceleration <code>a</code>:</p>
+            <div class="theory-formula-box">
+              <div class="theory-formula-main">m x″ + (m ω<sub>r</sub>/Q) x′ + k x − Θ V = −Γ a(t)</div>
+              <div class="theory-formula-sub">x: motion of the beam's end relative to the package · Γ: the part of the mass that the shaking drives · Θ: piezo coupling, next section</div>
+            </div>
+            <div class="theory-grid-3">
+              <div class="theory-subcard"><span class="theory-subcard-title">Below resonance</span><p class="theory-subcard-desc">The spring wins. The block follows the package and the beam hardly bends.</p></div>
+              <div class="theory-subcard"><span class="theory-subcard-title">At resonance</span><p class="theory-subcard-desc">Each push arrives at the right moment. The swing builds up until the losses eat as much energy as each push adds, about Q times the slow-push value.</p></div>
+              <div class="theory-subcard"><span class="theory-subcard-title">Above resonance</span><p class="theory-subcard-desc">The mass wins. The block almost stands still in the room while the package moves around it.</p></div>
+            </div>
+            <p class="theory-p">The peak is about <code>f<sub>r</sub>/Q</code> wide, only 1 Hz for 100 Hz and Q = 100. Being a few hertz off loses most of the power.</p>
+          </article>
+
+          <article id="cant-piezo" class="theory-card">
+            <div class="theory-card-header"><h3 class="theory-card-title">5. From Strain to Charge</h3><span class="theory-card-tag">q = Θ x</span></div>
+            <p class="theory-p">In AlN and PZT, strain shifts positive and negative charge against each other. Stretched along the beam, the film collects charge on its top and bottom electrodes. Adding it up along the beam leaves something simple: only the <b>slope at the beam's end</b> counts.</p>
+            <div class="theory-formula-box">
+              <div class="theory-formula-main">q = e<sub>31,f</sub> (1 − ν) W z<sub>p</sub> · s &nbsp;&nbsp;|&nbsp;&nbsp; C<sub>p</sub> = ε<sub>0</sub> ε<sub>r</sub> W l<sub>b</sub> / t<sub>p</sub></div>
+              <div class="theory-formula-sub">z<sub>p</sub>: film above the neutral axis · ν = 0.064: silicon narrows a little when stretched, and the film on it follows</div>
+            </div>
+            <div class="theory-table-wrap">
+              <table class="theory-table">
+                <thead><tr><th>Film</th><th>|e<sub>31,f</sub>|</th><th>ε<sub>r</sub></th><th>Voltage ∝ e/ε<sub>r</sub></th><th>Power ∝ e²/ε<sub>r</sub></th><th>In the fab</th></tr></thead>
+                <tbody>
+                  <tr><td><b>AlN</b></td><td><code>1 C/m²</code></td><td><code>10</code></td><td><code>0.10</code></td><td><code>0.10</code></td><td>Safe next to CMOS, easy to pattern</td></tr>
+                  <tr><td><b>PZT</b></td><td><code>8 C/m²</code></td><td><code>300</code></td><td><code>0.027</code></td><td><code>0.21</code></td><td>Contains lead, hard to combine with CMOS</td></tr>
+                </tbody>
+              </table>
+            </div>
+            <p class="theory-p">So AlN gives the higher voltage and PZT the higher power, as long as the film takes little energy out of the motion. Press <b>Use best</b> before you compare them, because their best loads differ by a large factor. The values are those of the reference study; published films vary widely, especially PZT.</p>
+          </article>
+
+          <article id="cant-power" class="theory-card">
+            <div class="theory-card-header"><h3 class="theory-card-title">6. The Load Decides How Much You Get</h3><span class="theory-card-tag">P = V² / 2R</span></div>
+            <p class="theory-p">Electrically, the film is a current source with its own capacitance <code>C<sub>p</sub></code> beside it. The load <code>R</code> closes the circuit:</p>
+            <div class="theory-formula-box">
+              <div class="theory-formula-main">V = ω Θ x / √( 1/R² + (ω C<sub>p</sub>)² ) &nbsp;&nbsp;|&nbsp;&nbsp; P = V² / 2R</div>
+              <div class="theory-formula-sub">V and x are peak values, P is the average over one swing</div>
+            </div>
+            <div class="theory-grid-2">
+              <div class="theory-subcard"><span class="theory-subcard-title">Best load</span><p class="theory-subcard-desc">For a weakly coupled film it is close to <code>1/(ω C<sub>p</sub>)</code>, tens of megaohms for AlN. An ordinary 10 MΩ multimeter would already disturb the measurement.</p></div>
+              <div class="theory-subcard"><span class="theory-subcard-title">The load pushes back</span><p class="theory-subcard-desc">Energy taken by the load is missing in the swing, so the load acts as extra damping. No load can take more than <code>(Γa)² Q / (8 m ω<sub>r</sub>)</code>, reached when it takes as much as all other losses together.</p></div>
+            </div>
+            <p class="theory-p">The film also stiffens the beam slightly when the load is large. With strong coupling and high Q, as with PZT, this splits the best point in two, and the power graph can show two humps.</p>
+          </article>
+
+          <article id="cant-check" class="theory-card">
+            <div class="theory-card-header"><h3 class="theory-card-title">7. Check Against a Published Design</h3><span class="theory-card-tag">L = 4 mm, t<sub>s</sub> = 15 µm, 2 µm AlN</span></div>
+            <p class="theory-p">P. Gaikwad, B. George, N. DasGupta and A. DasGupta (IIT Madras) simulated, built and measured cantilevers of this kind: <i>Design and development of MEMS-based cantilever beam for the low-frequency energy harvester</i>, IEEE ICEE 2025, doi 10.1109/ICEE67165.2025.11409895. The table compares this page with their finite-element results, read off their Fig. 2(d) to about 3 Hz.</p>
+            <div class="theory-table-wrap">
+              <table class="theory-table">
+                <thead><tr><th>Beam width</th><th>100 µm</th><th>200 µm</th><th>400 µm</th><th>600 µm</th><th>800 µm</th><th>1000 µm</th></tr></thead>
+                <tbody>
+                  <tr><td><b>This page</b></td><td>74 Hz</td><td>104 Hz</td><td>147 Hz</td><td>180 Hz</td><td>208 Hz</td><td>232 Hz</td></tr>
+                  <tr><td><b>Paper, simulated</b></td><td>71 Hz</td><td>101 Hz</td><td>143 Hz</td><td>177 Hz</td><td>205 Hz</td><td>231 Hz</td></tr>
+                </tbody>
+              </table>
+            </div>
+            <p class="theory-p">Nothing was fitted to get this agreement. At t<sub>s</sub> = 5 µm the difference grows to about 13% (32 Hz against 28 Hz). Their measured chips resonated lower than their simulation, mainly because etching left the beams narrower than drawn. Move the width slider down to see the effect.</p>
+          </article>
+
+          <article id="cant-limits" class="theory-card">
+            <div class="theory-card-header"><h3 class="theory-card-title">8. Where This Model Stops</h3><span class="theory-card-tag">Small bends, ideal anchor, set Q</span></div>
+            <div class="theory-grid-2">
+              <div class="theory-subcard"><span class="theory-subcard-title">Small bends only</span><p class="theory-subcard-desc">The formulas hold while the beam's end turns less than about 0.2 rad (11°). Beyond that a real beam stiffens and air drag grows, so the true swing and power are lower. The page then shows a warning.</p></div>
+              <div class="theory-subcard"><span class="theory-subcard-title">Stress</span><p class="theory-subcard-desc">σ = E y κ, largest at the anchor. 500 MPa is a design guideline used here, not a fixed limit: the strength of silicon depends on how smooth the etched edges are.</p></div>
+              <div class="theory-subcard"><span class="theory-subcard-title">Q is an input</span><p class="theory-subcard-desc">Air, the anchor and the films all take energy. None of it is computed here, so treat power as a comparison between designs unless you know Q.</p></div>
+              <div class="theory-subcard"><span class="theory-subcard-title">Left out</span><p class="theory-subcard-desc">Stress built into the films, capacitance of pads and cables, leakage and dielectric loss in the film, a yielding anchor, sideways and twisting motion, and the rectifier a real harvester needs.</p></div>
+            </div>
+            <p class="theory-p"><b>Why not plate stiffness?</b> A wide plate is stiffer than a beam because it cannot curl sideways. For the gentle bends here the beam can, so its modulus is the plain Young's modulus. Close to the anchor this is not quite true. With ν = 0.064 along ⟨110⟩ the difference would be below 1% anyway.</p>
+          </article>
+        </div>
+      </div>
+
+      <div class="hud-top-left-stack" id="top-left-hud">
+        <div class="hud-item" id="crumb">MEMS CANTILEVER <span id="crumb-sel"></span></div>
+        <div class="hud-item visible" id="flow-caption"></div>
+        <div class="stress-key" id="stress-key" hidden><span>Squeezed</span><i></i><span>Stretched</span></div>
+        <div class="hud-item" id="axis-indicator">
+          <div><b>X</b> — Along the beam (Length L)</div>
+          <div><b>Y</b> — Layer stack, direction of motion</div>
+          <div><b>Z</b> — Across the beam (Width W)</div>
+        </div>
+      </div>
+
+      <!-- Top-Center Step Explanation Banner for Drop-Down Fabrication Tour -->
+      <div id="tour-banner" class="tour-banner" style="display: none;">
+        <div class="tb-header">
+          <div class="tb-badge-group">
+            <span class="tb-badge" id="tb-step-badge">STEP 1 OF 8</span>
+            <b class="tb-title" id="tb-step-title">SOI wafer</b>
+          </div>
+          <div class="tb-controls">
+            <button id="tb-btn-prev" class="tb-btn" title="Previous step" aria-label="Previous step" disabled><svg viewBox="0 0 24 24" width="11" height="11" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><polyline points="15 18 9 12 15 6"></polyline></svg></button>
+            <button id="tb-btn-pause" class="tb-btn" title="Pause tour" aria-label="Pause tour"><svg viewBox="0 0 24 24" width="11" height="11" fill="currentColor" aria-hidden="true"><rect x="6" y="4" width="4" height="16"></rect><rect x="14" y="4" width="4" height="16"></rect></svg></button>
+            <button id="tb-btn-next" class="tb-btn" title="Next step" aria-label="Next step"><svg viewBox="0 0 24 24" width="11" height="11" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><polyline points="9 18 15 12 9 6"></polyline></svg></button>
+            <button id="tb-btn-close" class="tb-btn tb-btn-close" title="Stop and close tour" aria-label="Close tour">&times;</button>
+          </div>
+        </div>
+        <div class="tb-desc" id="tb-step-desc"></div>
+        <div class="tb-progress-track">
+          <div class="tb-progress-fill" id="tb-progress-fill"></div>
+        </div>
+      </div>
+
+      <div class="scale-note-wrap" id="scale-note-wrap">
+        <button type="button" class="scale-note-btn" id="scale-note-btn" title="What is to scale" aria-expanded="false">
+          <span class="scale-note-icon">ⓘ</span><span class="scale-note-label">Scale Note</span>
+        </button>
+        <div class="scale-note-popover" id="scale-note-popover" role="tooltip">
+          <div class="scale-note-popover-title">WHAT IS TO SCALE</div>
+          <div class="scale-note-popover-body">
+            Lengths, widths and the 500 µm proof mass share one scale. The beam and its films are drawn much thicker than they are: at true scale a 15 µm beam would be thinner than a line. The motion is slowed down and, for small shaking, drawn larger; the caption says by how much. The package, wires and resistor are only sketched.
+          </div>
+        </div>
+      </div>
+
+      <div class="camera-hint" id="camera-hint" aria-hidden="true"></div>
+    </div>
+  </div>
+
+  <!-- Large graph -->
+  <div id="iv-modal-backdrop" class="iv-modal-backdrop" style="display: none;" role="dialog" aria-modal="true" aria-labelledby="iv-modal-title">
+    <div class="iv-modal-card">
+      <div class="iv-modal-header">
+        <div class="iv-modal-title" id="iv-modal-title"></div>
+        <div class="iv-modal-actions"><button class="iv-modal-close" id="iv-modal-close" aria-label="Close modal">&times;</button></div>
+      </div>
+      <div class="iv-modal-body">
+        <div class="iv-modal-canvas-wrap"><canvas id="iv-modal-canvas" width="560" height="380"></canvas></div>
+        <div class="iv-modal-footer"><div class="iv-modal-hint" id="iv-modal-hint"></div></div>
+      </div>
+    </div>
+  </div>
+</div>
+
+<!-- Scripts in load order: data and physics, 3D scene, page state, panels, start -->
+<script src="js/materials.js"></script>
+<script src="js/physics.js"></script>
+<script src="js/model-spec.js"></script>
+<script src="js/data.js"></script>
+<script src="js/scene.js"></script>
+<script src="../../../shared/three/layerHighlight.js"></script>
+<script src="../../../shared/viewer/js/viewer-core.js"></script>
+<script src="js/parts.js"></script>
+<script src="js/geometry.js"></script>
+<script src="js/labels.js"></script>
+<script src="js/bending.js"></script>
+<script src="js/motion.js"></script>
+<script src="js/charge.js"></script>
+<script src="js/state.js"></script>
+<script src="js/graphs.js"></script>
+<script src="js/controls.js"></script>
+<script src="js/param-info.js"></script>
+<script src="js/schematic.js"></script>
+<script src="js/selection.js"></script>
+<script src="js/ui-panels.js"></script>
+<script src="js/dimensions.js"></script>
+<script src="js/controls-explode-scrub.js"></script>
+<script src="js/build-anim.js"></script>
+<script src="js/view-mode.js"></script>
+<script src="js/theme.js"></script>
+<script src="js/workbench.js"></script>
+<script src="js/render-loop.js"></script>
+<script src="../../../shared/js/param-info-modal.js"></script>
+<script src="../../../shared/js/physics-pdf.js"></script>
+<script src="js/main.js"></script>
+<script src="js/tour.js"></script>
+<script src="../../../shared/js/guided-tour.js"></script>
+</body>
+</html>

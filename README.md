@@ -22,7 +22,7 @@ Silicon Sliders is organized around four foundational pillars of microelectronic
         ▼                         ▼                               ▼                         ▼
   1. TRANSISTORS            2. PROCESSES                    3. MEMS                   4. TRANSDUCERS
   & BASE CIRCUITS           ENGINEERING                     SENSORS                   & INSTRUMENTATION
-  • CMOS Inverter (Live)    • Deal-Grove Oxidation (Live)   • Micro-Cantilever (Spec) • LVDT 3D Cutaway (Live)
+  • CMOS Inverter (Live)    • Deal-Grove Oxidation (Live)   • Micro-Cantilever (Live) • LVDT 3D Cutaway (Live)
   • CMOS NAND2 (Live)       • Plasma / RIE Etching (Planned)• Comb-Drive Accelerometer• RVDT & Strain Gauge (Plan)
   • FinFET & GAAFET (Plan)  • PVD & ALD Deposition (Planned)• Micro-Gyroscopes (Plan) • Proximity Sensors (Plan)
 ```
@@ -40,7 +40,7 @@ Silicon Sliders is organized around four foundational pillars of microelectronic
 
 3. **MEMS Sensors (`src/modules/mems/`)**
    - Interactive 3D visualizations of micro-electromechanical systems.
-   - Modules such as the **Micro-Cantilever Beam Resonator**, dynamically linking mechanical geometry (length, width, thickness, proof-mass) to stiffness, deflection, and resonant frequency ($f_0$).
+   - The **MEMS Cantilever** harvests vibration: beam length, width, thickness, proof mass and piezo film (AlN or PZT) set the resonance, the stress, the voltage and the power, in a model checked against finite elements and a published design.
 
 4. **Transducers & Instrumentation (`src/modules/transducers/`)**
    - Interactive 3D cutaway electromechanical sensors using the 3-Stage Process Engineering Lab layout (**Theory | Sliders | Industry**).
@@ -106,8 +106,12 @@ SiliconSliders/
 │       │
 │       └── mems/                        # Pillar 3: MEMS Sensors
 │           ├── README.md                # Pillar 3 Guide & Electromechanical Standards
-│           └── cantilever-beam/         # Micro-Cantilever Beam Resonator
-│               └── README.md            # Beam mechanics, spring constants & f₀ derivations
+│           └── cantilever-beam/         # 3D Piezoelectric Cantilever Simulator
+│               ├── index.html           # Theory, Sliders, Schematic
+│               ├── README.md            # The model, its checks and its limits
+│               ├── MAP.md               # File & symbol navigation map
+│               ├── css/*.css            # Colors, layout, panels, graph
+│               └── js/*.js              # Physics, 3D parts, motion, graphs, controls
 │
 │       └── transducers/                 # Pillar 4: Transducers & Instrumentation
 │           ├── README.md                # Pillar 4 Guide & Transduction Scope
@@ -187,6 +191,7 @@ The Silicon Sliders architecture is engineered to make adding new devices, proce
 1. Create a directory: `src/modules/mems/<sensor-name>/`
 2. Define the mechanical governing equations (stiffness tensor, resonant mode shapes, damping coefficient, capacitive sensitivity).
 3. Provide interactive sliders for structural geometry and material constants (polysilicon, silicon nitride, quartz).
+4. Use `cantilever-beam/` as the pattern: physics without page code, 3D parts, controls and texts in separate small files, and a check script in `scripts/`.
 
 ### 4. Adding a New Transducer Module
 1. Create a directory: `src/modules/transducers/<transducer-name>/`

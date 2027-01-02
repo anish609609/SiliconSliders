@@ -1,0 +1,61 @@
+/* cantilever.css - What only this page has: word buttons, warning, stress key and the schematic. Loaded last. */
+
+/* Words that turn on and off */
+.word-row { display: flex; flex-wrap: wrap; gap: 6px; margin: 6px 0 2px; }
+.word-btn {
+  padding: 6px 10px; border: 1px solid var(--border); border-radius: 6px; cursor: pointer;
+  background: transparent; color: var(--text-dim); font: 500 11px var(--sans);
+}
+.word-btn:hover { border-color: var(--accent); color: var(--text); }
+.word-btn[aria-pressed="true"] { background: var(--text); border-color: var(--text); color: var(--panel); font-weight: 700; }
+.word-btn.small { padding: 1px 7px; font-size: 10px; }
+
+/* Layer list: a layer that is off looks faded */
+.layer-toggle {
+  display: flex; align-items: center; gap: 8px; width: 100%; padding: 3px 0; border: 0; cursor: pointer;
+  background: none; color: var(--text); font: 600 11px var(--mono); text-align: left;
+}
+.layer-toggle .swatch { width: 12px; height: 12px; border-radius: 3px; flex: 0 0 auto; }
+.layer-toggle .layer-state { margin-left: auto; color: var(--text-dim); font-weight: 500; }
+.layer-toggle:hover .layer-name { color: var(--accent); }
+.layer-toggle[aria-pressed="false"] .swatch, .layer-toggle[aria-pressed="false"] .layer-name { opacity: 0.35; }
+
+/* Shown when the beam bends too far for the formulas. The space is always kept, so nothing jumps. */
+.model-warning { min-height: 46px; margin-top: 6px; font-size: 11px; line-height: 1.4; color: var(--warn); visibility: hidden; }
+.model-warning.on { visibility: visible; }
+
+.live-dims { margin-top: 2px; }
+
+/* Color key of the STRESS view */
+.stress-key { display: flex; align-items: center; gap: 8px; font: 500 10.5px var(--mono); color: var(--text-dim); }
+.stress-key[hidden] { display: none; }
+.stress-key i { width: 90px; height: 8px; border-radius: 4px; background: linear-gradient(90deg, #2563eb, #8f9aaa, #dc2626); }
+
+/* Schematic */
+#schematic-overlay svg { width: 100%; max-width: min(1000px, 94%); max-height: 78%; }
+#schematic-svg .hit { fill: transparent; }
+#schematic-svg path { fill: none; stroke-width: 2.5; stroke-linejoin: round; stroke-linecap: round; }
+#schematic-svg .mass { fill: var(--c-substrate); stroke: var(--label-blue); stroke-width: 2; }
+#schematic-svg .frame { fill: var(--c-package); }
+#schematic-svg .film { fill: none; stroke: var(--label-violet); stroke-width: 2.5; }
+#schematic-svg .blue { stroke: var(--label-blue); }
+#schematic-svg .grey { stroke: var(--text-dim); stroke-width: 2; }
+#schematic-svg .violet { stroke: var(--label-violet); }
+#schematic-svg .metal { stroke: var(--c-metal); }
+#schematic-svg .rose { stroke: var(--label-rose); }
+#schematic-svg .dot { fill: var(--c-metal); }
+#schematic-svg text { fill: var(--text); font-family: var(--mono); font-size: 12px; }
+#schematic-svg .sch-title { fill: var(--text-dim); font-size: 12px; letter-spacing: .12em; }
+#schematic-svg .sch-name { font-weight: 600; font-size: 11.5px; }
+#schematic-svg .sch-val { fill: var(--accent); }
+#schematic-svg .sch-el:focus-visible { outline: 2px solid var(--highlight); }
+
+/* Phones: the drawing keeps a readable size and can be pushed sideways */
+@media (max-width: 760px) {
+  #schematic-overlay { overflow-x: auto; align-items: flex-start; }
+  #schematic-overlay svg { min-width: 680px; }
+  #schematic-overlay .cap { position: sticky; left: 0; max-width: 100vw; padding: 0 16px; }
+}
+
+/* Theory heading: badge and PDF button side by side below the subtitle */
+.theory-hero-actions { flex-flow: row wrap; flex-shrink: 1; align-items: center; margin-top: 10px; }

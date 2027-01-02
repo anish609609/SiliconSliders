@@ -1,0 +1,499 @@
+/* workbench.css - The left panel: tabs, sections, sliders, readouts, layer list, presets. */
+
+/* SINGLE DOCKED LEFT WORKBENCH */
+.workbench {
+  width: 330px;
+  flex: 0 0 330px;
+  max-width: 340px;
+  height: 100%;
+  background: var(--panel);
+  border-right: 1px solid var(--border);
+  display: flex;
+  flex-direction: column;
+  position: relative;
+  z-index: 30;
+  overflow: hidden;
+}
+
+/* 3-Tab Header */
+.wb-header {
+  height: 48px;
+  flex: 0 0 auto;
+  display: flex;
+  align-items: center;
+  background: var(--panel-2);
+  border-bottom: 1px solid var(--border);
+  padding: 6px 10px;
+}
+.wb-tabs {
+  display: flex;
+  width: 100%;
+  gap: 4px;
+  background: rgba(0, 0, 0, 0.28);
+  border: 1px solid var(--border-soft);
+  border-radius: 8px;
+  padding: 3px;
+  box-shadow: inset 0 1px 3px rgba(0, 0, 0, 0.35);
+}
+.wb-tab-btn {
+  flex: 1;
+  appearance: none;
+  border: 1px solid transparent;
+  background: transparent;
+  color: var(--text-dim);
+  font-family: var(--mono);
+  font-size: 11px;
+  letter-spacing: 0.04em;
+  font-weight: 500;
+  padding: 7px 6px;
+  border-radius: 6px;
+  cursor: pointer;
+  text-align: center;
+  white-space: nowrap;
+  position: relative;
+  user-select: none;
+  transition: background 0.15s ease, color 0.15s ease, border-color 0.15s ease, box-shadow 0.15s ease, transform 0.1s ease;
+}
+.wb-tab-btn:hover {
+  color: var(--text);
+  background: rgba(255, 255, 255, 0.08);
+}
+.wb-tab-btn:active {
+  transform: scale(0.98);
+}
+.wb-tab-btn.active {
+  color: var(--accent);
+  background: var(--panel);
+  border: 1px solid var(--border);
+  font-weight: 600;
+  box-shadow: 0 2px 8px rgba(0, 0, 0, 0.35), inset 0 1px 0 rgba(255, 255, 255, 0.06);
+}
+.wb-tab-btn.active::after {
+  content: '';
+  position: absolute;
+  bottom: -1px;
+  left: 18%;
+  right: 18%;
+  height: 2px;
+  background: var(--accent);
+  border-radius: 2px;
+  box-shadow: 0 0 6px var(--accent);
+}
+
+/* Workbench Body & Scroll Area */
+.wb-body {
+  flex: 1 1 auto;
+  overflow-y: auto;
+  overflow-x: hidden;
+  position: relative;
+  min-height: 0;
+  padding: 8px 10px;
+}
+.wb-pane {
+  display: none;
+  flex-direction: column;
+  gap: 8px;
+}
+.wb-pane.active {
+  display: flex;
+}
+
+/* Accordion Sections in Workbench */
+.wb-accordion-section {
+  border: 1px solid var(--border-soft);
+  border-radius: 6px;
+  background: var(--panel-2);
+  overflow: hidden;
+}
+.wb-accordion-head {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  padding: 8px 10px;
+  cursor: pointer;
+  user-select: none;
+  background: rgba(255, 255, 255, 0.02);
+  transition: background 0.15s ease;
+}
+.wb-accordion-head.static-head {
+  cursor: default;
+}
+.wb-accordion-head:not(.static-head):hover {
+  background: rgba(255, 255, 255, 0.05);
+}
+.wb-accordion-title {
+  font-family: var(--mono);
+  font-size: 10px;
+  letter-spacing: 0.08em;
+  color: var(--text-dim);
+  font-weight: 600;
+}
+.wb-chev {
+  color: var(--text-faint);
+  font-size: 10px;
+  transition: transform 0.18s ease;
+}
+.wb-chev.closed {
+  transform: rotate(-90deg);
+}
+.wb-accordion-body {
+  padding: 8px 10px 12px 10px;
+}
+.wb-accordion-body.hidden {
+  display: none;
+}
+.wb-section-body {
+  padding: 8px 10px 12px 10px;
+}
+
+/* Section Styling in Tab 1 (Controls) */
+.wb-section {
+  border: 1px solid var(--border-soft);
+  border-radius: 6px;
+  background: var(--panel-2);
+  padding: 8px 10px;
+}
+.wb-section-header {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  margin-bottom: 6px;
+}
+.wb-section-title {
+  font-family: var(--mono);
+  font-size: 9.5px;
+  letter-spacing: 0.08em;
+  color: var(--text-dim);
+  font-weight: 600;
+}
+.wb-presets {
+  width: 100%;
+  display: flex;
+}
+.wb-presets button {
+  flex: 1;
+  text-align: center;
+  padding: 6px 4px;
+  font-size: 9.5px;
+}
+.wb-bias-controls {
+  margin-top: 8px;
+}
+.dp-slider-row {
+  margin-bottom: 8px;
+}
+.dp-slider-row:last-child {
+  margin-bottom: 4px;
+}
+.dp-slider-lbl {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  margin-bottom: 4px;
+  font-family: var(--mono);
+  font-size: 9.5px;
+  color: var(--text-dim);
+}
+.dp-slider-val {
+  color: var(--accent);
+  font-weight: 600;
+}
+.wb-body input[type=range] {
+  width: 100%;
+  accent-color: var(--accent);
+  display: block;
+  margin: 0;
+}
+.iv-canvas-wrap {
+  position: relative;
+  background: #080b0f;
+  border: 1px solid var(--border-soft);
+  border-radius: 6px;
+  overflow: hidden;
+  margin-top: 6px;
+}
+.iv-canvas-wrap canvas {
+  display: block;
+  width: 100%;
+  height: 225px;
+  cursor: crosshair;
+}
+.iv-canvas-hint {
+  font-family: var(--mono);
+  font-size: 8px;
+  color: var(--text-faint);
+  text-align: center;
+  padding: 2px 4px 4px 4px;
+  background: rgba(0, 0, 0, 0.35);
+}
+.dp-readouts {
+  margin-top: 6px;
+  background: var(--panel);
+  border: 1px solid var(--border-soft);
+  border-radius: 6px;
+  padding: 8px 10px;
+}
+.iv-grid {
+  display: grid;
+  grid-template-columns: repeat(3, 1fr);
+  gap: 6px 8px;
+}
+.iv-item {
+  display: flex;
+  flex-direction: column;
+  gap: 2px;
+  min-width: 0;
+}
+.iv-item .iv-k {
+  font-family: var(--mono);
+  font-size: 10px;
+  color: var(--text-faint);
+  line-height: 1.2;
+  letter-spacing: 0.02em;
+  font-weight: 500;
+}
+.iv-item .iv-v {
+  font-family: var(--mono);
+  font-size: 12px;
+  font-weight: 600;
+  font-variant-numeric: tabular-nums;
+  color: var(--text);
+  white-space: nowrap;
+  line-height: 1.25;
+}
+.iv-state-line {
+  display: flex;
+  align-items: baseline;
+  gap: 8px;
+  margin-top: 8px;
+  padding-top: 6px;
+  border-top: 1px dashed var(--border-soft);
+  font-family: var(--mono);
+  min-width: 0;
+}
+.iv-state-line .iv-k {
+  font-size: 10px;
+  font-weight: 700;
+  color: var(--text-faint);
+  letter-spacing: 0.04em;
+  white-space: nowrap;
+  flex-shrink: 0;
+}
+.iv-state-line .iv-v-state {
+  font-size: 10.5px;
+  font-weight: 600;
+  color: var(--accent);
+  white-space: normal;
+  word-break: normal;
+  overflow-wrap: break-word;
+  line-height: 1.35;
+  flex: 1;
+  min-width: 0;
+}
+
+/* View Controls inside Accordion */
+.vh-row {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  margin-bottom: 4px;
+  margin-top: 4px;
+}
+.vh-row label {
+  font-family: var(--mono);
+  font-size: 9px;
+  color: var(--text-dim);
+  letter-spacing: .04em;
+}
+.vh-row .val {
+  font-family: var(--mono);
+  font-size: 9px;
+  color: var(--accent);
+  font-weight: 600;
+}
+.vh-section-title {
+  font-family: var(--mono);
+  font-size: 9px;
+  letter-spacing: .08em;
+  color: var(--accent);
+  font-weight: 600;
+  margin: 4px 0;
+}
+.vh-sep {
+  height: 1px;
+  background: var(--border-soft);
+  margin: 8px 0;
+}
+
+/* Unified Layer List in Tab 2 */
+.unified-layer-item {
+  border-bottom: 1px dashed var(--border-soft);
+  padding: 5px 2px;
+}
+.unified-layer-item:last-child {
+  border-bottom: none;
+}
+.unified-layer-desc {
+  margin: 4px 0 2px 0;
+  padding-left: 20px;
+  font-size: 10px;
+  line-height: 1.45;
+  color: var(--text-dim);
+}
+.unified-layer-desc.hidden {
+  display: none;
+}
+
+/* Light theme styling for Left Workbench */
+:root[data-theme="light"] #left-workbench {
+  background: #ffffff;
+  border-color: #cbd5e1;
+  box-shadow: 2px 0 16px rgba(0, 0, 0, 0.06);
+}
+:root[data-theme="light"] .workbench-toggle-btn {
+  background: #ffffff;
+  border-color: #cbd5e1;
+  color: #0d9488;
+  box-shadow: 3px 0 10px rgba(0, 0, 0, 0.08);
+}
+:root[data-theme="light"] .workbench-toggle-btn:hover {
+  background: #f1f5f9;
+  border-color: #0d9488;
+  box-shadow: 0 0 12px rgba(13, 148, 136, 0.3);
+}
+:root[data-theme="light"] .wb-header {
+  background: #f1f5f9;
+  border-color: #cbd5e1;
+}
+:root[data-theme="light"] .wb-tabs {
+  background: #e2e8f0;
+  border-color: #cbd5e1;
+  box-shadow: inset 0 1px 2px rgba(0, 0, 0, 0.06);
+}
+:root[data-theme="light"] .wb-tab-btn {
+  color: #475569;
+}
+:root[data-theme="light"] .wb-tab-btn:hover {
+  color: #0f172a;
+  background: rgba(255, 255, 255, 0.65);
+}
+:root[data-theme="light"] .wb-tab-btn.active {
+  background: #ffffff;
+  border-color: #94a3b8;
+  color: #0d9488;
+  font-weight: 600;
+  box-shadow: 0 2px 6px rgba(15, 23, 42, 0.10);
+}
+:root[data-theme="light"] .wb-tab-btn.active::after {
+  background: #0d9488;
+  box-shadow: 0 0 4px rgba(13, 148, 136, 0.4);
+}
+:root[data-theme="light"] .wb-accordion-section,
+:root[data-theme="light"] .wb-section {
+  background: #f8fafc;
+  border-color: #e2e8f0;
+}
+:root[data-theme="light"] .wb-accordion-head {
+  background: rgba(0, 0, 0, 0.02);
+}
+:root[data-theme="light"] .wb-accordion-head:not(.static-head):hover {
+  background: rgba(0, 0, 0, 0.04);
+}
+:root[data-theme="light"] .iv-canvas-wrap {
+  background: #f8fafc;
+  border-color: #cbd5e1;
+}
+:root[data-theme="light"] .iv-canvas-hint {
+  background: rgba(241, 245, 249, 0.85);
+}
+:root[data-theme="light"] .dp-readouts {
+  background: #ffffff;
+  border-color: #e2e8f0;
+}
+:root[data-theme="light"] .iv-item .iv-k {
+  color: #64748b;
+}
+:root[data-theme="light"] .iv-item .iv-v {
+  color: #0f172a;
+}
+:root[data-theme="light"] .iv-state-line {
+  border-top-color: #e2e8f0;
+}
+:root[data-theme="light"] .iv-state-line .iv-k {
+  color: #64748b;
+}
+:root[data-theme="light"] .iv-state-line .iv-v-state {
+  color: #0d9488;
+}
+
+/* Device Geometry Preset Pills */
+.geom-presets {
+  display: grid;
+  grid-template-columns: repeat(3, 1fr);
+  gap: 5px;
+  margin-bottom: 10px;
+}
+.geom-preset-btn {
+  appearance: none;
+  border: 1px solid var(--border);
+  background: var(--panel);
+  color: var(--text-dim);
+  font-family: var(--mono);
+  font-size: 9px;
+  font-weight: 600;
+  padding: 6px 4px;
+  border-radius: 5px;
+  cursor: pointer;
+  text-align: center;
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  transition: color 0.15s ease, background 0.15s ease, border-color 0.15s ease;
+}
+.geom-preset-btn:hover {
+  color: var(--text);
+  border-color: var(--accent);
+}
+.geom-preset-btn.active {
+  background: var(--accent);
+  border-color: var(--accent);
+  color: #061512;
+  font-weight: 700;
+}
+:root[data-theme="light"] .geom-preset-btn {
+  background: #ffffff;
+  border-color: #cbd5e1;
+  color: #475569;
+}
+:root[data-theme="light"] .geom-preset-btn:hover {
+  color: #0d9488;
+  border-color: #0d9488;
+}
+:root[data-theme="light"] .geom-preset-btn.active {
+  background: #0d9488;
+  border-color: #0d9488;
+  color: #ffffff;
+}
+
+/* Parameter Slider Label & Semantic Accent Colors for Shared Info Modal */
+.dp-lbl-group {
+  display: inline-flex;
+  align-items: center;
+  gap: 5px;
+  min-width: 0;
+}
+.param-theme-vgs,
+.param-theme-vds,
+.param-theme-l,
+.param-theme-w,
+.param-theme-tox {
+  --param-color: var(--accent, #5fd9c4);
+}
+
+:root[data-theme="light"] .param-theme-vgs,
+:root[data-theme="light"] .param-theme-vds,
+:root[data-theme="light"] .param-theme-l,
+:root[data-theme="light"] .param-theme-w,
+:root[data-theme="light"] .param-theme-tox {
+  --param-color: var(--accent, #0d9488);
+}

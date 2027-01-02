@@ -23,3 +23,5 @@
 /lvdt/ /src/modules/transducers/lvdt/ 302
 /thermistor /src/modules/transducers/thermistor/ 302
 /thermistor/ /src/modules/transducers/thermistor/ 302
+/cantilever /src/modules/mems/cantilever-beam/ 302
+/cantilever/ /src/modules/mems/cantilever-beam/ 302
