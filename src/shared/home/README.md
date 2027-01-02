@@ -21,7 +21,7 @@ Its homepage model and picture do not follow on their own. See `scripts/home-mod
 - The cantilever comes apart from the top, one layer after another (pads and wires first), and the package stays down. The beam always stays joined to its anchor and mass layer, because they are one crystal. The order is set by `cantilever()` in `scripts/home-models/pack.mjs` (`t` = slider window of each part).
 - The pictures of the cantilever and the LVDT show them assembled (0%).
 - The five hero devices are crystal, PN diode, NMOS, CMOS inverter and MEMS cantilever. The cantilever replaced the LVDT, which has only a tile, because the owner wants silicon devices at the top.
-- Colors come from the owner's saved palettes. Each hero device has one palette with a dark and a light pair at the top of `home.css`. Tile colors are fixed in both themes.
+- Colors come from the owner's saved palettes. Each hero device has one palette with a dark and a light pair at the top of `home.css`. NMOS, the landing view, keeps the blue one because it goes with the blue logo (owner's choice). Tile colors are fixed in both themes.
 - Doping colors stay Blue = P-type and Green = N-type. Models take them from the simulators.
 - No flashing: a new device slides in while the old one leaves, and sliders update in place.
 - The page must work without three.js or WebGL: picture instead of model, hero slider hidden, all links working.

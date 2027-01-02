@@ -4,26 +4,26 @@
  * on <html data-device data-theme>; everything on the page reads --bg, --ink and --accent.
  */
 
-@property --bg     { syntax: '<color>'; inherits: true; initial-value: #000000; }
-@property --ink    { syntax: '<color>'; inherits: true; initial-value: #dde3e8; }
-@property --accent { syntax: '<color>'; inherits: true; initial-value: #00a3fe; }
-@property --glow   { syntax: '<color>'; inherits: true; initial-value: #fc1d95; }
+@property --bg     { syntax: '<color>'; inherits: true; initial-value: #0c1b48; }
+@property --ink    { syntax: '<color>'; inherits: true; initial-value: #d3e6fa; }
+@property --accent { syntax: '<color>'; inherits: true; initial-value: #f2ea1e; }
+@property --glow   { syntax: '<color>'; inherits: true; initial-value: #62a7ea; }
 
 html { --on-accent: #0b0b0d; scroll-behavior: smooth; scroll-padding-top: 76px;
   transition: --bg 500ms ease, --ink 500ms ease, --accent 500ms ease, --glow 500ms ease; }
 
-/* Quantum */
-html[data-device="nmos"]                        { --bg: #000000; --ink: #dde3e8; --accent: #00a3fe; --glow: #fc1d95; --rim: #fc1d95; }
-html[data-device="nmos"][data-theme="light"]    { --bg: #dde3e8; --ink: #3a0f34; --accent: #eaaa00; --glow: #eaaa00; --rim: #eaaa00; }
+/* CitrusBurz: the landing view, blue like the logo (owner's choice) */
+html[data-device="nmos"]                       { --bg: #0c1b48; --ink: #d3e6fa; --accent: #f2ea1e; --glow: #62a7ea; --rim: #f2ea1e; }
+html[data-device="nmos"][data-theme="light"]   { --bg: #62a7ea; --ink: #0c1b48; --accent: #f2ea1e; --glow: #d3e6fa; --rim: #f2ea1e; }
 /* GoldenHive */
 html[data-device="crystal"]                     { --bg: #013230; --ink: #f3ebdd; --accent: #ff6a1f; --glow: #ff6a1f; --rim: #ff6a1f; }
 html[data-device="crystal"][data-theme="light"] { --bg: #f3ebdd; --ink: #013230; --accent: #ff6a1f; --glow: #ff6a1f; --rim: #ff6a1f; }
 /* Atelier Noir */
 html[data-device="diode"]                       { --bg: #4a0f24; --ink: #f6cbd4; --accent: #2dc92a; --glow: #d43a68; --rim: #f6cbd4; }
 html[data-device="diode"][data-theme="light"]   { --bg: #f6cbd4; --ink: #4a0f24; --accent: #2dc92a; --glow: #ffffff; --rim: #ffffff; }
-/* CitrusBurz */
-html[data-device="inverter"]                       { --bg: #0c1b48; --ink: #d3e6fa; --accent: #f2ea1e; --glow: #62a7ea; --rim: #f2ea1e; }
-html[data-device="inverter"][data-theme="light"]   { --bg: #62a7ea; --ink: #0c1b48; --accent: #f2ea1e; --glow: #d3e6fa; --rim: #f2ea1e; }
+/* Quantum */
+html[data-device="inverter"]                        { --bg: #000000; --ink: #dde3e8; --accent: #00a3fe; --glow: #fc1d95; --rim: #fc1d95; }
+html[data-device="inverter"][data-theme="light"]    { --bg: #dde3e8; --ink: #3a0f34; --accent: #eaaa00; --glow: #eaaa00; --rim: #eaaa00; }
 /* Velvet Room */
 html[data-device="cantilever"]                       { --bg: #2c2830; --ink: #e6e0f0; --accent: #f3bf4c; --glow: #6b587c; --rim: #f3bf4c; }
 html[data-device="cantilever"][data-theme="light"]   { --bg: #e6e0f0; --ink: #2c2830; --accent: #f3bf4c; --glow: #ffffff; --rim: #f3bf4c; }

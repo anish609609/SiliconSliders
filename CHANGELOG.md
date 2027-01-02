@@ -2,6 +2,11 @@
 
 Newest first. Each entry says what changed, why, and what not to undo. Add one for every behavior change (see `AGENTS.md`). Hashes are git commits.
 
+## 2027-01-02: Blue landing view: NMOS and inverter swap color themes
+
+- On the homepage, NMOS now has the blue and yellow palette and the CMOS inverter has the black and pink one (grey and amber in light mode). NMOS is what visitors land on, and blue goes with the blue logo. The owner chose this over moving the devices, so their order stays the same.
+- Only the page colors changed. The 3D parts keep their colors (Blue = P-type, Green = N-type), and so do the simulator tiles.
+
 ## 2027-01-02: MEMS cantilever on the homepage
 
 - The MEMS cantilever takes the LVDT's place among the five 3D devices at the top, at the owner's request: the LVDT does not fit the name Silicon Sliders. The LVDT keeps its tile, its footer link and its simulator.
