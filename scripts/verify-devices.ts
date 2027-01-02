@@ -1693,26 +1693,29 @@ function verifyTimeOfDayThemeHelpers(errors: string[]) {
   }
 }
 
-function verifyLandingCardAccents(errors: string[]) {
-  const indexHtml = fs.readFileSync(path.join(ROOT, 'index.html'), 'utf8');
-  const homeCss = fs.readFileSync(path.join(ROOT, 'src/shared/css/home.css'), 'utf8');
-  const cadBlock = indexHtml.slice(indexHtml.indexOf('card-cad'), indexHtml.indexOf('card-process'));
-  const procBlock = indexHtml.slice(indexHtml.indexOf('card-process'), indexHtml.indexOf('card-mems'));
-  if (!cadBlock.includes('glyph-emerald') || !cadBlock.includes('badge-emerald') || !cadBlock.includes('text-emerald') || !cadBlock.includes('text-emerald-dim')) {
-    errors.push('index.html Solid-State Device CAD card missing emerald accent classes');
+function verifyHomepage(errors: string[]) {
+  const read = (f: string) => fs.readFileSync(path.join(ROOT, f), 'utf8');
+  const html = read('index.html');
+  const css = read('src/shared/css/home.css');
+  const tiles = html.slice(html.indexOf('id="tiles"'), html.indexOf('id="oxide"'));
+  const modules = [
+    'materials/silicon-crystal', 'diodes/pn-diode', 'transistors/mosfet/nmos', 'transistors/mosfet/pmos',
+    'transistors/mosfet/d-nmos', 'transistors/mosfet/d-pmos', 'transistors/cmos/cmos-inverter',
+    'transistors/cmos/cmos-nand', 'processes/oxidation', 'transducers/lvdt', 'transducers/thermistor'
+  ];
+  for (const m of modules) {
+    if (!tiles.includes(`href="src/modules/${m}/index.html"`)) errors.push(`index.html has no tile for ${m}`);
   }
-  if (cadBlock.includes('glyph-cyan') || cadBlock.includes('badge-cyan') || cadBlock.includes('text-cyan')) {
-    errors.push('index.html Solid-State Device CAD card still uses old cyan accent classes');
+  for (const [, file] of html.matchAll(/(?:src|href)="((?:src\/|favicon)[^"?]+)/g)) {
+    if (!fs.existsSync(path.join(ROOT, file))) errors.push(`index.html points to a missing file: ${file}`);
   }
-  if (!procBlock.includes('glyph-cyan') || !procBlock.includes('badge-cyan') || !procBlock.includes('text-cyan') || !procBlock.includes('card-btn-cyan')) {
-    errors.push('index.html Process Engineering Lab card missing blue/cyan accent classes');
+  for (const [, id] of html.matchAll(/class="pick" data-device="([^"]+)"/g)) {
+    if (!css.includes(`html[data-device="${id}"] `) || !css.includes(`html[data-device="${id}"][data-theme="light"]`)) {
+      errors.push(`home.css needs a dark and a light palette for the hero device "${id}"`);
+    }
+    if (id !== 'crystal' && !fs.existsSync(path.join(ROOT, `src/shared/home/models/${id}.js`))) errors.push(`missing hero model ${id}.js`);
   }
-  if (procBlock.includes('gold')) {
-    errors.push('index.html Process Engineering Lab card still uses old gold/amber accent classes');
-  }
-  if (!homeCss.includes('.glyph-emerald') || !homeCss.includes('.badge-emerald') || !homeCss.includes('border-top: 3px solid var(--accent-emerald)')) {
-    errors.push('home.css missing emerald CAD card styles');
-  }
+  if (!html.includes('mailto:anish@siliconsliders.com">anish@siliconsliders.com<')) errors.push('the footer must show the full contact address');
 }
 
 function main() {
@@ -1720,12 +1723,12 @@ function main() {
   console.log('SiliconSliders Device Verification Suite\n');
 
   const landingErrors: string[] = [];
-  verifyLandingCardAccents(landingErrors);
+  verifyHomepage(landingErrors);
   if (landingErrors.length) {
     totalErrors += landingErrors.length;
-    console.error('[FAIL] landing-cards:', landingErrors.join('; '));
+    console.error('[FAIL] homepage:', landingErrors.join('; '));
   } else {
-    console.log('[PASS] landing-cards: CAD=emerald green, Process=blue/cyan, MEMS=purple');
+    console.log('[PASS] homepage: 11 simulator tiles, files, hero palettes and contact address');
   }
 
   const todErrors: string[] = [];

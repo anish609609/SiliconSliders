@@ -1,16 +1,17 @@
 <!DOCTYPE html>
-<html lang="en" data-theme="dark">
+<html lang="en" data-theme="dark" data-device="nmos">
 <head>
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover" />
   <title>SiliconSliders — Bridging Semiconductor Theory with Interactive Sliders and Visuals</title>
+  <meta name="description" content="Free 3D simulators for semiconductor devices, fabrication and sensors. Move a slider and watch the physics change, right in your browser." />
   <link rel="icon" href="favicon.ico" sizes="16x16 32x32 48x48" />
   <link rel="icon" type="image/png" href="src/shared/icons/icon-192.png" sizes="192x192" />
   <link rel="apple-touch-icon" href="src/shared/icons/apple-touch-icon.png" />
   
   <link rel="preconnect" href="https://fonts.googleapis.com" />
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
-  <link href="https://fonts.googleapis.com/css2?family=IBM+Plex+Mono:wght@400;500;600;700&family=Inter:wght@400;500;600;700&display=swap" rel="stylesheet" />
+  <link href="https://fonts.googleapis.com/css2?family=Archivo:wdth,wght@62..125,500..900&family=IBM+Plex+Mono:wght@600;700&family=Inter:wght@400;500;600;700&display=swap" rel="stylesheet" />
   
   <script>
     (function () {
@@ -29,7 +30,7 @@
   </script>
 
   <link rel="stylesheet" href="src/shared/css/design-tokens.css?v=4" />
-  <link rel="stylesheet" href="src/shared/css/home.css?v=8" />
+  <link rel="stylesheet" href="src/shared/css/home.css?v=9" />
   <script type="text/javascript">
       (function(c,l,a,r,i,t,y){
           c[a]=c[a]||function(){(c[a].q=c[a].q||[]).push(arguments)};
@@ -40,16 +41,19 @@
 </head>
 <body>
 
-  <!-- Site Header -->
+  <a class="skip" href="#simulators">Skip to the simulators</a>
+
   <header class="site-header">
-    <div class="container header-inner">
+    <div class="wrap header-inner">
       <a href="index.html" class="brand" aria-label="SiliconSliders Home">
         <img class="brand-logo" src="src/shared/icons/apple-touch-icon.png" alt="" width="40" height="40" />
-        <span class="brand-title">
-          <span class="brand-text-silicon">Silicon</span><span class="brand-text-sliders">Sliders</span>
-        </span>
+        <span class="brand-title">SiliconSliders</span>
       </a>
-
+      <nav class="site-nav" aria-label="Main">
+        <a href="#simulators">Simulators</a>
+        <a href="#oxide">Try a slider</a>
+        <a href="#contribute">Contribute</a>
+      </nav>
       <button id="btn-theme-toggle" class="theme-toggle-btn" aria-label="Toggle theme" title="Toggle Light / Dark Mode">
         <svg id="theme-icon-sun" class="theme-toggle-icon" width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" style="display:inline-block;">
           <circle cx="12" cy="12" r="5"></circle>
@@ -69,252 +73,209 @@
     </div>
   </header>
 
-  <!-- Hero Section -->
-  <main class="container">
-    <section class="hero">
-      <div class="hero-tag">
-        <span class="dot-live"></span>
-        <span>Where Theory Meets Silicon</span>
+  <main>
+    <!-- Hero: a real device model in front of the name. js/home.js + home/home-scene.js -->
+    <section class="hero" id="hero" aria-label="Introduction">
+      <h1 class="hero-name"><span>Silicon</span> <span>Sliders</span></h1>
+      <div class="hero-glow" aria-hidden="true"></div>
+      <img class="hero-poster" id="hero-poster" src="src/shared/home/img/nmos.webp" alt="" width="640" height="560" />
+      <canvas class="hero-canvas" id="hero-canvas" aria-hidden="true"></canvas>
+      <div class="hero-stage" id="hero-stage" tabindex="0" role="img" aria-label="3D model of an NMOS transistor. Drag, or use the arrow keys, to turn it."></div>
+
+      <div class="wrap hero-foot">
+        <div class="hero-say">
+          <p>Bridging semiconductor theory with interactive sliders and 3D visuals.</p>
+          <a class="btn" id="hero-open" href="src/modules/transistors/mosfet/nmos/index.html"><span id="hero-open-text">Open NMOS</span><svg class="arrow" viewBox="0 0 24 24" aria-hidden="true"><path d="M5 12h14M13 6l6 6-6 6"/></svg></a>
+        </div>
+        <div class="picks" role="group" aria-label="Choose the model shown above">
+          <button type="button" class="pick" data-device="crystal" data-href="src/modules/materials/silicon-crystal/index.html" aria-pressed="false"><img src="src/shared/home/img/crystal.webp" alt="" width="640" height="560" /><span>Crystal</span></button>
+          <button type="button" class="pick" data-device="diode" data-href="src/modules/diodes/pn-diode/index.html" aria-pressed="false"><img src="src/shared/home/img/diode.webp" alt="" width="640" height="560" /><span>PN Diode</span></button>
+          <button type="button" class="pick" data-device="nmos" data-href="src/modules/transistors/mosfet/nmos/index.html" aria-pressed="true"><img src="src/shared/home/img/nmos.webp" alt="" width="640" height="560" /><span>NMOS</span></button>
+          <button type="button" class="pick" data-device="inverter" data-href="src/modules/transistors/cmos/cmos-inverter/index.html" aria-pressed="false"><img src="src/shared/home/img/inverter.webp" alt="" width="640" height="560" /><span>Inverter</span></button>
+          <button type="button" class="pick" data-device="lvdt" data-href="src/modules/transducers/lvdt/index.html" aria-pressed="false"><img src="src/shared/home/img/lvdt.webp" alt="" width="640" height="560" /><span>LVDT</span></button>
+        </div>
+        <div class="hero-slide">
+          <div class="slide-head"><label for="hero-range" id="hero-range-name">Take it apart</label><output for="hero-range" id="hero-range-out">0%</output></div>
+          <input type="range" class="range" id="hero-range" min="0" max="100" value="0" />
+          <p class="hero-hint">Drag the model to turn it</p>
+        </div>
       </div>
-
-      <h1 class="hero-title">
-        Bridging <span class="text-accent-cyan">Semiconductor Theory</span> with <span class="text-accent-gold">Interactive Sliders</span> &amp; <span class="text-accent-emerald">3D Visuals</span>
-      </h1>
-
-      <p class="hero-subtitle">
-        Slide through <span class="text-highlight">transistor layers</span>, <span class="text-highlight">fabrication physics</span>, and<span class="text-highlight"> MEMS sensor</span> mechanics in real time.
-      </p>
     </section>
 
-    <!-- Three Core Modules Grid -->
-    <section class="cards-section">
-      <div class="cards-grid">
-
-        <!-- 1. Device & Logic CAD -->
-        <article class="card card-cad">
-          <div class="card-top">
-            <div class="card-header-glyph-row">
-              <div class="card-glyph glyph-emerald">
-                <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
-                  <rect x="4" y="4" width="16" height="16" rx="2"></rect>
-                  <rect x="9" y="9" width="6" height="6"></rect>
-                  <line x1="9" y1="1" x2="9" y2="4"></line>
-                  <line x1="15" y1="1" x2="15" y2="4"></line>
-                  <line x1="9" y1="20" x2="9" y2="23"></line>
-                  <line x1="15" y1="20" x2="15" y2="23"></line>
-                  <line x1="20" y1="9" x2="23" y2="9"></line>
-                  <line x1="20" y1="14" x2="23" y2="14"></line>
-                  <line x1="1" y1="9" x2="4" y2="9"></line>
-                  <line x1="1" y1="14" x2="4" y2="14"></line>
-                </svg>
-              </div>
-              <span class="badge-pill badge-emerald"><span class="dot-live"></span>ACTIVE 3D CAD</span>
-            </div>
-            <div class="card-header-row">
-              <h2 class="card-title text-emerald">Solid-State Device CAD</h2>
-            </div>
-            <p class="card-desc">
-              Interactive 3D physical layouts and schematics for <span class="text-emerald-dim">CMOS Inverters</span>, <span class="text-emerald-dim">NAND gates</span>, and upcoming <span class="text-emerald-dim">FinFET / GAA</span> structures.
-            </p>
+    <!-- All simulators -->
+    <section class="sims" id="simulators">
+      <div class="wrap">
+        <div class="sims-head">
+          <h2>Pick a device</h2>
+          <div class="filters" role="group" aria-label="Filter the simulators">
+            <button type="button" data-filter="all" aria-pressed="true">All</button>
+            <button type="button" data-filter="devices" aria-pressed="false">Solid-state devices</button>
+            <button type="button" data-filter="process" aria-pressed="false">Process lab</button>
+            <button type="button" data-filter="sensors" aria-pressed="false">Sensors and MEMS</button>
           </div>
-          <div class="card-family-sections">
-            <!-- Family 0: the silicon every device starts from -->
-            <div class="family-group">
-              <div class="family-header">
-                <span class="family-title">Start Here</span>
-              </div>
-              <div class="family-btn-grid" style="grid-template-columns: 1fr;">
-                <a href="src/modules/materials/silicon-crystal/index.html" class="family-card-btn active-btn" title="Silicon crystal, bands, doping and diffusion in 3D">
-                  <span class="btn-text">Silicon Crystal</span>
-                </a>
-              </div>
-            </div>
-
-            <!-- Family 1: Diode Family -->
-            <div class="family-group">
-              <div class="family-header">
-                <span class="family-title">Diode Family</span>
-              </div>
-              <div class="family-btn-grid" style="grid-template-columns: 1fr;">
-                <a href="src/modules/diodes/pn-diode/index.html" class="family-card-btn active-btn" title="PN Junction Diode 3D Physical CAD">
-                  <span class="btn-text">PN Diode</span>
-                </a>
-              </div>
-            </div>
-
-            <!-- Family 2: MOSFET Family -->
-            <div class="family-group">
-              <div class="family-header">
-                <span class="family-title">MOSFET Family</span>
-              </div>
-
-              <!-- Sub-group 1: Enhancement Mode -->
-              <div class="family-subgroup">
-                <div class="family-subgroup-header">
-                  <span class="family-subgroup-title">ENHANCEMENT</span>
-                  <span class="family-subgroup-note">Normally OFF</span>
-                </div>
-                <div class="family-btn-grid">
-                  <a href="src/modules/transistors/mosfet/nmos/index.html" class="family-card-btn active-btn" title="NMOS Transistor (Enhancement Mode) 3D Physical CAD">
-                    <span class="btn-text">NMOS</span>
-                  </a>
-                  <a href="src/modules/transistors/mosfet/pmos/index.html" class="family-card-btn active-btn" title="PMOS Transistor (Enhancement Mode) 3D Physical CAD">
-                    <span class="btn-text">PMOS</span>
-                  </a>
-                </div>
-              </div>
-
-              <!-- Sub-group 2: Depletion Mode -->
-              <div class="family-subgroup">
-                <div class="family-subgroup-header">
-                  <span class="family-subgroup-title">DEPLETION</span>
-                  <span class="family-subgroup-note">Normally ON</span>
-                </div>
-                <div class="family-btn-grid">
-                  <a href="src/modules/transistors/mosfet/d-nmos/index.html" class="family-card-btn active-btn" title="Depletion-Mode NMOS (D-NMOS) 3D Physical CAD">
-                    <span class="btn-text">NMOS</span>
-                  </a>
-                  <a href="src/modules/transistors/mosfet/d-pmos/index.html" class="family-card-btn active-btn" title="Depletion-Mode PMOS (D-PMOS) 3D Physical CAD">
-                    <span class="btn-text">PMOS</span>
-                  </a>
-                </div>
-              </div>
-            </div>
-
-            <!-- Family 3: CMOS Logic Family -->
-            <div class="family-group">
-              <div class="family-header">
-                <span class="family-title">CMOS Logic Family</span>
-              </div>
-              <div class="family-btn-grid">
-                <a href="src/modules/transistors/cmos/cmos-inverter/index.html" class="family-card-btn active-btn" title="CMOS Inverter 3D Physical Layout Viewer">
-                  <span class="btn-text">Inverter</span>
-                </a>
-                <a href="src/modules/transistors/cmos/cmos-nand/index.html" class="family-card-btn active-btn" title="CMOS NAND2 3D Physical Layout Viewer">
-                  <span class="btn-text">NAND2</span>
-                </a>
-              </div>
-            </div>
-          </div>
-        </article>
-
-        <!-- 2. Process Engineering Lab -->
-        <article class="card card-process">
-          <div class="card-top">
-            <div class="card-header-glyph-row">
-              <div class="card-glyph glyph-cyan">
-                <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
-                  <path d="M12 2v8"></path>
-                  <path d="m4.93 10.93 1.41 1.41"></path>
-                  <path d="M2 18h2"></path>
-                  <path d="M20 18h2"></path>
-                  <path d="m19.07 10.93-1.41 1.41"></path>
-                  <path d="M22 22H2"></path>
-                  <path d="m8 22 4-10 4 10"></path>
-                </svg>
-              </div>
-              <span class="badge-pill badge-cyan"><span class="dot-live"></span>FAB LAB</span>
-            </div>
-            <div class="card-header-row">
-              <h2 class="card-title text-cyan">Process Engineering Lab</h2>
-            </div>
-            <p class="card-desc">
-              Interactive visualizations of <span class="text-cyan-dim">semiconductor fabrication steps</span>, <span class="text-cyan-dim">Deal-Grove oxidation kinetics</span>, and doping profiles.
-            </p>
-          </div>
-          <div class="card-actions">
-            <a href="src/modules/processes/oxidation/index.html" class="card-btn card-btn-cyan">
-              <span>Thermal Oxidation</span>
-            </a>
-          </div>
-        </article>
-
-        <!-- 3. MEMS Microsystems -->
-        <article class="card card-mems card-disabled">
-          <div class="card-top">
-            <div class="card-header-glyph-row">
-              <div class="card-glyph glyph-purple">
-                <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
-                  <rect x="2" y="6" width="20" height="12" rx="2"></rect>
-                  <line x1="6" y1="12" x2="18" y2="12"></line>
-                  <circle cx="12" cy="12" r="2"></circle>
-                </svg>
-              </div>
-              <span class="badge-pill badge-purple">COMING SOON</span>
-            </div>
-            <div class="card-header-row">
-              <h2 class="card-title text-purple">MEMS Microsystems</h2>
-            </div>
-            <p class="card-desc">
-              Micro-electromechanical systems, <span class="text-purple-dim">cantilever dynamics</span>, and sensor physics.
-            </p>
-          </div>
-          <div class="card-placeholder-box">
-            <span>In active development</span>
-          </div>
-        </article>
-
-        <!-- 4. Transducers & Instrumentation -->
-        <article class="card card-transducers">
-          <div class="card-top">
-            <div class="card-header-glyph-row">
-              <div class="card-glyph glyph-gold">
-                <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
-                  <path d="M4 12h3l2-5 3 10 3-8 2 3h3"></path>
-                  <circle cx="12" cy="12" r="9"></circle>
-                </svg>
-              </div>
-            </div>
-            <div class="card-header-row">
-              <h2 class="card-title text-gold">Transducers</h2>
-            </div>
-            <p class="card-desc">
-              Interactive 3D cutaway sensors covering <span class="text-gold-dim">mutual inductance</span>, <span class="text-gold-dim">NTC/PTC thermal physics</span>, and instrumentation conditioning.
-            </p>
-          </div>
-          <div class="card-actions">
-            <a href="/lvdt" data-file-href="src/modules/transducers/lvdt/index.html" class="card-btn card-btn-gold" title="LVDT 3D Cutaway Transducer Simulator">
-              <span>LVDT Simulator</span>
-            </a>
-            <a href="/thermistor" data-file-href="src/modules/transducers/thermistor/index.html" class="card-btn card-btn-gold" title="Thermistor 3D Cutaway Thermal Transducer Simulator">
-              <span>Thermistor Simulator</span>
-            </a>
-          </div>
-        </article>
-
+        </div>
+        <ul class="tiles" id="tiles">
+        <li data-group="devices"><a class="tile t-teal" href="src/modules/materials/silicon-crystal/index.html">
+          <span class="tile-art"><img src="src/shared/home/img/crystal.webp" alt="" width="640" height="560" loading="lazy" decoding="async" /></span>
+          <span class="tile-name">Silicon Crystal</span>
+          <span class="tile-note">Start here: atoms, bonds, doping</span>
+          <svg class="tile-go" viewBox="0 0 24 24" aria-hidden="true"><path d="M5 12h14M13 6l6 6-6 6"/></svg>
+        </a></li>
+        <li data-group="devices"><a class="tile t-rose" href="src/modules/diodes/pn-diode/index.html">
+          <span class="tile-art"><img src="src/shared/home/img/diode.webp" alt="" width="640" height="560" loading="lazy" decoding="async" /></span>
+          <span class="tile-name">PN Diode</span>
+          <span class="tile-note">One junction, one-way current</span>
+          <svg class="tile-go" viewBox="0 0 24 24" aria-hidden="true"><path d="M5 12h14M13 6l6 6-6 6"/></svg>
+        </a></li>
+        <li data-group="devices"><a class="tile t-blue" href="src/modules/transistors/mosfet/nmos/index.html">
+          <span class="tile-art"><img src="src/shared/home/img/nmos.webp" alt="" width="640" height="560" loading="lazy" decoding="async" /></span>
+          <span class="tile-name">NMOS</span>
+          <span class="tile-note">Enhancement, normally off</span>
+          <svg class="tile-go" viewBox="0 0 24 24" aria-hidden="true"><path d="M5 12h14M13 6l6 6-6 6"/></svg>
+        </a></li>
+        <li data-group="devices"><a class="tile t-citron" href="src/modules/transistors/mosfet/pmos/index.html">
+          <span class="tile-art"><img src="src/shared/home/img/pmos.webp" alt="" width="640" height="560" loading="lazy" decoding="async" /></span>
+          <span class="tile-name">PMOS</span>
+          <span class="tile-note">Enhancement, normally off</span>
+          <svg class="tile-go" viewBox="0 0 24 24" aria-hidden="true"><path d="M5 12h14M13 6l6 6-6 6"/></svg>
+        </a></li>
+        <li data-group="devices"><a class="tile t-wine" href="src/modules/transistors/mosfet/d-nmos/index.html">
+          <span class="tile-art"><img src="src/shared/home/img/dnmos.webp" alt="" width="640" height="560" loading="lazy" decoding="async" /></span>
+          <span class="tile-name">Depletion NMOS</span>
+          <span class="tile-note">Normally on</span>
+          <svg class="tile-go" viewBox="0 0 24 24" aria-hidden="true"><path d="M5 12h14M13 6l6 6-6 6"/></svg>
+        </a></li>
+        <li data-group="devices"><a class="tile t-cream" href="src/modules/transistors/mosfet/d-pmos/index.html">
+          <span class="tile-art"><img src="src/shared/home/img/dpmos.webp" alt="" width="640" height="560" loading="lazy" decoding="async" /></span>
+          <span class="tile-name">Depletion PMOS</span>
+          <span class="tile-note">Normally on</span>
+          <svg class="tile-go" viewBox="0 0 24 24" aria-hidden="true"><path d="M5 12h14M13 6l6 6-6 6"/></svg>
+        </a></li>
+        <li data-group="devices"><a class="tile t-navy" href="src/modules/transistors/cmos/cmos-inverter/index.html">
+          <span class="tile-art"><img src="src/shared/home/img/inverter.webp" alt="" width="640" height="560" loading="lazy" decoding="async" /></span>
+          <span class="tile-name">CMOS Inverter</span>
+          <span class="tile-note">Two transistors, one NOT gate</span>
+          <svg class="tile-go" viewBox="0 0 24 24" aria-hidden="true"><path d="M5 12h14M13 6l6 6-6 6"/></svg>
+        </a></li>
+        <li data-group="devices"><a class="tile t-amber" href="src/modules/transistors/cmos/cmos-nand/index.html">
+          <span class="tile-art"><img src="src/shared/home/img/nand.webp" alt="" width="640" height="560" loading="lazy" decoding="async" /></span>
+          <span class="tile-name">CMOS NAND2</span>
+          <span class="tile-note">Four transistors, two inputs</span>
+          <svg class="tile-go" viewBox="0 0 24 24" aria-hidden="true"><path d="M5 12h14M13 6l6 6-6 6"/></svg>
+        </a></li>
+        <li data-group="process"><a class="tile t-plum" href="src/modules/processes/oxidation/index.html">
+          <span class="tile-art"><img src="src/shared/home/img/oxidation.webp" alt="" width="640" height="560" loading="lazy" decoding="async" /></span>
+          <span class="tile-name">Thermal Oxidation</span>
+          <span class="tile-note">Grow glass on a wafer in a furnace</span>
+          <svg class="tile-go" viewBox="0 0 24 24" aria-hidden="true"><path d="M5 12h14M13 6l6 6-6 6"/></svg>
+        </a></li>
+        <li data-group="sensors"><a class="tile t-lilac" href="src/modules/transducers/lvdt/index.html">
+          <span class="tile-art"><img src="src/shared/home/img/lvdt.webp" alt="" width="640" height="560" loading="lazy" decoding="async" /></span>
+          <span class="tile-name">LVDT</span>
+          <span class="tile-note">Position, read by three coils</span>
+          <svg class="tile-go" viewBox="0 0 24 24" aria-hidden="true"><path d="M5 12h14M13 6l6 6-6 6"/></svg>
+        </a></li>
+        <li data-group="sensors"><a class="tile t-orange" href="src/modules/transducers/thermistor/index.html">
+          <span class="tile-art"><img src="src/shared/home/img/thermistor.webp" alt="" width="640" height="560" loading="lazy" decoding="async" /></span>
+          <span class="tile-name">Thermistor</span>
+          <span class="tile-note">Temperature, read as resistance</span>
+          <svg class="tile-go" viewBox="0 0 24 24" aria-hidden="true"><path d="M5 12h14M13 6l6 6-6 6"/></svg>
+        </a></li>
+        <li data-group="sensors"><div class="tile tile-soon t-slate">
+          <span class="tile-art"><img src="src/shared/home/img/cantilever.webp" alt="" width="640" height="560" loading="lazy" decoding="async" /></span>
+          <span class="tile-name">MEMS Cantilever</span>
+          <span class="tile-note">A silicon beam that bends and rings</span>
+          <span class="tile-soon-tag">In the works</span>
+        </div></li>
+        </ul>
       </div>
+    </section>
 
-      <!-- Open-Source Contribution Call-to-Action -->
-      <div class="contribute-cta">
-        <p class="contribute-text">
-          Don't just play with the sliders. Got an idea? <span class="contribute-highlight">Build one</span> — <a href="https://github.com/anish609609/SiliconSliders" target="_blank" rel="noopener noreferrer" class="contribute-link">Contribute on GitHub</a>
-        </p>
+    <!-- A working slider: wet oxidation, solved by the oxidation module's own physics.js -->
+    <section class="oxide" id="oxide">
+      <div class="wrap oxide-inner">
+        <div class="oxide-text">
+          <h2>Slide the furnace, watch the wafer change color</h2>
+          <p>Steam turns the surface of hot silicon into clear glass. The glass has no color of its own. Its thickness decides which colors of light cancel out, so 40 nanometres more can turn blue into green.</p>
+          <p class="equation" aria-label="Deal-Grove equation: x squared plus A x equals B times t plus tau"><i>x</i><sup>2</sup> + <i>A</i><i>x</i> = <i>B</i>(<i>t</i> + <i>τ</i>)</p>
+          <div class="slide-head"><label for="ox-time">Time in steam, <i>t</i></label><output for="ox-time" id="ox-time-out">45 min</output></div>
+          <input type="range" class="range" id="ox-time" min="5" max="120" value="45" />
+          <div class="slide-head"><label for="ox-temp">Temperature</label><output for="ox-temp" id="ox-temp-out">1000 °C</output></div>
+          <input type="range" class="range" id="ox-temp" min="900" max="1100" step="5" value="1000" />
+          <a class="btn" href="src/modules/processes/oxidation/index.html"><span>Open the oxidation lab</span><svg class="arrow" viewBox="0 0 24 24" aria-hidden="true"><path d="M5 12h14M13 6l6 6-6 6"/></svg></a>
+        </div>
+        <div class="oxide-show">
+          <div class="wafer" id="wafer" aria-hidden="true"></div>
+          <p class="oxide-read"><output id="ox-nm" for="ox-time ox-temp">0</output><span>nm of oxide</span></p>
+          <div class="scale" aria-hidden="true"><canvas id="ox-scale" width="950" height="1"></canvas><span class="scale-mark" id="ox-mark"></span></div>
+          <p class="oxide-note">Oxide color chart, 0 to 950 nm. Color from thin-film interference, seen straight on and brightened for the screen.</p>
+        </div>
+      </div>
+    </section>
+
+    <!-- Contribute -->
+    <section class="join" id="contribute">
+      <div class="wrap">
+        <h2>Don’t just play with the sliders. Build one.</h2>
+        <ul class="ways">
+          <li><a href="https://github.com/anish609609/SiliconSliders" target="_blank" rel="noopener noreferrer">
+            <strong>Build a simulator</strong>
+            <span>Fork the project on GitHub, add your device, and send a pull request.</span>
+            <em>Open GitHub <svg class="arrow" viewBox="0 0 24 24" aria-hidden="true"><path d="M5 12h14M13 6l6 6-6 6"/></svg></em></a></li>
+          <li><a href="mailto:anish@siliconsliders.com?subject=Physics%20fix%20for%20SiliconSliders">
+            <strong>Fix the physics</strong>
+            <span>Found a wrong value or equation? Send the page name and what it should be.</span>
+            <em>Email a correction <svg class="arrow" viewBox="0 0 24 24" aria-hidden="true"><path d="M5 12h14M13 6l6 6-6 6"/></svg></em></a></li>
+          <li><a href="mailto:anish@siliconsliders.com?subject=Device%20idea%20for%20SiliconSliders">
+            <strong>Suggest a device</strong>
+            <span>Tell us which device was hardest to picture in class.</span>
+            <em>Email an idea <svg class="arrow" viewBox="0 0 24 24" aria-hidden="true"><path d="M5 12h14M13 6l6 6-6 6"/></svg></em></a></li>
+        </ul>
       </div>
     </section>
   </main>
 
-  <!-- Clean Minimal Footer -->
   <footer class="site-footer">
-    <div class="container footer-inner">
-      <span class="footer-copyright">© 2027 SiliconSliders. All rights reserved.</span>
-      <nav class="footer-nav" aria-label="Contact, social and project links">
-        <a href="mailto:anish@siliconsliders.com" class="footer-link footer-email">
-          <svg class="footer-icon" width="18" height="18" viewBox="0 0 24 24" aria-hidden="true" focusable="false" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><rect x="2" y="4.5" width="20" height="15" rx="2.5"></rect><path d="m3 7 9 6.5L21 7"></path></svg>
-          anish@siliconsliders.com
-        </a>
-        <a href="https://www.youtube.com/@SiliconSliders" target="_blank" rel="noopener noreferrer" class="footer-link">
-          <svg class="footer-icon" width="18" height="18" viewBox="0 0 24 24" aria-hidden="true" focusable="false" fill="currentColor"><path fill-rule="evenodd" d="M5 4.5h14a4 4 0 0 1 4 4v7a4 4 0 0 1-4 4H5a4 4 0 0 1-4-4v-7a4 4 0 0 1 4-4zM9.75 8.2v7.6L16.25 12z"></path></svg>
-          YouTube
-        </a>
-        <a href="https://www.instagram.com/siliconsliders/" target="_blank" rel="noopener noreferrer" class="footer-link">
-          <svg class="footer-icon" width="18" height="18" viewBox="0 0 24 24" aria-hidden="true" focusable="false" fill="none" stroke="currentColor" stroke-width="2"><rect x="2.5" y="2.5" width="19" height="19" rx="5.5"></rect><circle cx="12" cy="12" r="4.4"></circle><circle cx="17.4" cy="6.6" r="1.3" fill="currentColor" stroke="none"></circle></svg>
-          Instagram
-        </a>
-        <a href="https://github.com/anish609609/SiliconSliders" target="_blank" rel="noopener noreferrer" class="footer-link">GitHub</a>
+    <div class="wrap">
+      <div class="foot-top">
+        <div class="foot-contact">
+          <h2>Questions, or using this in a class?</h2>
+          <a class="foot-mail" href="mailto:anish@siliconsliders.com">anish@siliconsliders.com</a>
+        </div>
+        <ul class="foot-social" aria-label="Follow SiliconSliders">
+          <li><a href="https://www.youtube.com/@SiliconSliders" target="_blank" rel="noopener noreferrer"><svg viewBox="0 0 24 24" aria-hidden="true" fill="currentColor"><path fill-rule="evenodd" d="M5 4.5h14a4 4 0 0 1 4 4v7a4 4 0 0 1-4 4H5a4 4 0 0 1-4-4v-7a4 4 0 0 1 4-4zM9.75 8.2v7.6L16.25 12z"/></svg><span><strong>YouTube</strong>Watch the videos</span></a></li>
+          <li><a href="https://www.instagram.com/siliconsliders/" target="_blank" rel="noopener noreferrer"><svg viewBox="0 0 24 24" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="2"><rect x="2.5" y="2.5" width="19" height="19" rx="5.5"/><circle cx="12" cy="12" r="4.4"/><circle cx="17.4" cy="6.6" r="1.3" fill="currentColor" stroke="none"/></svg><span><strong>Instagram</strong>Short reels on devices</span></a></li>
+          <li><a href="https://github.com/anish609609/SiliconSliders" target="_blank" rel="noopener noreferrer"><svg viewBox="0 0 24 24" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="m8 7-5 5 5 5M16 7l5 5-5 5M14 4l-4 16"/></svg><span><strong>GitHub</strong>Read and change the code</span></a></li>
+        </ul>
+      </div>
+      <nav class="foot-map" aria-label="All simulators">
+        <ul>
+          <li><a href="src/modules/materials/silicon-crystal/index.html">Silicon Crystal</a></li>
+          <li><a href="src/modules/diodes/pn-diode/index.html">PN Diode</a></li>
+          <li><a href="src/modules/transistors/mosfet/nmos/index.html">NMOS</a></li>
+          <li><a href="src/modules/transistors/mosfet/pmos/index.html">PMOS</a></li>
+          <li><a href="src/modules/transistors/mosfet/d-nmos/index.html">Depletion NMOS</a></li>
+          <li><a href="src/modules/transistors/mosfet/d-pmos/index.html">Depletion PMOS</a></li>
+          <li><a href="src/modules/transistors/cmos/cmos-inverter/index.html">CMOS Inverter</a></li>
+          <li><a href="src/modules/transistors/cmos/cmos-nand/index.html">CMOS NAND2</a></li>
+          <li><a href="src/modules/processes/oxidation/index.html">Thermal Oxidation</a></li>
+          <li><a href="src/modules/transducers/lvdt/index.html">LVDT</a></li>
+          <li><a href="src/modules/transducers/thermistor/index.html">Thermistor</a></li>
+        </ul>
       </nav>
+      <div class="foot-end">
+        <span>© 2027 SiliconSliders</span>
+        <a href="https://github.com/anish609609/SiliconSliders/blob/main/LICENSE" target="_blank" rel="noopener noreferrer">Open source, Apache 2.0</a>
+      </div>
     </div>
   </footer>
 
-  <script src="src/shared/js/home.js?v=3"></script>
+  <script src="src/shared/js/home.js?v=4"></script>
+  <script defer src="src/modules/processes/oxidation/js/physics.js"></script>
+  <script defer src="src/shared/home/oxide.js?v=1"></script>
+  <script defer src="https://cdnjs.cloudflare.com/ajax/libs/three.js/r128/three.min.js"></script>
+  <script defer src="src/shared/home/models/nmos.js?v=1"></script>
+  <script defer src="src/shared/home/home-scene.js?v=1"></script>
+  <script defer src="src/shared/home/hero.js?v=1"></script>
 </body>
 </html>

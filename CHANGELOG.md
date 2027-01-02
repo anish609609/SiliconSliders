@@ -2,6 +2,16 @@
 
 Newest first. Each entry says what changed, why, and what not to undo. Add one for every behavior change (see `AGENTS.md`). Hashes are git commits.
 
+## 2027-01-02: New homepage
+
+- The top of the homepage is now a 3D model in front of the name, with five devices to pick from, a slider that takes the device apart (or grows the crystal), and drag to turn. The models are copies of the simulators' own geometry and keep Blue = P-type, Green = N-type.
+- Each device brings its own color palette for the whole page, from the owner's saved palettes, with a dark and a light pair. The old four-card grid and its emerald / cyan / purple / gold accents are gone from the homepage only.
+- The simulators are 12 picture tiles with a filter. All 11 links are the same pages as before; MEMS Cantilever is marked "In the works".
+- New working slider: steam oxidation time and temperature change the color of a wafer. Thickness comes from the oxidation module's solver, so a change there shows here too.
+- "Contribute" is now three clear choices (build, fix, suggest), and the footer says what each link is for. The full contact address stays visible. "All rights reserved" became "Open source, Apache 2.0", which is what `LICENSE` says.
+- `scripts/verify-devices.ts` now checks the new homepage (tiles, files, palettes, address) in place of the old card colors.
+- After a simulator's 3D geometry changes, make its homepage model again: `scripts/home-models/README.md`.
+
 ## 2027-01-02: Contact email in the homepage footer
 
 - The homepage footer now shows `anish@siliconsliders.com` with an envelope icon, first in the row of links. Clicking it opens the visitor's email app. At 640 px and below it has its own line above the other links.

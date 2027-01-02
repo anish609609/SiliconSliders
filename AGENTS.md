@@ -16,9 +16,11 @@ SiliconSliders/
 ├── dev-server.js               # Local static server and short links
 ├── package.json                # npm run verify -> both scripts below
 ├── scripts/verify-devices.ts   # Automated 7-device audit (tree, highlight, tour, physics)
+├── scripts/home-models/         # Makes the homepage 3D models and tile pictures from the simulators
 ├── scripts/verify-silicon.js   # Silicon crystal audit (geometry, physics, carriers, diffusion)
 └── src/
     ├── shared/                 # MAP.md — tokens, materialPalette.js, home, shared viewer
+    │   ├── home/               # README.md — homepage 3D stage, models, tile pictures, oxide color slider
     │   ├── icons/              # Bookmark and phone home-screen icons
     │   ├── three/              # layerHighlight.ts (+ .js): userData.layerId highlight engine
     │   └── viewer/             # SiliconViewer, SiliconSelectionHighlight, SiliconAutoRotate
@@ -44,6 +46,7 @@ SiliconSliders/
 ## Global Conventions
 
 - **Change History:** Read `CHANGELOG.md` before changing a module's physics or visuals. Every behavior change adds an entry there and updates, in the same commit, that module's `MAP.md`, `README.md` (if it has one) and the hand-written `THEORY` tab text in its `index.html`. The physics PDF updates itself from `MODEL_SPEC`; the Theory tab does not.
+- **Homepage:** Read `src/shared/home/README.md` first. Hero colors are set per device on `<html data-device data-theme>` in `css/home.css`. A new simulator needs a tile and a footer link in the root `index.html`, a picture in `src/shared/home/img/`, and its path in `verifyHomepage` (`scripts/verify-devices.ts`). Simulator pages do not use these colors.
 - **Site Icon:** Every page `<head>` carries three icon links right after `<title>`: `favicon.ico`, `src/shared/icons/icon-192.png` and `src/shared/icons/apple-touch-icon.png`. Copy them into each new module page and use relative paths (`../`), so they also work on `file://`.
 - **Microsoft Clarity:** Every page carries the same Clarity `<script>` just before `</head>`. Copy it from the root `index.html` into each new module page, unchanged.
 - **Short Links & Hosting:** Short links such as `/diode` live in two places: `_redirects` (Cloudflare) and `dev-server.js` (local). Change both together. Cloudflare needs no build step: it publishes the repo root, minus the files in `.assetsignore`.
